@@ -250,6 +250,7 @@
   .badge.amber{ background:var(--amber-glow); color:var(--amber); }
   .badge.green{ background:var(--green-glow); color:var(--green); }
   .badge.blue{ background:var(--blue-glow); color:var(--blue); }
+  .badge.red{ background:var(--red-glow); color:var(--red); }
   .badge.pause{ background:var(--pause-glow); color:var(--pause); }
 
   /* ===================== GENERIC UI ===================== */
@@ -469,6 +470,60 @@
   .banner.red{ background:var(--red-glow); border:1px solid var(--red); font-weight:600; }
   .banner.red b{ color:var(--red); }
 
+  /* ===================== OUTIL FAUTE DIRIGEANT (checklist interactive) ===================== */
+  .fd-option{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    padding:12px; border:1px solid var(--divider); border-radius:var(--radius-md); margin-top:10px;
+    cursor:pointer; background:var(--panel-2); transition:border-color .15s ease;
+  }
+  .fd-option:hover{ border-color:var(--accent-2); }
+  .fd-option:active{ background:var(--accent-glow); }
+  .fd-option-main{ display:flex; align-items:flex-start; gap:10px; font-size:.86rem; line-height:1.5; flex:1; min-width:0; }
+  .fd-option-key{
+    flex:none; font-family:var(--font-mono); font-weight:700; font-size:.68rem; letter-spacing:.03em;
+    padding:3px 9px; border-radius:999px; background:var(--panel); color:var(--text-muted); text-transform:uppercase;
+  }
+  .fd-option .badge{ flex:none; white-space:nowrap; margin-top:1px; }
+  .fd-examples{ display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .fd-example-col{ border-radius:var(--radius-sm); padding:10px 12px; font-size:.78rem; line-height:1.5; }
+  .fd-example-col.good{ background:var(--green-glow); }
+  .fd-example-col.bad{ background:var(--red-glow); }
+  .fd-example-title{ font-size:.68rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase; margin-bottom:6px; }
+  .fd-example-col.good .fd-example-title{ color:var(--green); }
+  .fd-example-col.bad .fd-example-title{ color:var(--red); }
+  .fd-example-col ul{ margin:0; padding-left:16px; }
+  .fd-example-col li{ margin:3px 0; }
+  .fd-trail{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .fd-trail-item{
+    font-family:var(--font-mono); font-size:.68rem; padding:4px 9px; border-radius:999px;
+    background:var(--panel-2); color:var(--text-muted);
+  }
+  .fd-conclusion{ padding:22px; border-radius:var(--radius-lg); text-align:center; margin-bottom:16px; }
+  .fd-conclusion.good{ background:var(--green-glow); }
+  .fd-conclusion.bad{ background:var(--red-glow); }
+  .fd-conclusion-title{ font-size:1.05rem; font-weight:700; margin-bottom:6px; }
+  .fd-conclusion.good .fd-conclusion-title{ color:var(--green); }
+  .fd-conclusion.bad .fd-conclusion-title{ color:var(--red); }
+
+  /* ===================== PROBITÉ ASSIST (rubrique Outils) ===================== */
+  .badge.orange{ background:var(--orange-glow); color:var(--orange); }
+  .pa-anon-banner{ border:1px solid var(--divider); }
+  .pa-choice-row{ display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .pa-choice-row .sheet-btn{ flex:1; min-width:100px; }
+  .pa-conclusion{ padding:22px; border-radius:var(--radius-lg); text-align:center; margin-bottom:16px; }
+  .pa-conclusion.good{ background:var(--green-glow); }
+  .pa-conclusion.warn{ background:var(--orange-glow); }
+  .pa-conclusion.bad{ background:var(--red-glow); }
+  .pa-conclusion-title{ font-size:1.05rem; font-weight:700; margin-bottom:6px; }
+  .pa-conclusion.good .pa-conclusion-title{ color:var(--green); }
+  .pa-conclusion.warn .pa-conclusion-title{ color:var(--orange); }
+  .pa-conclusion.bad .pa-conclusion-title{ color:var(--red); }
+  .pa-trail{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .pa-trail-item{
+    font-family:var(--font-mono); font-size:.68rem; padding:4px 9px; border-radius:999px;
+    background:var(--panel-2); color:var(--text-muted);
+  }
+
   /* ===================== SHEET (bottom modal) ===================== */
   #sheet-overlay{
     position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:40; opacity:0; pointer-events:none; transition:opacity .25s ease;
@@ -533,6 +588,7 @@
   <symbol id="ic-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A2.5 2.5 0 006.5 21h11a2.5 2.5 0 002.5-2.5V15"/></symbol>
   <symbol id="ic-sms" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M8 20l3.3-3h1.4"/><path d="M7.5 9h9M7.5 12.5h6"/></symbol>
   <symbol id="ic-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 006.3 6.3L4 8.6"/><path d="M4 4v4.6h4.6"/><path d="M4 13a8 8 0 0013.7 4.7L20 15.4"/><path d="M20 20v-4.6h-4.6"/></symbol>
+  <symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.2c0 5-3.1 8.4-7 9.8-3.9-1.4-7-4.8-7-9.8V6l7-3z"/><path d="M9 12l2.1 2.1L15.5 10"/></symbol>
 </svg>
 
 <div id="app">
@@ -569,6 +625,7 @@ var NATURES = [
   {id:"audience-bj", label:"Audience BJ"},
   {id:"audience-bco", label:"Audience BCO"},
   {id:"audience-refere", label:"Audience Référé"},
+  {id:"audience-solennelle", label:"Audience solennelle"},
   {id:"delibere", label:"Délibéré"},
   {id:"etude-dossier", label:"Étude dossier avant délibéré", requiresRg:true,
     alwaysAlert:"Attention toute étude de dossier avant délibéré doit être validée par le Président de formation. Merci de joindre cette validation à votre relevé lors de l’envoi au greffe.",
@@ -643,6 +700,45 @@ var PLANNING_TYPES = [
 function planningTypeLabel(id){
   var t = PLANNING_TYPES.filter(function(t){ return t.id===id; })[0];
   return t ? t.label : id;
+}
+
+/* Natures disponibles pour une entrée MANUELLE de "Mon planning" (voir
+   state.planningPersonnel plus bas) : les trois natures de section
+   habituelles (remplacement dans une AUTRE section du même CPH — jamais
+   la sienne, ni un autre CPH, voir sanitizeManualPlanningEntry et le
+   formulaire openManualPlanningForm) plus "Départage", qui n'existe que
+   pour ces entrées manuelles et n'a donc pas sa place dans PLANNING_TYPES
+   (utilisé aussi par l'outil de planification de la présidence et par les
+   statistiques de section, qui ne doivent jamais voir passer cette
+   nature). Délibérément un tableau séparé plutôt qu'un ajout à
+   PLANNING_TYPES : ces entrées manuelles ne doivent jamais se mélanger
+   aux types reconnus par le planning officiel. */
+var MANUAL_PLANNING_TYPES = PLANNING_TYPES.concat([{id:"departage", label:"Départage"}]);
+function manualPlanningTypeLabel(id){
+  var t = MANUAL_PLANNING_TYPES.filter(function(t){ return t.id===id; })[0];
+  return t ? t.label : id;
+}
+/* Entrée manuelle de planning personnel — voir state.planningPersonnel.
+   Contrairement à state.planning (section) ou state.referePlanning, ce
+   n'est ni une audience réelle identifiée (pas de président/assesseurs,
+   pas d'id Firestore), ni synchronisée : juste un aide-mémoire personnel
+   pour une situation exceptionnelle (remplacement ponctuel dans une autre
+   section, audience de départage) que la synchronisation de section ne
+   peut pas connaître puisqu'elle ne reflète que SA PROPRE section.
+   "section" n'est renseigné (et pertinent) que pour un remplacement —
+   toujours une section DIFFÉRENTE de la sienne, jamais vide de sens pour
+   "departage" où il reste simplement facultatif. */
+function sanitizeManualPlanningEntry(e){
+  var dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  e = e || {};
+  var typeIds = MANUAL_PLANNING_TYPES.map(function(t){ return t.id; });
+  return {
+    id: typeof e.id==="string" && e.id ? e.id : uid(),
+    date: typeof e.date==="string" && dateRe.test(e.date) ? e.date : "",
+    type: typeIds.indexOf(e.type)!==-1 ? e.type : "bj",
+    section: typeof e.section==="string" && SECTIONS.indexOf(e.section)!==-1 ? e.section : "",
+    notes: typeof e.notes==="string" ? e.notes.slice(0,300) : ""
+  };
 }
 
 var CPH_AUTRE = "__autre__";
@@ -917,6 +1013,157 @@ var BCO_STEPS = [
     {t:"checklist", v:["S’assurer que le procès-verbal reflète l’accord, l’échec de conciliation et l’orientation retenue","Communiquer la prochaine date utile aux parties"]}
   ]}
 ];
+
+/* =================================================================
+   OUTIL — FAUTE SÉPARABLE DU DIRIGEANT (checklist interactive)
+   Retranscrit depuis le document fourni par l’utilisateur (« Checklist
+   — Responsabilité personnelle du dirigeant », CPH Béziers). Grille en
+   cinq questions : à défaut de condamnation pénale (question 1), trois
+   conditions cumulatives (intention, gravité, incompatibilité avec les
+   fonctions — questions 2 à 4) ; dans tous les cas, la question 5
+   (préjudice personnel) conditionne la conclusion finale, qu’on y
+   arrive via la question 1 (« Oui ») ou via les questions 2, 3 et 4
+   (toutes à « Oui »).
+
+   Volontairement SANS aucun état persistant (ni dans `state`, ni en
+   localStorage) : le document source insiste sur l’absence de toute
+   donnée personnelle ou identifiante liée à un dossier précis sur
+   cette grille (« N’indiquer sur la feuille ni nom, ni élément
+   identifiant, ni élément du délibéré »). Pour la même raison, l’écran
+   ne propose volontairement aucun champ de notes/observations libres
+   où une information de ce type pourrait être tapée par erreur — tout
+   repart de zéro à chaque nouvelle ouverture depuis Liens utiles (voir
+   resetFauteDirigeantState(), appelée au point d’entrée dans
+   renderers["liens-utiles"]).
+   ================================================================= */
+var fauteDirigeantState = null;
+function resetFauteDirigeantState(){ fauteDirigeantState = { current:1, path:[] }; }
+
+var FAUTE_DIRIGEANT_QUESTIONS = [
+  { id:1,
+    title:"Une condamnation pénale définitive a-t-elle été prononcée pour travail dissimulé ou harcèlement moral, pour des faits commis par le dirigeant lui-même ?",
+    oui:{ label:"La décision pénale retient que les faits ont été commis par le dirigeant attrait (que la condamnation vise la société et/ou le dirigeant).", tag:"Faute séparable", kind:"separable", next:5 },
+    non:{ label:"Pas de condamnation, procédure pénale en cours, ou faits imputés à une autre personne.", tag:"Question suivante", kind:"next", next:2 },
+    vigilance:"Lire la décision pénale pour savoir qui a commis les faits. Si elle les impute à un délégataire, un DRH ou un manager, la condamnation de la société ne suffit pas à elle seule — répondre « Non » (C. pén., art. 121-2 ; une infraction intentionnelle constitue une faute séparable : Cass. com., 18 sept. 2019, n° 16-26.962)."
+  },
+  { id:2,
+    title:"À défaut de condamnation pénale : le dirigeant a-t-il agi intentionnellement, en connaissance de cause ?",
+    oui:{ label:"Oui, établi par les pièces.", tag:"Question suivante", kind:"next", next:3 },
+    non:{ label:"Non — négligence, imprudence, erreur de gestion.", tag:"Pas de faute séparable", kind:"end-bad", next:"rejet" },
+    examples:{
+      ouiTitle:"Intention établie",
+      ouiList:["Céder sciemment une créance déjà cédée (faits de l’arrêt Sati)","Ne jamais déclarer volontairement le salarié","Remettre en connaissance de cause une attestation falsifiée"],
+      nonTitle:"Intention non établie",
+      nonList:["Retard de salaire dû à des difficultés de trésorerie","Erreur de calcul d’une indemnité","Mauvaise application de la convention collective ; oubli d’une formalité"]
+    }
+  },
+  { id:3,
+    title:"La faute est-elle d’une particulière gravité ?",
+    oui:{ label:"Oui.", tag:"Question suivante", kind:"next", next:4 },
+    non:{ label:"Non.", tag:"Pas de faute séparable", kind:"end-bad", next:"rejet" },
+    examples:{
+      ouiTitle:"Gravité caractérisée",
+      ouiList:["Organiser l’insolvabilité de la société pour soustraire ses actifs aux créances salariales","Travail dissimulé"],
+      nonTitle:"Gravité non caractérisée",
+      nonList:["Manquement isolé et régularisé","Retard ponctuel dans la remise des documents de fin de contrat"]
+    }
+  },
+  { id:4,
+    title:"La faute est-elle incompatible avec l’exercice normal des fonctions de dirigeant ?",
+    oui:{ label:"Oui — les trois conditions (intention, gravité, incompatibilité) sont réunies.", tag:"Faute séparable", kind:"separable", next:5 },
+    non:{ label:"Non — décision de gestion, même contestable, prise dans le cours normal de la vie sociale.", tag:"Pas de faute séparable", kind:"end-bad", next:"rejet" },
+    examples:{
+      ouiTitle:"Incompatibilité caractérisée",
+      ouiList:["Agir dans son intérêt personnel contre celui de la société (détournement d’actifs à son profit)","Fraude, violences, agissements personnels de harcèlement qu’aucun mandat social ne couvre"],
+      nonTitle:"Incompatibilité non caractérisée",
+      nonList:["Licenciement sans cause réelle et sérieuse ; réorganisation","Refus d’une prime dont le principe est discuté","Inexécution par la société de ses obligations contractuelles"]
+    }
+  },
+  { id:5,
+    title:"Le préjudice invoqué est-il personnel au demandeur et en lien de causalité direct avec la faute du dirigeant ?",
+    oui:{ label:"Oui.", tag:"Responsabilité envisageable", kind:"end-good", next:"responsabilite" },
+    non:{ label:"Non.", tag:"Rejet", kind:"end-bad", next:"rejet" },
+    vigilance:"Le simple défaut d’exécution par la société (salaires, documents de fin de contrat) ne caractérise pas à lui seul une faute du dirigeant. Ne pas indemniser deux fois un préjudice déjà réparé par l’employeur."
+  }
+];
+
+/* Les fonctions de rendu et l'affectation renderers["outil-faute-dirigeant"]
+   vivent plus bas dans le fichier, juste avant renderers["liens-utiles"]
+   (voir à cet endroit) : à ce point du fichier, `renderers` (var renderers
+   = {}) et les fonctions h()/go()/render() ne sont pas encore définies —
+   seules des données statiques (FAUTE_DIRIGEANT_QUESTIONS ci-dessus) et
+   l'état initial (resetFauteDirigeantState) peuvent être posés ici, sur le
+   même modèle que BJ_STEPS/BCO_STEPS un peu plus haut. */
+
+/* =================================================================
+   PROBITÉ ASSIST — rubrique "Outils" (Liens utiles)
+   Trois outils anonymes, jamais enregistrés (voir renderers["probite-assist"]
+   pour l'encart affiché à l'utilisateur). Seul le premier ("Dois-je me
+   déporter de cette affaire ?") est implémenté pour l'instant — données
+   et fonctions ci-dessous. Les deux autres ("Je me sens sous pression ou
+   fragilisé", "Je pense que je vais faire une chose pas réglo") restent
+   des écrans "Bientôt disponible" en attendant leur contenu (voir
+   renderers["probite-pression"]/["probite-irregularite"] plus bas).
+
+   Source : SPEC_auto-evaluation_deport_Mon_CPH_Assist.md fournie par
+   Jérôme (note au procureur de la République « Prévention des atteintes
+   à la probité au conseil de prud'hommes », décembre 2026, dispositif
+   proposé n°1). Règles métier (questions, niveaux, règle de décision,
+   textes affichés) validées par Jérôme — ne pas les modifier sans son
+   accord. Plusieurs points restent explicitement "à confirmer" dans la
+   spécification (ordre d'arrêt du questionnaire, contenu des info-bulles,
+   démarche concrète après un résultat ROUGE/ORANGE, contact du référent) :
+   en attendant sa validation, c'est le choix par défaut qu'elle documente
+   qui est appliqué ci-dessous (toutes les questions sont posées, sans
+   arrêt anticipé ; aucun contact de référent n'est inventé ; aucune
+   consigne de démarche concrète n'est affichée au-delà du rappel final
+   validé). Voir section 12 de la spécification pour la liste complète
+   des points à valider.
+
+   Volontairement SANS aucun état persistant, sur le même principe que
+   l'outil "Faute séparable du dirigeant" : ni state, ni localStorage,
+   aucun envoi réseau. Les réponses restent en mémoire JS le temps de
+   l'évaluation puis sont perdues à la fermeture/au rafraîchissement de
+   l'écran, ou en revenant sur l'écran "Probité Assist".
+   ================================================================= */
+var deportState = null;
+function resetDeportState(){ deportState = { screen:"intro", current:1, reponses:{} }; }
+
+var DEPORT_QUESTIONS = [
+  { n:1,  bloc:"ROUGE",    texte:"Un de mes proches ou moi-même avons-nous un intérêt dans l’issue du litige ?" },
+  { n:2,  bloc:"ROUGE",    texte:"Suis-je, ou ai-je été récemment, salarié, employeur, client ou fournisseur habituel d’une partie ?" },
+  { n:3,  bloc:"ROUGE",    texte:"Ai-je déjà eu à connaître de cette affaire, ou conseillé une partie, à titre personnel ou au sein de mon organisation ?" },
+  { n:4,  bloc:"ROUGE",    texte:"Ai-je un litige en cours ou récent avec une partie ?" },
+  { n:5,  bloc:"ROUGE",    texte:"Mon organisation syndicale ou professionnelle est-elle elle-même partie au litige ?" },
+  { n:6,  bloc:"ROUGE",    texte:"Ai-je exprimé, en public ou devant des tiers, une opinion sur cette affaire ou sur l’une des parties ?" },
+  { n:7,  bloc:"ROUGE",    texte:"Ai-je reçu une sollicitation, une pression ou une promesse au sujet de cette affaire ?", orienterReferent:true },
+  { n:8,  bloc:"ORANGE",   texte:"Ai-je avec une partie, son dirigeant ou un témoin une relation régulière : association, club, voisinage, amis communs ?" },
+  { n:9,  bloc:"ORANGE",   texte:"Ai-je des relations professionnelles régulières, en dehors des audiences, avec l’avocat ou le défenseur d’une partie ?" },
+  { n:10, bloc:"ORANGE",   texte:"Une partie est-elle un ancien employeur, un ancien collègue ou un ancien client, même lointain ?" },
+  { n:11, bloc:"ORANGE",   texte:"Un proche travaille-t-il pour l’une des parties ?" },
+  { n:12, bloc:"ORANGE",   texte:"L’entreprise en cause est-elle un concurrent direct, ou un partenaire important, de mon entreprise ou de mon employeur ?" },
+  { n:13, bloc:"ORANGE",   texte:"L’issue de l’affaire peut-elle avoir des conséquences pour mon entourage, ma commune ou mon secteur d’activité ?" },
+  { n:14, bloc:"ORANGE",   texte:"Le défenseur d’une partie appartient-il à mon organisation ?" },
+  { n:15, bloc:"CONTROLE", texte:"Si les parties savaient tout ce que je viens de déclarer, l’une d’elles pourrait-elle douter de mon impartialité ?", niveauMinimum:"ORANGE" }
+];
+
+var DEPORT_NIVEAUX = {
+  VERT:   { titre:"Déport inutile", message:"Le lien décrit ne fait pas obstacle à ce que le conseiller siège.", classe:"good", badge:"badge green" },
+  ORANGE: { titre:"En discuter avec la formation", message:"La situation mérite d’être exposée aux autres membres de la formation avant l’audience.", classe:"warn", badge:"badge orange" },
+  ROUGE:  { titre:"Déport indispensable", message:"Le conseiller ne doit pas siéger dans l’affaire.", classe:"bad", badge:"badge red" }
+};
+
+/* evaluer() de la spécification (section 6) : une réponse "Je ne sais
+   pas" compte comme "Oui" (règle du doute — en cas de doute, on retient
+   toujours le niveau le plus élevé). */
+function deportEvaluer(reponses){
+  function positif(n){ return reponses[n]==="OUI" || reponses[n]==="NSP"; }
+  var niveau = "VERT";
+  for(var n=1; n<=7 && niveau==="VERT"; n++){ if(positif(n)) niveau = "ROUGE"; }
+  for(var n2=8; n2<=14 && niveau==="VERT"; n2++){ if(positif(n2)) niveau = "ORANGE"; }
+  if(niveau==="VERT" && positif(15)) niveau = "ORANGE";
+  return { niveau:niveau, orienterReferent:positif(7) };
+}
 
 /* Checklist « Prise de fonction » (Administrer le CPH) — les démarches à
    accomplir en prenant ses fonctions (président de CPH, etc.). Chaque
@@ -1247,6 +1494,34 @@ var DEFAULT_STATE = {
      (state.profile.tel côté président), destinataire du SMS de
      notification d'échange. */
   myPlanning:{ importedAt:null, from:"", fromTel:"", section:"", cph:"", entries:[], members:[] },
+  /* Entrées de planning saisies à la main par le conseiller lui-même (voir
+     sanitizeManualPlanningEntry plus haut, et renderers["mon-planning"]) :
+     remplacement ponctuel dans une autre section de son CPH, ou audience
+     de départage. Toujours assesseur (jamais de choix de rôle — demande
+     de l'utilisateur). Purement locales : jamais lues par
+     sectionBroadcastPayload/pushSectionSyncPayload ni par aucun calcul
+     portant sur state.planning (stats de section, outil de planification
+     de la présidence...) — seul renderers["mon-planning"] les affiche, en
+     fusion avec les audiences synchronisées, et seul le conseiller
+     lui-même peut les modifier ou les supprimer. Incluses dans
+     l'export/import JSON du profil comme le reste de `state`. */
+  planningPersonnel:[],
+  /* Identifiants des dossiers de délibéré (state.deliberations[].id) que le
+     conseiller a choisi de masquer dans « Mes rédactions à faire » une fois
+     la rédaction remise, pour que cette liste personnelle ne grossisse pas
+     indéfiniment (demande de l'utilisateur, 2026-11). Masquage possible
+     UNIQUEMENT sur une entrée déjà remise (voir renderers["mes-redactions"])
+     — jamais sur une rédaction encore à faire, pour ne jamais faire
+     disparaître quelque chose qui reste actionnable. Purement local, comme
+     planningPersonnel ci-dessus : jamais lu par sectionBroadcastPayload/
+     pushSectionSyncPayload ni par aucun écran de présidence/admin
+     (renderers["deliberations-section"], renderers["sysadmin-deliberations"],
+     renderers["cph-deliberations-stats"]) — state.deliberations lui-même
+     n'est jamais modifié ni supprimé par ce mécanisme, qui ne fait que
+     filtrer l'affichage personnel. Masquage définitif, sans liste de
+     restauration (choix explicite de l'utilisateur). Inclus dans
+     l'export/import JSON du profil comme le reste de `state`. */
+  redactionsMasquees:[],
   bj:{ checked:[], startedAt:null },
   bco:{ checked:[], startedAt:null },
   priseFonction:{ checked:[], startedAt:null },
@@ -1278,7 +1553,12 @@ var DEFAULT_STATE = {
      blocage (voir render()), mais Firestore lui-même ne fait toujours
      aucune distinction d'identité — voir Modèle d'accès dans
      firestore.rules. */
-  sync:{ sectionCode:"", lastSyncAt:null, lastSyncedSnapshot:null, revoked:false },
+  /* personalBackupAt : horodatage du dernier envoi réussi de la SAUVEGARDE
+     PERSONNELLE CHIFFRÉE vers Firebase (voir module dédié plus bas,
+     pushPersonalBackup) — purement informatif pour l'écran Réglages,
+     distinct de lastBackupAt ci-dessus (export JSON manuel/local, qui lui
+     reste sur l'appareil tant qu'on ne le déplace pas ailleurs). */
+  sync:{ sectionCode:"", lastSyncAt:null, lastSyncedSnapshot:null, revoked:false, personalBackupAt:null },
   /* Référence de la personne désignée administrateur de l'application — une
      seule pour tous les CPH et toutes les sections (voir échange avec
      l'utilisateur : « le bouton administrateur ne doit pouvoir être vu que
@@ -1593,6 +1873,12 @@ function migrate(parsed){
         };
       }).filter(function(m){ return m.nom || m.prenom; }) : [];
     }
+    s.planningPersonnel = Array.isArray(parsed.planningPersonnel)
+      ? parsed.planningPersonnel.map(sanitizeManualPlanningEntry).filter(function(e){ return e.date; })
+      : [];
+    s.redactionsMasquees = Array.isArray(parsed.redactionsMasquees)
+      ? parsed.redactionsMasquees.filter(function(id){ return typeof id==="string" && id; })
+      : [];
     if(Array.isArray(parsed.vacations)){
       var hmRe = /^([01]\d|2[0-3]):([0-5]\d)$/;
       s.vacations = parsed.vacations.map(function(v){
@@ -1646,6 +1932,7 @@ function migrate(parsed){
       s.sync.lastSyncAt = typeof parsed.sync.lastSyncAt==="string" ? parsed.sync.lastSyncAt : null;
       s.sync.lastSyncedSnapshot = typeof parsed.sync.lastSyncedSnapshot==="string" ? parsed.sync.lastSyncedSnapshot : null;
       s.sync.revoked = parsed.sync.revoked===true;
+      s.sync.personalBackupAt = typeof parsed.sync.personalBackupAt==="string" ? parsed.sync.personalBackupAt : null;
     }
     if(parsed.adminIdentity && typeof parsed.adminIdentity==="object"){
       var ai = parsed.adminIdentity;
@@ -1754,7 +2041,28 @@ function loadState(){
     return migrate(JSON.parse(raw));
   }catch(e){ return clone(DEFAULT_STATE); }
 }
-function saveState(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+/* schedulePersonalBackupPush (module SAUVEGARDE PERSONNELLE CHIFFRÉE, voir
+   plus bas) : un seul point d'accroche pour toutes les mutations de
+   données personnelles, plutôt que d'instrumenter chacun des très
+   nombreux endroits qui les modifient — sans effet tant que la
+   synchronisation de section n'est pas active (voir garde en tête de
+   cette fonction). Fonction encore non définie à ce stade du fichier
+   (SAUVEGARDE PERSONNELLE vient après SYNCHRONISATION) mais c'est sans
+   risque : ceci n'est qu'une déclaration de fonction, jamais exécutée
+   avant que saveState() elle-même ne soit appelée bien plus tard, une
+   fois tout le script chargé — à la différence d'une affectation directe
+   dans `renderers`, voir le point d'attention documenté ailleurs dans le
+   projet. */
+/* Séparée de saveState() ci-dessous pour que runPersonalBackupPush (plus
+   bas) puisse persister state.sync.personalBackupAt après un envoi réussi
+   SANS redéclencher schedulePersonalBackupPush() — sans quoi chaque envoi
+   réussi reprogrammerait aussitôt le suivant, en boucle indéfiniment
+   toutes les PERSONAL_BACKUP_PUSH_DEBOUNCE_MS. */
+function persistStateToStorage(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+function saveState(){
+  persistStateToStorage();
+  schedulePersonalBackupPush();
+}
 
 var state = loadState();
 
@@ -2340,6 +2648,226 @@ function pingMyPresence(){
   window.__fbFirestore.pingSectionPresence(state.sync.sectionCode, state.profile.memberId).catch(function(err){
     if(window.console && console.warn) console.warn("Signal de connexion non envoyé :", err);
   });
+}
+
+/* =================================================================
+   SAUVEGARDE PERSONNELLE CHIFFRÉE (Firebase)
+   ------------------------------------------------------------------
+   Demande de l'utilisateur, après avoir signalé le risque de perte de
+   données (tout repose sur le localStorage de l'appareil — la sauvegarde
+   JSON manuelle/auto-téléchargée toutes les 7 jours, voir module SAUVEGARDE
+   AUTOMATIQUE plus bas, reste UTILE mais insuffisante si l'appareil est
+   perdu/volé/cassé avant d'avoir déplacé ce fichier ailleurs) : une
+   sauvegarde automatique et chiffrée des données PERSONNELLES (celles
+   qu'aucune synchronisation de section ne permet de récupérer) vers
+   Firebase, restaurable sur un nouvel appareil.
+
+   Clé de chiffrement : explicitement PAS le code personnel à 4 chiffres
+   (voir discussion avec l'utilisateur, et le commentaire au-dessus de
+   deriveGreffierAccessKey plus haut pour la raison déjà établie dans cette
+   appli — 10 000 combinaisons, cassable hors ligne en un instant contre un
+   document à identifiant déterministe). On réutilise à la place le CODE DE
+   SECTION, que chaque conseiller détient déjà pour la synchronisation
+   normale : aucun nouveau secret à retenir ou à perdre, même niveau de
+   confidentialité que le reste de la synchronisation de section (voir
+   commentaire du module SYNCHRONISATION — un seul code donne déjà accès à
+   l'ensemble des données de la section à qui le détient ; cette sauvegarde
+   n'affaiblit ni ne renforce cette propriété, elle s'y range simplement).
+   Clé dérivée séparément (HKDF, "info" dédié) de celle de la synchronisation
+   normale, même technique que deriveCphDirectoryKey/deriveGreffierAccessKey
+   plus haut : jamais de réutilisation d'une même clé pour deux usages.
+
+   Portée du contenu sauvegardé (personalBackupPayload) : uniquement ce qui
+   est irrécupérable autrement — vacations (RITA), progression des guides
+   (BJ/BCO/Prise de fonction), planning personnel manuel, rédactions
+   masquées, et quelques réglages (thème, rappels). JAMAIS les données de
+   section (sectionMembers/planning/deliberations...), déjà couvertes par la
+   synchronisation normale, ni l'identité du profil (prénom/nom/memberId...),
+   qui se reconstitue déjà en choisissant sa fiche (voir selectMember) —
+   réécrire ces champs depuis une sauvegarde pourrait au contraire figer une
+   identité périmée.
+
+   Stockage : document Firestore SÉPARÉ personalBackups/{sectionCode} (comme
+   presence/{sectionCode} plus haut, et pour la même raison : ne jamais
+   risquer de collision avec l'écrasement complet que fait
+   pushSectionSyncPayload sur sections/{sectionCode}), une entrée chiffrée
+   par memberId, écrite avec merge:true — chaque appareil ne touche jamais
+   qu'à sa propre entrée. Voir firestore.rules (fourni séparément à
+   l'utilisateur, à déployer par ses soins comme pour les évolutions
+   précédentes du schéma) pour les règles d'accès (même principe que
+   "sections"/"presence" : identifiant déterministe, pas de "list").
+
+   Déclenchement : schedulePersonalBackupPush (debounce + nouvelle tentative
+   en cas d'échec), appelée depuis saveState() elle-même plutôt que depuis
+   chacun des très nombreux points de mutation des champs concernés — un
+   seul point d'accroche, sans risque d'en oublier un. Best-effort, jamais
+   bloquant ; ignorée tant qu'aucune section/fiche n'est liée
+   (state.sync.sectionCode / state.profile.memberId), ce qui exclut
+   naturellement les conseillers n'ayant jamais activé la synchronisation
+   (aucun code de section à réutiliser pour eux). */
+var PERSONAL_BACKUP_HKDF_INFO = "cph-toolbox-personal-backup-v1";
+
+function deriveBackupKey(sectionCode){
+  var codeBytes = syncBase64UrlToBytes(sectionCode);
+  return crypto.subtle.importKey("raw", codeBytes, "HKDF", false, ["deriveKey"]).then(function(ikm){
+    return crypto.subtle.deriveKey(
+      { name:"HKDF", hash:"SHA-256", salt:new Uint8Array(0), info:new TextEncoder().encode(PERSONAL_BACKUP_HKDF_INFO) },
+      ikm,
+      { name:"AES-GCM", length:256 },
+      false,
+      ["encrypt","decrypt"]
+    );
+  });
+}
+function encryptPersonalBackupPayload(sectionCode, payloadObj){
+  return deriveBackupKey(sectionCode).then(function(key){
+    var iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    var plaintext = new TextEncoder().encode(JSON.stringify(payloadObj));
+    return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, plaintext).then(function(cipherBuf){
+      return { iv: syncBytesToBase64Url(iv), ciphertext: syncBytesToBase64Url(new Uint8Array(cipherBuf)) };
+    });
+  });
+}
+function decryptPersonalBackupPayload(sectionCode, envelope){
+  return deriveBackupKey(sectionCode).then(function(key){
+    var iv = syncBase64UrlToBytes(envelope.iv);
+    var cipherBytes = syncBase64UrlToBytes(envelope.ciphertext);
+    return crypto.subtle.decrypt({name:"AES-GCM", iv:iv}, key, cipherBytes).then(function(plainBuf){
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    });
+  });
+}
+
+/* Instantané des seules données personnelles irrécupérables autrement —
+   voir commentaire du module ci-dessus pour ce qui est volontairement
+   exclu. Les clés utilisées ici correspondent exactement à ce que migrate()
+   sait déjà relire (voir applyPersonalBackupPayload), pour réutiliser sa
+   logique de validation existante plutôt que d'en écrire une seconde. */
+function personalBackupPayload(){
+  return {
+    v: 1,
+    theme: state.theme,
+    profile: { ritaReminders: state.profile.ritaReminders, redactionReminders: state.profile.redactionReminders },
+    vacations: state.vacations,
+    bj: state.bj,
+    bco: state.bco,
+    priseFonction: state.priseFonction,
+    planningPersonnel: state.planningPersonnel,
+    redactionsMasquees: state.redactionsMasquees
+  };
+}
+/* Applique une sauvegarde personnelle restaurée : on fait passer une copie
+   de l'état courant, dont seuls les champs ci-dessus sont remplacés par
+   ceux du payload, dans migrate() lui-même — exactement ce que loadState()
+   fait déjà au chargement sur un état complet, donc un chemin déjà
+   éprouvé plutôt qu'une sanitisation ad hoc. Le profil est fusionné champ
+   par champ (jamais remplacé en bloc) pour ne jamais écraser l'identité
+   (prénom/nom/memberId...) déjà en place sur CET appareil. */
+function applyPersonalBackupPayload(payload){
+  if(!payload || typeof payload!=="object") return;
+  var parsedForMigrate = clone(state);
+  ["vacations","bj","bco","priseFonction","planningPersonnel","redactionsMasquees","theme"].forEach(function(k){
+    if(payload[k]!==undefined) parsedForMigrate[k] = payload[k];
+  });
+  if(payload.profile && typeof payload.profile==="object"){
+    parsedForMigrate.profile = Object.assign({}, state.profile, payload.profile);
+  }
+  var merged = migrate(parsedForMigrate);
+  state.vacations = merged.vacations;
+  state.bj = merged.bj;
+  state.bco = merged.bco;
+  state.priseFonction = merged.priseFonction;
+  state.planningPersonnel = merged.planningPersonnel;
+  state.redactionsMasquees = merged.redactionsMasquees;
+  state.theme = merged.theme;
+  state.profile.ritaReminders = merged.profile.ritaReminders;
+  state.profile.redactionReminders = merged.profile.redactionReminders;
+  saveState();
+  applyTheme();
+}
+
+/* Vrai uniquement si les données personnelles de CET appareil sont encore
+   vides — condition posée avant d'offrir une restauration (voir
+   selectMember/openPickMyMemberSheet) pour ne JAMAIS risquer d'écraser des
+   données locales réelles : même logique anti-écrasement que partout
+   ailleurs dans l'app (ex. maybeAutoPullSection), appliquée ici aux
+   données personnelles plutôt qu'à celles de section. */
+function personalDataLooksEmpty(){
+  return (state.vacations||[]).length===0 &&
+    (state.bj.checked||[]).length===0 &&
+    (state.bco.checked||[]).length===0 &&
+    (state.priseFonction.checked||[]).length===0 &&
+    (state.planningPersonnel||[]).length===0 &&
+    (state.redactionsMasquees||[]).length===0;
+}
+
+/* Récupère et déchiffre, si elle existe, la sauvegarde personnelle d'une
+   fiche précise au sein d'une section — résout `null` si aucune sauvegarde
+   n'a encore été envoyée pour ce memberId. */
+function pullPersonalBackup(sectionCode, memberId){
+  if(!syncAvailable()) return Promise.reject(new Error("sync-unavailable"));
+  return window.__fbFirestore.getPersonalBackupDoc(sectionCode).then(function(doc){
+    var entry = doc && doc.members ? doc.members[memberId] : null;
+    if(!entry) return null;
+    return decryptPersonalBackupPayload(sectionCode, {iv:entry.iv, ciphertext:entry.ciphertext}).then(function(payload){
+      return { payload: payload, updatedAt: entry.updatedAt };
+    });
+  });
+}
+function pushPersonalBackup(){
+  if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId) return Promise.reject(new Error("no-backup-context"));
+  return encryptPersonalBackupPayload(state.sync.sectionCode, personalBackupPayload()).then(function(envelope){
+    return window.__fbFirestore.setPersonalBackupEntry(state.sync.sectionCode, state.profile.memberId, envelope);
+  }).then(function(){
+    state.sync.personalBackupAt = new Date().toISOString();
+    /* persistStateToStorage(), jamais saveState() ici : voir son
+       commentaire — éviter de reprogrammer indéfiniment un nouvel envoi
+       juste après celui qui vient de réussir. */
+    persistStateToStorage();
+  });
+}
+
+var PERSONAL_BACKUP_PUSH_DEBOUNCE_MS = 4000;
+var PERSONAL_BACKUP_PUSH_RETRY_MS = 30000;
+var personalBackupPushTimer = null;
+var personalBackupPushRetryTimer = null;
+function schedulePersonalBackupPush(){
+  if(!state.sync || !state.sync.sectionCode || !state.profile.memberId || !syncAvailable()) return;
+  clearTimeout(personalBackupPushTimer);
+  clearTimeout(personalBackupPushRetryTimer);
+  personalBackupPushTimer = setTimeout(runPersonalBackupPush, PERSONAL_BACKUP_PUSH_DEBOUNCE_MS);
+}
+function runPersonalBackupPush(){
+  personalBackupPushTimer = null;
+  if(!state.sync || !state.sync.sectionCode || !state.profile.memberId || !syncAvailable()) return;
+  pushPersonalBackup().catch(function(){
+    personalBackupPushRetryTimer = setTimeout(runPersonalBackupPush, PERSONAL_BACKUP_PUSH_RETRY_MS);
+  });
+}
+
+/* Propose la restauration d'une sauvegarde personnelle trouvée (voir
+   selectMember/openPickMyMemberSheet) — jamais silencieuse, toujours une
+   confirmation explicite, même principe que le reste de la
+   synchronisation (ex. confirmAndPullSection) : restaurer reste un choix
+   de l'utilisateur, jamais un écrasement automatique. `thenDone` est
+   appelée dans les deux cas (restauration acceptée ou ignorée) pour
+   reprendre normalement la suite du parcours de choix de fiche. */
+function offerPersonalBackupRestore(found, thenDone){
+  var when = "";
+  if(found.updatedAt){
+    var d = new Date(found.updatedAt);
+    if(!isNaN(d)) when = " datant du "+d.toLocaleDateString("fr-FR")+" à "+d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+  }
+  openSheet("Sauvegarde personnelle trouvée", h("div", null,
+    h("p", {class:"lede"}, "Une sauvegarde de vos données personnelles"+when+" a été retrouvée pour cette fiche : vos vacations, votre progression dans les guides (BJ/BCO/Prise de fonction), votre planning personnel et vos rédactions masquées. Voulez-vous les restaurer sur cet appareil ?"),
+    h("button", {class:"sheet-btn accent", style:"margin-top:12px", onclick:function(){
+      applyPersonalBackupPayload(found.payload);
+      toast("Sauvegarde restaurée.");
+      thenDone();
+    }}, "Restaurer"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:thenDone}, "Ignorer, partir de zéro")
+  ));
 }
 
 /* Chargement automatique et silencieux du planning de section à
@@ -3588,11 +4116,29 @@ function openPickMyMemberSheet(onDone){
        chargé...) : conserve alors la dernière valeur locale connue, jamais
        bloquant pour la suite du parcours. */
     refreshAdminIdentityFor().then(function(){
-      saveState();
-      closeSheet();
-      toast("Profil lié à « "+memberDisplayName(m)+" ».");
-      render(navStack[navStack.length-1]);
-      if(onDone) onDone(m);
+      function finish(){
+        saveState();
+        closeSheet();
+        toast("Profil lié à « "+memberDisplayName(m)+" ».");
+        render(navStack[navStack.length-1]);
+        if(onDone) onDone(m);
+      }
+      /* Propose une restauration de sauvegarde personnelle (voir module
+         SAUVEGARDE PERSONNELLE CHIFFRÉE) UNIQUEMENT quand cet appareil n'a
+         encore rien à perdre (personalDataLooksEmpty) — jamais en situation
+         normale de re-confirmation d'identité, où l'appareil a déjà ses
+         propres données réelles. Couvre naturellement le cas du nouvel
+         appareil (ce même selectMember est appelé juste après avoir rejoint
+         une section, voir openJoinSectionSyncSheet) sans avoir besoin de
+         distinguer ce cas explicitement. */
+      if(state.sync.sectionCode && personalDataLooksEmpty() && syncAvailable()){
+        pullPersonalBackup(state.sync.sectionCode, m.id).then(function(found){
+          if(found && found.payload){ offerPersonalBackupRestore(found, finish); }
+          else { finish(); }
+        }).catch(function(){ finish(); });
+      } else {
+        finish();
+      }
     });
   }
 
@@ -4344,7 +4890,9 @@ var SCREEN_TITLES = {
   home:"Mon Assistant CPH", onboarding:"Bienvenue", vacations:"Feuille de vacation", bj:"Présider un BJ",
   bco:"Présider un BCO", refs:"Textes de référence", phrases:"Phrases rituelles", settings:"Réglages",
   "admin-section":"Administrer ma section", "admin-cph":"Administrer le CPH", stats:"Statistiques",
-  "liens-utiles":"Liens utiles", "annuaire-cph":"Annuaire", "section-membres":"Acteurs de ma section",
+  "liens-utiles":"Liens utiles", "outil-faute-dirigeant":"Faute du dirigeant", "annuaire-cph":"Annuaire", "section-membres":"Acteurs de ma section",
+  "probite-assist":"Probité Assist", "probite-deport":"Dois-je me déporter ?",
+  "probite-pression":"Sous pression ou fragilisé", "probite-irregularite":"Chose pas réglo",
   "planification":"Outil de planification", "mon-planning":"Mon planning",
   "prise-fonction":"Prise de fonction",
   "sysadmin-panel":"Espace administrateur", "sysadmin-section":"Section administrée",
@@ -6918,7 +7466,7 @@ renderers.home = function(root){
    impact sur les données ni les documents officiels. */
 var NATURE_EMOJI = {
   "preparation-bj":"📋", "preparation-bco-refere":"📋",
-  "audience-bj":"🧑‍⚖️", "audience-bco":"⚖️", "audience-refere":"⏱️",
+  "audience-bj":"🧑‍⚖️", "audience-bco":"⚖️", "audience-refere":"⏱️", "audience-solennelle":"🎖️",
   "delibere":"🗣️", "etude-dossier":"📂",
   "redaction-jugement":"✍️", "redaction-ordonnance":"✍️", "redaction-pv":"📝",
   "relecture":"🔍", "reunion":"🗓️", "ag":"🏛️", "as":"🏛️",
@@ -11459,6 +12007,100 @@ function myDeliberationPlanningEntries(){
   return out;
 }
 
+/* =================================================================
+   PLANNING PERSONNEL — ENTRÉES MANUELLES (remplacement / départage)
+   Voir state.planningPersonnel et sanitizeManualPlanningEntry plus haut.
+   Seul module de « Mon planning » où le conseiller peut lui-même créer,
+   modifier ou supprimer une entrée — toutes les autres (section, référé,
+   délibéré) restent strictement en lecture seule, alimentées par la
+   synchronisation. Toujours assesseur : aucun choix de rôle proposé ici
+   (demande explicite de l'utilisateur).
+   ================================================================= */
+function openManualPlanningForm(existing){
+  var isEdit = !!existing;
+  var draft = existing ? Object.assign({}, existing) : { id:uid(), date:todayISO(), type:"bj", section:"", notes:"" };
+  var mySection = state.profile.section || "";
+
+  var body = h("div", null);
+  body.appendChild(h("p", {class:"lede"}, "Pour un remplacement ponctuel dans une autre section de votre CPH, ou une audience de départage — vous êtes toujours assesseur sur ce type d’entrée. Reste strictement personnel : jamais transmis à la présidence de section, ni à la synchronisation."));
+
+  body.appendChild(h("label", {class:"field-label"}, "Date"));
+  var dateInput = h("input", {type:"date", value:draft.date});
+  body.appendChild(dateInput);
+
+  body.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Nature"));
+  var typeSel = h("select", null, MANUAL_PLANNING_TYPES.map(function(t){
+    return h("option", {value:t.id, selected: draft.type===t.id ? "selected" : null}, t.label);
+  }));
+  body.appendChild(typeSel);
+
+  /* Pas de section pour "departage" : une audience de départage n'a pas
+     besoin d'être rattachée à une section d'accueil pour avoir un sens
+     (voir échange avec l'utilisateur). Pour les trois autres natures, la
+     section proposée exclut délibérément la sienne propre (sanitizeManualPlanningEntry
+     refait d'ailleurs cette vérification à l'enregistrement) : ce n'est
+     pas sa section qui doit apparaître ici, sans quoi cette entrée
+     manuelle ferait doublon — ou pire, contradiction — avec le planning
+     officiel de sa propre section. */
+  var sectionWrap = h("div", null);
+  body.appendChild(sectionWrap);
+  var sectionSel = null;
+  function updateSectionField(){
+    clear(sectionWrap);
+    sectionSel = null;
+    if(typeSel.value==="departage") return;
+    var otherSections = SECTIONS.filter(function(s){ return s!==mySection; });
+    sectionWrap.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Section d’accueil (dans votre CPH)"));
+    sectionSel = h("select", null,
+      [h("option", {value:"", selected: !draft.section ? "selected" : null}, "— Choisir —")].concat(
+        otherSections.map(function(s){ return h("option", {value:s, selected: draft.section===s ? "selected" : null}, s); })
+      )
+    );
+    sectionWrap.appendChild(sectionSel);
+    if(!otherSections.length){
+      sectionWrap.appendChild(h("div", {class:"footnote"}, "Renseignez votre propre section dans Réglages pour que les autres sections de votre CPH apparaissent ici."));
+    }
+  }
+  typeSel.addEventListener("change", updateSectionField);
+  updateSectionField();
+
+  body.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Notes (optionnel)"));
+  var notesIn = h("textarea", {rows:2, placeholder:"Ex. : remplacement de M. Untel, absent."}, draft.notes||"");
+  body.appendChild(notesIn);
+
+  var actions = h("div", {style:"margin-top:18px"});
+  actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
+    if(!dateInput.value){ toast("Choisissez une date."); return; }
+    if(sectionSel && !sectionSel.value){ toast("Choisissez la section d’accueil."); return; }
+    var entry = sanitizeManualPlanningEntry({
+      id: draft.id,
+      date: dateInput.value,
+      type: typeSel.value,
+      section: sectionSel ? sectionSel.value : "",
+      notes: notesIn.value
+    });
+    if(isEdit){
+      state.planningPersonnel = state.planningPersonnel.map(function(e){ return e.id===entry.id ? entry : e; });
+    } else {
+      state.planningPersonnel.push(entry);
+    }
+    saveState(); closeSheet();
+    render("mon-planning");
+    toast(isEdit ? "Entrée modifiée." : "Entrée ajoutée.");
+  }}, isEdit ? "Enregistrer les modifications" : "Ajouter l’entrée"));
+  if(isEdit){
+    actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
+      state.planningPersonnel = state.planningPersonnel.filter(function(e){ return e.id!==draft.id; });
+      saveState(); closeSheet(); render("mon-planning");
+      toast("Entrée supprimée.");
+    }}, "Supprimer cette entrée"));
+  }
+  actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
+  body.appendChild(actions);
+
+  openSheet(isEdit ? "Modifier l’entrée" : "Ajouter une entrée manuelle", body);
+}
+
 renderers["mon-planning"] = function(root){
   /* Quand la synchronisation Firebase est active, ce planning personnel
      se recalcule à chaque affichage depuis le planning de section déjà
@@ -11485,7 +12127,20 @@ renderers["mon-planning"] = function(root){
     return Object.assign({}, e, {source:"refere"});
   }) : [];
 
-  if(syncActive && !derivedFromSync && refereEntries.length===0){
+  /* Entrées manuelles (voir openManualPlanningForm plus haut) : toujours
+     calculées et proposées en premier, indépendamment de l'état de la
+     synchronisation de section/référés ci-dessous — contrairement aux
+     trois autres sources de cet écran, ce ne sont pas des données
+     synchronisées, donc rien ne justifie de les cacher derrière les
+     mêmes conditions (profil incomplet, jamais de fichier importé...).
+     Toujours assesseur (role fixé ici, jamais proposé au choix). */
+  var manualEntries = (state.planningPersonnel||[]).map(function(e){
+    return Object.assign({}, e, {source:"manuel", role:"assesseur"});
+  });
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-bottom:16px", onclick:function(){ openManualPlanningForm(null); }},
+    "+ Ajouter un remplacement ou une audience de départage"));
+
+  if(syncActive && !derivedFromSync && refereEntries.length===0 && manualEntries.length===0){
     root.appendChild(h("p", {class:"lede"}, "Votre planning personnel se calcule automatiquement depuis celui de la section, dès que votre nom et votre prénom sont renseignés."));
     root.appendChild(h("div", {class:"panel"},
       h("div", {class:"init-empty", style:"min-height:auto; padding:24px 4px;"},
@@ -11497,7 +12152,7 @@ renderers["mon-planning"] = function(root){
 
   var mine = state.myPlanning || DEFAULT_STATE.myPlanning;
 
-  if(!mine.importedAt && refereEntries.length===0){
+  if(!mine.importedAt && refereEntries.length===0 && manualEntries.length===0){
     var fileIn = myPlanningImportInput();
     root.appendChild(fileIn);
     root.appendChild(h("p", {class:"lede"}, "Consultez ici votre planning personnel — uniquement les audiences où vous intervenez. Il est alimenté par la présidence de section, qui vous transmet un fichier depuis le bouton « Partager avec la section »."));
@@ -11556,7 +12211,7 @@ renderers["mon-planning"] = function(root){
   }
   function renderList(){
     clear(listBox);
-    var entries = (mine.entries||[]).concat(refereEntries).concat(myDeliberationPlanningEntries()).filter(function(e){
+    var entries = (mine.entries||[]).concat(refereEntries).concat(myDeliberationPlanningEntries()).concat(manualEntries).filter(function(e){
       return mode==="month" ? monthKey(e.date)===monthVal : e.date.slice(0,4)===String(yearVal);
     }).sort(function(a,b){ return a.date<b.date ? -1 : a.date>b.date ? 1 : 0; });
     var panel = h("div", {class:"panel"});
@@ -11568,12 +12223,15 @@ renderers["mon-planning"] = function(root){
         var sub;
         if(e.source==="delibere"){
           sub = "Délibéré · "+roleTxt;
+        } else if(e.source==="manuel"){
+          sub = roleTxt+" · "+manualPlanningTypeLabel(e.type)+(e.section ? " · Section "+e.section : "")+" · Saisie manuelle";
         } else {
           var typeTxt = e.source==="refere" ? "Référé" : planningTypeLabel(e.type);
           sub = roleTxt+" · "+typeTxt+" · Collège "+(e.college||"—").toLowerCase();
         }
         panel.appendChild(h("div", {class:"row-click", onclick:function(){
           if(e.source==="delibere") openDeliberationEntryDetail(e.deliberationId);
+          else if(e.source==="manuel") openManualPlanningForm(e);
           else openMyPlanningEntryDetail(e);
         }},
           h("div", {class:"rc-main"},
@@ -11625,14 +12283,31 @@ renderers["mon-planning"] = function(root){
 };
 
 /* Dossiers dont l'utilisateur est le rédacteur désigné, triés par
-   échéance de remise croissante — voir module DÉLIBÉRÉS ET RÉDACTIONS. */
+   échéance de remise croissante — voir module DÉLIBÉRÉS ET RÉDACTIONS.
+   Exclut les dossiers que le conseiller a masqués (state.redactionsMasquees,
+   voir hideRedaction) une fois leur rédaction remise — sans effet sur les
+   deux autres usages de cette fonction (bannière d'accueil, notification),
+   qui filtrent déjà !d.remis et ne peuvent donc jamais porter sur un dossier
+   masquable. */
 function myPendingRedactions(){
+  var hidden = state.redactionsMasquees||[];
   return (state.deliberations||[])
-    .filter(function(d){ return isSelfMemberId(d.redacteurId); })
+    .filter(function(d){ return isSelfMemberId(d.redacteurId) && hidden.indexOf(d.id)===-1; })
     .sort(function(a,b){
       var ra = deliberationRemiseDate(a), rb = deliberationRemiseDate(b);
       return ra<rb ? -1 : ra>rb ? 1 : 0;
     });
+}
+/* Masque définitivement un dossier remis dans « Mes rédactions à faire »
+   (voir commentaire de state.redactionsMasquees dans DEFAULT_STATE) —
+   purement local, state.deliberations n'est jamais touché. */
+function hideRedaction(deliberationId){
+  if(!deliberationId) return;
+  if((state.redactionsMasquees||[]).indexOf(deliberationId)===-1){
+    state.redactionsMasquees.push(deliberationId);
+    saveState();
+  }
+  render("mes-redactions");
 }
 renderers["mes-redactions"] = function(root){
   if(!state.sync.sectionCode){
@@ -11661,6 +12336,8 @@ renderers["mes-redactions"] = function(root){
       );
       if(!d.remis){
         row.appendChild(h("button", {class:"sheet-btn accent small", style:"margin-top:10px", onclick:function(){ markDeliberationRemis(d.id); }}, "J’ai remis ma rédaction"));
+      } else {
+        row.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-top:10px", onclick:function(){ hideRedaction(d.id); }}, "Masquer cette rédaction"));
       }
       panel.appendChild(row);
     });
@@ -13419,6 +14096,274 @@ function openMemberPlanningExportSheet(member){
   openSheet("Éditer le planning — "+displayName, body);
 }
 
+/* =================================================================
+   OUTIL — FAUTE SÉPARABLE DU DIRIGEANT : rendu
+   Données et état (FAUTE_DIRIGEANT_QUESTIONS, resetFauteDirigeantState)
+   posés plus haut dans le fichier, au même endroit que BJ_STEPS/
+   BCO_STEPS. Les fonctions ci-dessous ont besoin de `renderers`, `h`,
+   `go` et `render`, qui ne sont définis qu'à partir d'ici.
+   ================================================================= */
+function fauteDirigeantAnswer(step, key){
+  var opt = step[key];
+  fauteDirigeantState.path.push({ qId:step.id, answer:key, label:opt.label, tag:opt.tag, kind:opt.kind });
+  fauteDirigeantState.current = opt.next;
+  render("outil-faute-dirigeant");
+}
+function fauteDirigeantBack(){
+  if(!fauteDirigeantState.path.length) return;
+  var last = fauteDirigeantState.path.pop();
+  fauteDirigeantState.current = last.qId;
+  render("outil-faute-dirigeant");
+}
+function fauteDirigeantBadgeClass(kind){
+  if(kind==="separable" || kind==="end-good") return "badge green";
+  if(kind==="end-bad") return "badge red";
+  return "badge blue";
+}
+function renderFauteDirigeantTrail(root){
+  if(!fauteDirigeantState.path.length) return;
+  var trail = h("div", {class:"fd-trail"});
+  fauteDirigeantState.path.forEach(function(p){
+    trail.appendChild(h("span", {class:"fd-trail-item"}, "Q"+p.qId+" : "+(p.answer==="oui"?"Oui":"Non")));
+  });
+  root.appendChild(trail);
+  root.appendChild(h("div", {style:"display:flex;gap:8px;margin-bottom:16px"},
+    h("button", {class:"sheet-btn ghost small", onclick:fauteDirigeantBack}, "‹ Question précédente"),
+    h("button", {class:"sheet-btn ghost small", onclick:function(){ resetFauteDirigeantState(); render("outil-faute-dirigeant"); }}, "Recommencer")
+  ));
+}
+function renderFauteDirigeantConclusion(root, st){
+  var good = st.current==="responsabilite";
+  root.appendChild(h("div", {class:"fd-conclusion "+(good?"good":"bad")},
+    h("div", {class:"fd-conclusion-title"}, good ? "Responsabilité personnelle du dirigeant possible" : "Rejet de la demande contre le dirigeant"),
+    h("p", {style:"font-size:.84rem;margin:0;color:var(--text)"},
+      good
+        ? "« Oui » à la question 1, ou « Oui » aux questions 2, 3 et 4 — et « Oui » à la question 5."
+        : "L’une des conditions cumulatives fait défaut."
+    )
+  ));
+  root.appendChild(h("button", {class:"sheet-btn primary", style:"width:100%", onclick:function(){ resetFauteDirigeantState(); render("outil-faute-dirigeant"); }}, "Nouvelle évaluation"));
+}
+renderers["outil-faute-dirigeant"] = function(root){
+  if(!fauteDirigeantState) resetFauteDirigeantState();
+  var st = fauteDirigeantState;
+
+  root.appendChild(h("div", {class:"banner"},
+    h("span", null, h("b", null, "Aucune donnée personnelle. "), "N’indiquez ici ni nom, ni élément identifiant, ni élément du délibéré — cette grille est une simple aide à la décision : elle ne lie pas la formation et ne remplace ni le délibéré ni l’examen des écritures et des pièces.")
+  ));
+  root.appendChild(h("p", {class:"lede"}, "Le dirigeant n’est personnellement responsable que s’il a commis une faute détachable de ses fonctions. Tout doit être matériellement démontré par les pièces versées aux débats, à la charge du demandeur — le doute ne permet jamais de cocher « Oui »."));
+
+  renderFauteDirigeantTrail(root);
+
+  if(st.current==="responsabilite" || st.current==="rejet"){
+    renderFauteDirigeantConclusion(root, st);
+    root.appendChild(h("div", {class:"footnote"}, "CPH Béziers — aide à la décision, ne lie pas la formation."));
+    return;
+  }
+
+  var step = FAUTE_DIRIGEANT_QUESTIONS.filter(function(q){ return q.id===st.current; })[0];
+  if(!step){ resetFauteDirigeantState(); render("outil-faute-dirigeant"); return; }
+
+  var card = h("div", {class:"step-card"},
+    h("div", {style:"display:flex;align-items:flex-start;gap:10px;margin-bottom:4px"},
+      h("div", {class:"step-num"}, String(step.id)),
+      h("h3", {style:"font-size:.98rem;line-height:1.4;flex:1;margin:0"}, step.title)
+    )
+  );
+  ["oui","non"].forEach(function(key){
+    var opt = step[key];
+    card.appendChild(h("div", {class:"fd-option", onclick:function(){ fauteDirigeantAnswer(step, key); }},
+      h("div", {class:"fd-option-main"},
+        h("span", {class:"fd-option-key"}, key==="oui" ? "Oui" : "Non"),
+        h("span", null, opt.label)
+      ),
+      h("span", {class:fauteDirigeantBadgeClass(opt.kind)}, opt.tag)
+    ));
+  });
+  if(step.vigilance){
+    card.appendChild(h("div", {class:"note-block"}, h("b", null, "Vigilance — "), step.vigilance));
+  }
+  if(step.examples){
+    card.appendChild(h("div", {class:"fd-examples"},
+      h("div", {class:"fd-example-col good"},
+        h("div", {class:"fd-example-title"}, step.examples.ouiTitle),
+        h("ul", null, step.examples.ouiList.map(function(li){ return h("li", null, li); }))
+      ),
+      h("div", {class:"fd-example-col bad"},
+        h("div", {class:"fd-example-title"}, step.examples.nonTitle),
+        h("ul", null, step.examples.nonList.map(function(li){ return h("li", null, li); }))
+      )
+    ));
+  }
+  root.appendChild(card);
+  root.appendChild(h("div", {class:"footnote"}, "CPH Béziers — aide à la décision, ne lie pas la formation."));
+};
+
+/* =================================================================
+   PROBITÉ ASSIST : rendu
+   Données et état (DEPORT_QUESTIONS, DEPORT_NIVEAUX, resetDeportState,
+   deportEvaluer) posés plus haut dans le fichier, au même endroit que
+   FAUTE_DIRIGEANT_QUESTIONS. Les fonctions ci-dessous ont besoin de
+   `renderers`, `h`, `go` et `render`, qui ne sont définis qu'à partir
+   d'ici — même contrainte déjà documentée pour l'outil faute dirigeant.
+   ================================================================= */
+function paAnonBanner(){
+  return h("div", {class:"banner pa-anon-banner"},
+    h("span", null, h("b", null, "Usage anonyme. "), "L’usage des outils de cette rubrique est volontairement anonyme. Vos actions ici ne sont pas enregistrées : aucune réponse n’est conservée, ni sur cet appareil, ni ailleurs.")
+  );
+}
+function deportAnswer(n, value){
+  deportState.reponses[n] = value;
+  if(n < DEPORT_QUESTIONS.length){
+    deportState.current = n + 1;
+  } else {
+    deportState.screen = "resultat";
+  }
+  render("probite-deport");
+}
+function deportBack(){
+  if(deportState.screen === "resultat"){
+    deportState.screen = "question";
+    deportState.current = DEPORT_QUESTIONS.length;
+    render("probite-deport");
+    return;
+  }
+  if(deportState.current > 1){
+    deportState.current -= 1;
+    render("probite-deport");
+  } else {
+    deportState.screen = "intro";
+    render("probite-deport");
+  }
+}
+function renderDeportTrail(root){
+  var answered = DEPORT_QUESTIONS.filter(function(q){ return deportState.reponses[q.n] !== undefined; });
+  if(!answered.length) return;
+  var trail = h("div", {class:"pa-trail"});
+  answered.forEach(function(q){
+    var v = deportState.reponses[q.n];
+    trail.appendChild(h("span", {class:"pa-trail-item"}, "Q"+q.n+" : "+(v==="OUI"?"Oui":v==="NON"?"Non":"Je ne sais pas")));
+  });
+  root.appendChild(trail);
+}
+renderers["probite-deport"] = function(root){
+  if(!deportState) resetDeportState();
+  var st = deportState;
+
+  root.appendChild(paAnonBanner());
+
+  if(st.screen === "intro"){
+    root.appendChild(h("p", {class:"lede"}, "Avant de siéger dans une affaire, cet outil vous aide à décider si vous devez vous déporter. Il délivre un conseil, jamais une décision : vous restez responsable de votre choix, et les parties conservent leur droit de demander la récusation."));
+    root.appendChild(h("div", {class:"note-block"},
+      h("b", null, "La bonne question — "),
+      "ce n’est pas « est-ce que je me sens capable de juger de manière neutre ? », mais : « une personne de la société civile, informée que je siège dans ce dossier, pourrait-elle douter de mon impartialité ? » Connaître une partie ne suffit pas, à elle seule, à justifier un déport : c’est la nature du lien qui compte — une relation étroite ou un conflit conduit au déport, une relation régulière appelle une discussion, de simples rencontres occasionnelles ne déclenchent rien."
+    ));
+    root.appendChild(h("button", {class:"sheet-btn primary", style:"width:100%;margin-top:16px", onclick:function(){ st.screen = "question"; render("probite-deport"); }}, "Commencer"));
+    return;
+  }
+
+  if(st.screen === "resultat"){
+    var res = deportEvaluer(st.reponses);
+    var niv = DEPORT_NIVEAUX[res.niveau];
+    renderDeportTrail(root);
+    root.appendChild(h("div", {class:"pa-conclusion "+niv.classe},
+      h("div", {class:"pa-conclusion-title"}, niv.titre),
+      h("p", {style:"font-size:.84rem;margin:0;color:var(--text)"}, niv.message)
+    ));
+    if(res.orienterReferent){
+      root.appendChild(h("div", {class:"banner red"},
+        h("span", null, h("b", null, "Sollicitation, pression ou promesse signalée. "), "Vous avez indiqué avoir reçu une sollicitation, une pression ou une promesse au sujet de cette affaire : cela doit être signalé. Vous pouvez contacter le référent prévu à cet effet, y compris de façon anonyme si vous le souhaitez.")
+      ));
+    }
+    root.appendChild(h("div", {class:"note-block"}, "L’outil délivre un conseil, non une décision. Vous restez responsable de votre choix, et les parties conservent leur droit de demander la récusation."));
+    root.appendChild(h("div", {style:"display:flex;gap:8px"},
+      h("button", {class:"sheet-btn ghost", onclick:deportBack}, "‹ Question précédente"),
+      h("button", {class:"sheet-btn primary", style:"flex:1", onclick:function(){ resetDeportState(); render("probite-deport"); }}, "Nouvelle évaluation")
+    ));
+    return;
+  }
+
+  var step = DEPORT_QUESTIONS.filter(function(q){ return q.n === st.current; })[0];
+  if(!step){ resetDeportState(); render("probite-deport"); return; }
+
+  root.appendChild(h("div", {class:"progress-track", style:"margin-bottom:14px"},
+    h("div", {class:"progress-fill", style:"width:"+Math.round((step.n-1)/DEPORT_QUESTIONS.length*100)+"%"})
+  ));
+  root.appendChild(h("div", {class:"footnote", style:"margin:-8px 0 10px"}, "Question "+step.n+" / "+DEPORT_QUESTIONS.length));
+
+  renderDeportTrail(root);
+
+  var card = h("div", {class:"step-card"},
+    h("div", {style:"display:flex;align-items:flex-start;gap:10px;margin-bottom:4px"},
+      h("div", {class:"step-num"}, String(step.n)),
+      h("h3", {style:"font-size:.98rem;line-height:1.4;flex:1;margin:0"}, step.texte)
+    )
+  );
+  root.appendChild(card);
+
+  root.appendChild(h("div", {class:"pa-choice-row"},
+    h("button", {class:"sheet-btn accent", onclick:function(){ deportAnswer(step.n, "OUI"); }}, "Oui"),
+    h("button", {class:"sheet-btn ghost", onclick:function(){ deportAnswer(step.n, "NON"); }}, "Non"),
+    h("button", {class:"sheet-btn ghost", onclick:function(){ deportAnswer(step.n, "NSP"); }}, "Je ne sais pas")
+  ));
+
+  if(step.n > 1){
+    root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-top:14px", onclick:deportBack}, "‹ Question précédente"));
+  }
+
+  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "CPH Béziers — aide à la décision, ne lie pas la formation. Vos réponses ne sont ni enregistrées ni transmises."));
+};
+
+/* Les deux autres outils de la rubrique ("Je me sens sous pression ou
+   fragilisé" / "Je pense que je vais faire une chose pas réglo") n'ont
+   pas encore de contenu validé par Jérôme — voir sa demande ("Pour les
+   deux autres je te renseignerai plus tard"). En attendant, ces écrans
+   restent de simples pages d'attente, sur le même modèle que
+   renderers["admin-cph"] avant désignation d'un administrateur. */
+renderers["probite-pression"] = function(root){
+  root.appendChild(paAnonBanner());
+  root.appendChild(h("div", {class:"banner blue"},
+    h("span", null, h("b", null, "Bientôt disponible. "), "Cet outil est encore en cours de construction et n’est pas encore ouvert.")
+  ));
+};
+renderers["probite-irregularite"] = function(root){
+  root.appendChild(paAnonBanner());
+  root.appendChild(h("div", {class:"banner blue"},
+    h("span", null, h("b", null, "Bientôt disponible. "), "Cet outil est encore en cours de construction et n’est pas encore ouvert.")
+  ));
+};
+renderers["probite-assist"] = function(root){
+  root.appendChild(paAnonBanner());
+  root.appendChild(h("p", {class:"lede"}, "Des outils anonymes pour vous aider à y voir clair, seul(e), avant d’agir."));
+
+  var panel = h("div", {class:"panel"});
+  panel.appendChild(h("div", {class:"row-click", onclick:function(){ resetDeportState(); go("probite-deport"); }},
+    h("div", {class:"ic"}, icon("ic-scale")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Dois-je me déporter de cette affaire ?"),
+      h("div", {class:"rc-sub"}, "Auto-évaluation avant de siéger")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("probite-pression"); }},
+    h("div", {class:"ic"}, icon("ic-shield")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Je me sens sous pression ou fragilisé"),
+      h("div", {class:"rc-sub"}, "Bientôt disponible")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("probite-irregularite"); }},
+    h("div", {class:"ic"}, icon("ic-question")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Je pense que je vais faire une chose pas réglo"),
+      h("div", {class:"rc-sub"}, "Bientôt disponible")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  root.appendChild(panel);
+};
+
 renderers["liens-utiles"] = function(root){
   /* Les liens proviennent en priorité des paramètres de la section
      (configurés par l'administrateur, identiques pour tous — voir
@@ -13440,11 +14385,17 @@ renderers["liens-utiles"] = function(root){
     return settings.defaultTimes[t.id] && (settings.defaultTimes[t.id].debut || settings.defaultTimes[t.id].fin);
   });
 
+  /* Contrairement aux blocs ci-dessous (liens de section, horaires), la
+     section "Outils" qui suit est statique — toujours affichée, sans
+     condition de configuration — donc l'écran n'est plus jamais
+     complètement vide : on ne retourne plus en l'absence de liens ou
+     d'horaires configurés, seul le message "Aucune information…"
+     disparaît une fois qu'au moins un lien, un horaire ou un outil
+     existe (ce qui est désormais toujours vrai). */
   if(!visible.length && !timeRows.length){
-    root.appendChild(h("div", {class:"init-empty"},
-      h("p", null, "Aucune information n’est configurée pour votre section pour l’instant.")
+    root.appendChild(h("div", {class:"banner"},
+      h("span", null, "Aucune information n’est encore configurée pour votre section — en attendant, retrouvez ci-dessous les outils disponibles.")
     ));
-    return;
   }
 
   root.appendChild(h("p", {class:"lede"}, "Accès rapide aux ressources et horaires utiles à votre section."));
@@ -13490,6 +14441,33 @@ renderers["liens-utiles"] = function(root){
      partagé du CPH pour s'afficher (voir le commentaire dans
      renderers["annuaire-cph"]), donc rien n'est perdu pour un CPH qui n'a
      pas encore activé cette fonctionnalité. */
+
+  /* Section "Outils" : à la différence des blocs ci-dessus, ce ne sont pas
+     des liens externes configurés par section mais des outils intégrés à
+     l'application elle-même — toujours disponibles, quel que soit le CPH
+     ou la section. Démarre toujours une évaluation vierge (voir
+     resetFauteDirigeantState()) : aucune donnée saisie sur l'écran de
+     l'outil n'est conservée d'un passage à l'autre (voir le commentaire
+     au-dessus de FAUTE_DIRIGEANT_QUESTIONS). */
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Outils"));
+  var toolsPanel = h("div", {class:"panel"});
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ resetFauteDirigeantState(); go("outil-faute-dirigeant"); }},
+    h("div", {class:"ic"}, icon("ic-scale")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Outil faute dirigeant"),
+      h("div", {class:"rc-sub"}, "Checklist interactive — responsabilité personnelle du dirigeant")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("probite-assist"); }},
+    h("div", {class:"ic"}, icon("ic-shield")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Probité Assist"),
+      h("div", {class:"rc-sub"}, "Outils anonymes, non enregistrés")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  root.appendChild(toolsPanel);
 };
 
 renderers["admin-cph"] = function(root){
@@ -13978,6 +14956,34 @@ renderers.settings = function(root){
   syncPanel.appendChild(h("p", {class:"footnote", style:"margin-top:10px; margin-bottom:0"}, "Vos données se synchronisent désormais automatiquement (à l’ouverture, à chaque écran et au moins une fois par heure) — vous n’avez normalement rien à faire ici."));
   root.appendChild(syncPanel);
 
+  /* Sauvegarde personnelle chiffrée (voir module dédié, juste après
+     pingMyPresence) : visible uniquement si une section est rejointe ET
+     une fiche choisie — sans ces deux éléments, aucun code de section à
+     réutiliser comme clé, donc rien à proposer ici. Complète, sans la
+     remplacer, la sauvegarde JSON manuelle/auto-téléchargée ci-dessus
+     (section « Vos données ») : celle-ci reste sur l'appareil tant qu'on
+     ne la déplace pas ailleurs, alors que celle-ci part automatiquement
+     vers Firebase à chaque modification — utile si l'appareil est perdu,
+     volé ou cassé avant d'avoir pu exporter/déplacer un fichier JSON. */
+  if(state.sync.sectionCode && state.profile.memberId){
+    root.appendChild(h("div", {class:"section-title"}, "Sauvegarde personnelle"));
+    var backupPanel = h("div", {class:"panel"});
+    var backupTxt = "Aucune sauvegarde envoyée pour l’instant.";
+    if(state.sync.personalBackupAt){
+      var pbd = new Date(state.sync.personalBackupAt);
+      if(!isNaN(pbd)) backupTxt = "Dernière sauvegarde envoyée le "+pbd.toLocaleDateString("fr-FR")+" à "+pbd.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"})+".";
+    }
+    backupPanel.appendChild(h("p", {class:"lede", style:"margin:0 0 10px"}, "Vos vacations, votre progression dans les guides, votre planning personnel et vos rédactions masquées sont automatiquement sauvegardés, chiffrés, et récupérables sur un nouvel appareil en rejoignant votre section puis en choisissant à nouveau votre fiche."));
+    backupPanel.appendChild(h("div", {class:"footnote", style:"margin:0 0 10px"}, backupTxt));
+    backupPanel.appendChild(h("button", {class:"sheet-btn ghost", onclick:function(){
+      pushPersonalBackup().then(function(){
+        toast("Sauvegarde personnelle envoyée.");
+        render("settings");
+      }).catch(function(){ toast("Échec de l’envoi — vérifiez votre connexion."); });
+    }}, "Sauvegarder maintenant"));
+    root.appendChild(backupPanel);
+  }
+
   /* « Espace des référés » (étape 2, voir module dédié plus haut) :
      visible pour tout le monde, pas seulement pour la présidence de
      section — le statut de référiste est CPH-wide et indépendant de la
@@ -14045,7 +15051,12 @@ window.__cph = { h:h, icon:icon, clear:clear, toast:toast, openSheet:openSheet, 
      depuis un écran de l'application via window.__cph, seulement en
      interne. */
   pullSectionSync:pullSectionSync, pushSectionSyncPayload:pushSectionSyncPayload,
-  maybeAutoPullReferePlanning:maybeAutoPullReferePlanning };
+  maybeAutoPullReferePlanning:maybeAutoPullReferePlanning,
+  /* Sauvegarde personnelle chiffrée — exposées pour les tests automatisés
+     uniquement, même principe que les primitives ci-dessus. */
+  personalBackupPayload:personalBackupPayload, applyPersonalBackupPayload:applyPersonalBackupPayload,
+  pullPersonalBackup:pullPersonalBackup, pushPersonalBackup:pushPersonalBackup,
+  personalDataLooksEmpty:personalDataLooksEmpty, schedulePersonalBackupPush:schedulePersonalBackupPush };
 
 render(navStack[navStack.length-1]);
 
@@ -14242,6 +15253,29 @@ render(navStack[navStack.length-1]);
       var patch = {};
       patch[memberId] = { lastSyncAt: serverTimestamp() };
       return setDoc(doc(db, "presence", sectionCode), { members: patch }, { merge: true });
+    },
+    /* SAUVEGARDE PERSONNELLE CHIFFRÉE (voir module dédié dans le script
+       classique, juste après pingMyPresence) : même schéma que "presence"
+       ci-dessus (document séparé par section, identifiant déterministe,
+       une entrée par memberId écrite avec merge:true) — mais ici le
+       contenu de chaque entrée est un texte chiffré (iv/ciphertext),
+       jamais lisible par Firestore ni par les règles de sécurité. */
+    getPersonalBackupDoc: function(sectionCode){
+      return getDoc(doc(db, "personalBackups", sectionCode)).then(function(snap){
+        if(!snap.exists()) return null;
+        var data = snap.data();
+        var members = {};
+        Object.keys(data.members||{}).forEach(function(id){
+          var e = data.members[id] || {};
+          members[id] = { iv: e.iv, ciphertext: e.ciphertext, updatedAt: tsToIso(e.updatedAt) };
+        });
+        return { members: members };
+      });
+    },
+    setPersonalBackupEntry: function(sectionCode, memberId, envelope){
+      var patch = {};
+      patch[memberId] = { iv: envelope.iv, ciphertext: envelope.ciphertext, updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "personalBackups", sectionCode), { members: patch }, { merge: true });
     }
   };
 
