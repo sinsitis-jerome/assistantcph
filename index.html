@@ -5065,7 +5065,7 @@ var SCREEN_TITLES = {
   home:"Mon Assistant CPH", onboarding:"Bienvenue", vacations:"Feuille de vacation", bj:"Présider un BJ",
   bco:"Présider un BCO", refs:"Textes de référence", phrases:"Phrases rituelles", settings:"Réglages",
   "admin-section":"Administrer ma section", "admin-cph":"Administrer le CPH", stats:"Statistiques",
-  "liens-utiles":"Liens utiles", "outil-faute-dirigeant":"Faute du dirigeant", "annuaire-cph":"Annuaire", "section-membres":"Acteurs de ma section",
+  "liens-utiles":"Outils et liens", "outil-faute-dirigeant":"Faute du dirigeant", "annuaire-cph":"Annuaire", "section-membres":"Acteurs de ma section",
   "probite-assist":"Probité Assist", "probite-deport":"Dois-je me déporter ?",
   "probite-pression":"Sous pression ou fragilisé", "probite-irregularite":"Chose pas réglo",
   "planification":"Outil de planification", "mon-planning":"Mon planning",
@@ -7378,7 +7378,7 @@ renderers["sysadmin-section-settings"] = function(root){
   }
   var s = adminBuffer.sectionSettings;
 
-  root.appendChild(h("p", {class:"lede"}, "Ces informations sont communes à toute la section : chaque conseiller les retrouve automatiquement (lecture seule) sur son propre appareil, dans « Liens utiles »."));
+  root.appendChild(h("p", {class:"lede"}, "Ces informations sont communes à toute la section : chaque conseiller les retrouve automatiquement (lecture seule) sur son propre appareil, dans « Outils et liens »."));
 
   /* Sur PC : liens et horaires à gauche, contacts et annuaire partagé à
      droite. Sur téléphone, colA et colB désignent tous deux root : même
@@ -8493,14 +8493,16 @@ renderers.home = function(root){
   actPanel.appendChild(activityRow("ic-clock", "Mes vacations", "Saisir vos vacations et générer le relevé du mois (RITA)", "vacations"));
   actPanel.appendChild(activityRow("ic-calendar", "Mon planning", "Consulter vos audiences prévues, demander un échange", "mon-planning"));
   actPanel.appendChild(activityRow("ic-copy", "Mes dossiers", "Dossiers de délibéré dont vous êtes le rédacteur ou la rédactrice", "mes-redactions"));
-  actPanel.appendChild(activityRow("ic-scale", "Présider un BJ", "Le fil rouge complet, étape par étape", "bj"));
+  /* « Présider un BJ » a quitté ce menu (décembre 2026, demande de
+     l'utilisateur) : il est désormais en tête des outils de l'écran
+     « Outils et liens » (ex-« Liens utiles », renderers["liens-utiles"]). */
   actPanel.appendChild(activityRowDisabled("ic-handshake", "Présider un BCO", "Rubrique en construction", h("span",{class:"badge amber", style:"flex:none"},"Bientôt")));
   actPanel.appendChild(activityRow("ic-quote", "Phrases rituelles", "Les formules fréquentes en audience", "phrases"));
   actPanel.appendChild(activityRow("ic-book", "Textes de référence", "Articles cités, recherche rapide", "refs"));
   if(sectionLink("cphWebUrl")){
     actPanel.appendChild(activityLinkRow("ic-globe", "Site web", sectionLink("cphWebUrl"), sectionLink("cphWebUrl")));
   }
-  actPanel.appendChild(activityRow("ic-globe", "Liens utiles", "Annuaire, Formation ENM, Légifrance, ENSAP", "liens-utiles"));
+  actPanel.appendChild(activityRow("ic-globe", "Outils et liens", "Présider un BJ, outils, liens et horaires de la section", "liens-utiles"));
   activityWrap.appendChild(actPanel);
 
   /* « Ma section » : chaque ligne garde sa propre condition (présidence de
@@ -15496,72 +15498,27 @@ renderers["liens-utiles"] = function(root){
     return settings.defaultTimes[t.id] && (settings.defaultTimes[t.id].debut || settings.defaultTimes[t.id].fin);
   });
 
-  /* Contrairement aux blocs ci-dessous (liens de section, horaires), la
-     section "Outils" qui suit est statique — toujours affichée, sans
-     condition de configuration — donc l'écran n'est plus jamais
-     complètement vide : on ne retourne plus en l'absence de liens ou
-     d'horaires configurés, seul le message "Aucune information…"
-     disparaît une fois qu'au moins un lien, un horaire ou un outil
-     existe (ce qui est désormais toujours vrai). */
-  if(!visible.length && !timeRows.length){
-    root.appendChild(h("div", {class:"banner"},
-      h("span", null, "Aucune information n’est encore configurée pour votre section — en attendant, retrouvez ci-dessous les outils disponibles.")
-    ));
-  }
+  /* Écran renommé « Outils et liens » (décembre 2026, demande de
+     l'utilisateur), dans cet ordre : d'abord les OUTILS intégrés à
+     l'application (toujours affichés, quel que soit le CPH — dont
+     « Présider un BJ », sorti du menu principal), puis les LIENS de la
+     section, puis les HORAIRES par défaut. L'identifiant d'écran
+     "liens-utiles" est conservé tel quel (navigation, raccourcis). */
+  root.appendChild(h("p", {class:"lede"}, "Les outils de l’application, puis les liens et horaires utiles à votre section."));
 
-  root.appendChild(h("p", {class:"lede"}, "Accès rapide aux ressources et horaires utiles à votre section."));
-
-  if(visible.length){
-    var panel = h("div", {class:"panel"});
-    visible.forEach(function(l){
-      panel.appendChild(h("a", {href:l.url, target:"_blank", rel:"noopener", class:"row-click link-row"},
-        h("div", {class:"ic"}, icon(l.icon)),
-        h("div", {class:"rc-main"},
-          h("div", {class:"rc-title"}, l.label),
-          h("div", {class:"rc-sub"}, l.sub)
-        ),
-        icon("ic-chev", "chev")
-      ));
-    });
-    root.appendChild(panel);
-    if(visible.length < links.length){
-      root.appendChild(h("div", {class:"footnote"}, "D’autres liens apparaîtront ici automatiquement dès qu’ils seront configurés pour votre section."));
-    }
-  }
-
-  if(timeRows.length){
-    root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Horaires par défaut"));
-    var timesPanel = h("div", {class:"panel"});
-    timeRows.forEach(function(t){
-      var dt = settings.defaultTimes[t.id];
-      timesPanel.appendChild(h("div", {class:"info-row"},
-        h("div", {class:"info-label"}, t.label),
-        h("div", {class:"info-value"}, [dt.debut, dt.fin].filter(Boolean).map(function(v){ return v.replace(":","h"); }).join(" – ") || "—")
-      ));
-    });
-    root.appendChild(timesPanel);
-  }
-
-  /* Le bloc "Contacts" (greffier de section, président(e)/vice-président(e)
-     de section et de CPH, fiches institutionnelles) a été retiré d'ici — il
-     faisait doublon avec « Contacts utiles » de l'écran Annuaire du CPH
-     (voir renderers["annuaire-cph"]), qui reste désormais la seule source
-     pour ces informations (voir échange avec l'utilisateur : « les contacts
-     utiles sont dans Annuaire, on va donc les supprimer de "liens
-     utiles" »). Ce bloc-là n'a par ailleurs plus besoin de l'annuaire
-     partagé du CPH pour s'afficher (voir le commentaire dans
-     renderers["annuaire-cph"]), donc rien n'est perdu pour un CPH qui n'a
-     pas encore activé cette fonctionnalité. */
-
-  /* Section "Outils" : à la différence des blocs ci-dessus, ce ne sont pas
-     des liens externes configurés par section mais des outils intégrés à
-     l'application elle-même — toujours disponibles, quel que soit le CPH
-     ou la section. Démarre toujours une évaluation vierge (voir
-     resetFauteDirigeantState()) : aucune donnée saisie sur l'écran de
-     l'outil n'est conservée d'un passage à l'autre (voir le commentaire
-     au-dessus de FAUTE_DIRIGEANT_QUESTIONS). */
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Outils"));
+  /* Outils : pas des liens externes configurés par section mais des
+     outils intégrés. « Outil faute dirigeant » démarre toujours une
+     évaluation vierge (voir resetFauteDirigeantState()). */
+  root.appendChild(h("div", {class:"section-title"}, "Outils"));
   var toolsPanel = h("div", {class:"panel"});
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("bj"); }},
+    h("div", {class:"ic"}, icon("ic-scale")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Présider un BJ"),
+      h("div", {class:"rc-sub"}, "Le fil rouge complet, étape par étape")
+    ),
+    icon("ic-chev", "chev")
+  ));
   toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ resetFauteDirigeantState(); go("outil-faute-dirigeant"); }},
     h("div", {class:"ic"}, icon("ic-scale")),
     h("div", {class:"rc-main"},
@@ -15579,6 +15536,47 @@ renderers["liens-utiles"] = function(root){
     icon("ic-chev", "chev")
   ));
   root.appendChild(toolsPanel);
+
+  /* Liens de la section. */
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Liens"));
+  if(visible.length){
+    var panel = h("div", {class:"panel"});
+    visible.forEach(function(l){
+      panel.appendChild(h("a", {href:l.url, target:"_blank", rel:"noopener", class:"row-click link-row"},
+        h("div", {class:"ic"}, icon(l.icon)),
+        h("div", {class:"rc-main"},
+          h("div", {class:"rc-title"}, l.label),
+          h("div", {class:"rc-sub"}, l.sub)
+        ),
+        icon("ic-chev", "chev")
+      ));
+    });
+    root.appendChild(panel);
+    if(visible.length < links.length){
+      root.appendChild(h("div", {class:"footnote"}, "D’autres liens apparaîtront ici automatiquement dès qu’ils seront configurés pour votre section."));
+    }
+  } else {
+    root.appendChild(h("div", {class:"footnote"}, "Aucun lien n’est encore configuré pour votre section — ils apparaîtront ici automatiquement dès que l’administrateur les aura renseignés."));
+  }
+
+  /* Horaires par défaut. */
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Horaires par défaut"));
+  if(timeRows.length){
+    var timesPanel = h("div", {class:"panel"});
+    timeRows.forEach(function(t){
+      var dt = settings.defaultTimes[t.id];
+      timesPanel.appendChild(h("div", {class:"info-row"},
+        h("div", {class:"info-label"}, t.label),
+        h("div", {class:"info-value"}, [dt.debut, dt.fin].filter(Boolean).map(function(v){ return v.replace(":","h"); }).join(" – ") || "—")
+      ));
+    });
+    root.appendChild(timesPanel);
+  } else {
+    root.appendChild(h("div", {class:"footnote"}, "Aucun horaire par défaut n’est encore configuré pour votre section."));
+  }
+
+  /* Le bloc "Contacts" a été retiré de cet écran (doublon avec « Contacts
+     utiles » de l'Annuaire — voir renderers["annuaire-cph"]). */
 };
 
 renderers["admin-cph"] = function(root){
