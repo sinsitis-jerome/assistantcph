@@ -654,6 +654,91 @@
   .aw-table .aw-missing{ color:var(--red); font-weight:600; }
   .aw-table .aw-sub{ font-size:.76rem; color:var(--text-muted); }
   .aw-empty{ padding:28px; text-align:center; color:var(--text-muted); font-size:.88rem; }
+
+  /* ===================== STATISTIQUES DE LA SECTION (espace administrateur) =====================
+     Couleurs des deux séries (BJ / BCO MEE inclus) : plus saturées que les
+     teintes d'interface --blue/--accent, qui ne passaient pas le seuil de
+     chroma du validateur de palette (lisibles comme du gris). Validées en
+     clair sur #FFFFFF et en sombre sur #1B1F23 (séparation daltonisme ΔE
+     ≥ 14, contraste ≥ 3:1). */
+  :root{ --st-bj:#3572B0; --st-bco:#A9762E; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --st-bj:#5E98D6; --st-bco:#B88732; } }
+  :root[data-theme="dark"]{ --st-bj:#5E98D6; --st-bco:#B88732; }
+
+  .st-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .st-toolbar .sheet-btn{ margin:0; }
+  .st-kpis{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .st-kpis.st-kpis-2{ grid-template-columns:repeat(2, minmax(0,1fr)); margin:0; }
+  .st-kpis.st-kpis-3{ grid-template-columns:repeat(3, minmax(0,1fr)); margin:0; }
+  .st-kpi .n{ font-size:1.3rem; }
+  .st-kpi .st-kpi-sub{ font-size:.7rem; color:var(--text-faint); margin-top:4px; line-height:1.35; }
+  .st-kpi.st-kpi-warn{ background:var(--amber-glow); }
+  .st-kpi.st-kpi-warn .n{ color:var(--amber); }
+  .st-alerts{ display:block; }
+  .st-alerts ul{ margin:6px 0 0; padding-left:18px; }
+  .st-alerts li{ margin:3px 0; }
+  .st-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+  .st-grid > .panel + .panel{ margin-top:0; }
+  .st-card-title{ font-size:1rem; margin:0 0 4px; }
+  .st-card-sub{ font-size:.76rem; color:var(--text-muted); line-height:1.45; margin-bottom:12px; }
+  .st-mini-title{ font-size:.74rem; font-weight:600; color:var(--text-muted); margin:14px 0 4px; }
+  .st-line{ font-size:.84rem; margin-top:12px; }
+  .panel.st-flat{ border:none; padding:0; background:none; }
+  .st-legend{ display:flex; flex-wrap:wrap; gap:14px; font-size:.74rem; color:var(--text-muted); margin-bottom:10px; }
+  .st-legend-item{ display:inline-flex; align-items:center; gap:6px; }
+  .st-swatch{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .st-bj{ background:var(--st-bj); }
+  .st-bco{ background:var(--st-bco); }
+
+  .st-chart{ position:relative; }
+  .st-months{ display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); align-items:end; border-bottom:1px solid var(--divider); padding-top:4px; }
+  .st-col{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:178px; position:relative; outline:none; border-radius:6px; }
+  .st-col:focus-visible{ box-shadow:0 0 0 2px var(--accent); }
+  .st-cap{ font-size:.7rem; font-weight:600; color:var(--text); min-height:16px; margin-bottom:3px; font-variant-numeric:tabular-nums; }
+  .st-stack{ display:flex; flex-direction:column; gap:2px; width:min(22px, 64%); }
+  .st-stack .st-seg:first-child{ border-radius:4px 4px 0 0; }
+  .st-col.future .st-seg{ opacity:.45; }
+  .st-col:hover .st-seg, .st-col:focus .st-seg{ filter:brightness(1.12); }
+  .st-mlabel{ position:absolute; bottom:-20px; font-size:.62rem; color:var(--text-muted); white-space:nowrap; }
+  .st-col.current .st-mlabel{ color:var(--text); font-weight:700; }
+  .st-months + .st-details{ margin-top:28px; }
+  .st-details summary{ font-size:.78rem; color:var(--accent-2); cursor:pointer; }
+  .st-small-table{ font-size:.8rem; }
+  .st-small-table th, .st-small-table td{ padding:7px 10px; }
+  .st-tip{
+    position:absolute; z-index:5; pointer-events:none; opacity:0; transform:translateX(-50%);
+    background:var(--panel); color:var(--text); border:1px solid var(--divider); box-shadow:var(--shadow);
+    border-radius:var(--radius-sm); padding:8px 10px; font-size:.74rem; line-height:1.45; white-space:nowrap; transition:opacity .12s ease;
+  }
+  .st-tip.on{ opacity:1; }
+  .st-tip-head{ font-weight:700; margin-bottom:2px; }
+  .st-tip-row{ color:var(--text-muted); }
+
+  .st-charge-host{ position:relative; }
+  .st-crow{ padding:9px 2px; border-bottom:1px solid var(--divider); outline:none; border-radius:4px; }
+  .st-crow:last-child{ border-bottom:none; }
+  .st-crow:focus-visible{ box-shadow:0 0 0 2px var(--accent); }
+  .st-cname{ display:flex; align-items:baseline; gap:8px; font-size:.86rem; font-weight:600; }
+  .st-role{ font-size:.66rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.03em; }
+  .st-cbar{ display:flex; align-items:center; gap:8px; margin:6px 0 4px; }
+  .st-track{ position:relative; flex:1; height:12px; }
+  .st-hbar{ display:flex; gap:2px; height:12px; min-width:0; }
+  .st-hseg{ height:100%; min-width:3px; }
+  .st-hbar .st-hseg:last-child{ border-radius:0 4px 4px 0; }
+  .st-crow:hover .st-hseg, .st-crow:focus .st-hseg{ filter:brightness(1.12); }
+  .st-avg{ position:absolute; top:-3px; bottom:-3px; width:1px; background:var(--text-muted); }
+  .st-cval{ font-size:.8rem; font-weight:700; min-width:20px; text-align:right; font-variant-numeric:tabular-nums; }
+  .st-csub{ font-size:.72rem; color:var(--text-muted); }
+
+  @media (min-width:1000px){
+    body.admin-wide .st-kpis{ grid-template-columns:repeat(6, minmax(0,1fr)); }
+    body.admin-wide .st-kpis.st-kpis-2{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    body.admin-wide .st-kpis.st-kpis-3{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+    body.admin-wide .st-grid{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+    body.admin-wide .st-grid .st-span{ grid-column:1 / -1; }
+    body.admin-wide .st-col{ min-height:210px; }
+    body.admin-wide .st-mlabel{ font-size:.7rem; }
+  }
 </style>
 
 <!-- ===================== ICONS (sprite) ===================== -->
@@ -4988,7 +5073,7 @@ var SCREEN_TITLES = {
   "sysadmin-panel":"Espace administrateur", "sysadmin-section":"Section administrée",
   "sysadmin-section-members":"Liste de la section", "sysadmin-section-planning":"Planning de la section",
   "sysadmin-section-settings":"Paramètres de la section", "sysadmin-cph-greffiers":"Greffiers du CPH",
-  "sysadmin-section-presence":"Dernières connexions",
+  "sysadmin-section-presence":"Dernières connexions", "sysadmin-section-stats":"Statistiques de la section",
   "onboarding-activite":"Bienvenue", "onboarding-signature":"Bienvenue",
   "greffier-home":"Espace greffier", "greffier-section":"Section",
   "greffier-section-planning":"Planning", "greffier-section-annuaire":"Conseillers",
@@ -5126,7 +5211,7 @@ var ADMIN_WIDE_QUERY = "(min-width:1000px)"; // même seuil que la règle @media
 var ADMIN_WIDE_SCREENS = [
   "sysadmin-panel", "sysadmin-section", "sysadmin-section-members", "sysadmin-section-planning",
   "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
-  "sysadmin-deliberations", "sysadmin-referes-planning"
+  "sysadmin-deliberations", "sysadmin-referes-planning", "sysadmin-section-stats"
 ];
 var adminWideMql = window.matchMedia ? window.matchMedia(ADMIN_WIDE_QUERY) : null;
 function isAdminWideScreen(screenId){ return !!ADMIN_WIDE_SCREENS && ADMIN_WIDE_SCREENS.indexOf(screenId)!==-1; }
@@ -5897,6 +5982,13 @@ renderers["sysadmin-section"] = function(root){
     var connected = adminBuffer.sectionMembers.filter(function(m){ return adminBuffer.presence && adminBuffer.presence[m.id]; }).length;
     return connected+" sur "+total+(total>1 ? " conseillers déjà connectés" : " conseiller déjà connecté");
   })(), "sysadmin-section-presence"));
+  /* Statistiques de la section (décembre 2026) — voir
+     renderers["sysadmin-section-stats"]. */
+  cardsPanel.appendChild(sectionCard("ic-chart", "Statistiques de la section", (function(){
+    var y = currentYearStr();
+    var n = groupPlanningByAudience((adminBuffer.planning||[]).filter(function(p){ return p.date && p.date.slice(0,4)===y; })).length;
+    return statsPlural(n, "audience")+" en "+y+", charge, présidences, délibérés";
+  })(), "sysadmin-section-stats"));
   /* Pas un simple sectionCard(...) : contrairement aux trois cartes
      ci-dessus (qui naviguent dans CETTE MÊME section), "Référés du CPH"
      bascule adminBuffer vers une section réservée différente (voir
@@ -6489,6 +6581,469 @@ function renderAdminPresenceWide(root){
     rows.length+(rows.length>1 ? " conseillers suivis, dont " : " conseiller suivi, dont ")+connectedCount+" déjà connecté"+(connectedCount>1?"s":"")+" au moins une fois depuis l’ajout de ce suivi."
   ));
 }
+
+/* =================================================================
+   STATISTIQUES DE LA SECTION — ESPACE ADMINISTRATEUR (décembre 2026)
+   Demande de l'utilisateur : « des stats de section riches dans l'espace
+   admin ». Écran dédié (carte « Statistiques de la section » sur la page
+   de la section administrée), calculé uniquement à partir d'adminBuffer
+   (planning, conseillers, délibérés, connexions) — rien de nouveau n'est
+   enregistré ni envoyé. Mêmes règles de comptage que le reste de
+   l'application, pour que les chiffres concordent partout :
+   - une audience = un couple date+type (groupPlanningByAudience, les deux
+     collèges réunis), complète ou non selon mergedEntryCompleteness ;
+   - la charge d'un conseiller = memberTotalForTypeIn (président ou
+     assesseur), BCO MEE compté avec les BCO comme dans « Mon activité » ;
+   - la moyenne par conseiller exclut président(e) et vice-président(e)
+     de section, comme sectionAverageAudiencesPerConseiller ;
+   - délibérés : mêmes catégories que countDeliberationBuckets.
+   Lisible sur téléphone (une colonne) comme sur PC (cartes sur deux
+   colonnes, voir .st-grid). Couleurs des séries (BJ / BCO) vérifiées avec
+   le validateur de palette, en thème clair et sombre (--st-bj / --st-bco).
+   ================================================================= */
+var ST_MONTHS = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+
+function statsYearsAvailable(planning){
+  var years = {};
+  years[currentYearStr()] = true;
+  (planning||[]).forEach(function(p){ if(p.date && /^\d{4}/.test(p.date)) years[p.date.slice(0,4)] = true; });
+  return Object.keys(years).sort().reverse();
+}
+function statsFmtNumber(n, digits){
+  return n==null || isNaN(n) ? "—" : n.toFixed(digits==null ? 1 : digits).replace(".", ",");
+}
+function statsPct(part, total){
+  return total ? Math.round((part/total)*100)+" %" : "—";
+}
+function statsPlural(n, sing, plur){ return n+" "+(n>1 ? (plur||sing+"s") : sing); }
+
+/* Calcul complet, pour l'année choisie (audiences, charge, présidences,
+   syndicats) et « à ce jour » (délibérés, connexions, prochaines audiences). */
+function computeAdminSectionStats(year){
+  var today = todayISO();
+  var members = adminBuffer.sectionMembers || [];
+  var planning = adminBuffer.planning || [];
+  var planYear = planning.filter(function(p){ return p.date && p.date.slice(0,4)===year; });
+
+  /* Audiences de l'année (les deux collèges réunis). */
+  var groups = groupPlanningByAudience(planYear).map(function(g){
+    var merged = mergedRecordFromGroup(g);
+    return { g:g, past: g.date < today, comp: mergedEntryCompleteness(merged) };
+  });
+  var months = [];
+  for(var i=0;i<12;i++) months.push({ bj:0, bco:0, past:0, future:0 });
+  var aud = { total:groups.length, done:0, upcoming:0, bj:0, bco:0, incompleteUpcoming:0,
+              presS:0, presE:0, presSbj:0, presEbj:0, presSbco:0, presEbco:0 };
+  groups.forEach(function(x){
+    var mi = Number(x.g.date.slice(5,7))-1;
+    var isBj = x.g.type==="bj";
+    if(mi>=0 && mi<12){
+      if(isBj) months[mi].bj++; else months[mi].bco++;
+      if(x.past) months[mi].past++; else months[mi].future++;
+    }
+    if(x.past) aud.done++; else aud.upcoming++;
+    if(isBj) aud.bj++; else aud.bco++;
+    if(!x.past && x.comp.incomplete) aud.incompleteUpcoming++;
+    if(x.g.presidence==="Salarié"){ aud.presS++; if(isBj) aud.presSbj++; else aud.presSbco++; }
+    else if(x.g.presidence==="Employeur"){ aud.presE++; if(isBj) aud.presEbj++; else aud.presEbco++; }
+  });
+
+  /* Charge par conseiller (année choisie) + dernière / prochaine audience
+     (toutes années) + dernière connexion. */
+  var presence = adminBuffer.presence || {};
+  var rows = members.map(function(m){
+    var bj = memberTotalForTypeIn(planYear, m.id, "bj");
+    var bco = memberTotalForTypeIn(planYear, m.id, "bco");
+    var mee = memberTotalForTypeIn(planYear, m.id, "bco-mee");
+    var presidences = planYear.filter(function(p){ return p.president===m.id; }).length;
+    var last = "", next = "";
+    planning.forEach(function(p){
+      if(!p.date) return;
+      if(!(p.president===m.id || (p.assesseurs||[]).indexOf(m.id)!==-1)) return;
+      if(p.date < today){ if(p.date > last) last = p.date; }
+      else if(!next || p.date < next){ next = p.date; }
+    });
+    var pr = presence[m.id];
+    return {
+      member: m, bj: bj, bco: bco+mee, mee: mee, total: bj+bco+mee, presidences: presidences,
+      last: last, next: next, lastSyncAt: pr ? pr.lastSyncAt : null,
+      ordinary: m.sectionRole!=="president" && m.sectionRole!=="vice-president"
+    };
+  });
+  var byCollege = {};
+  COLLEGES.forEach(function(c){
+    var list = rows.filter(function(r){ return r.member.college===c; }).sort(function(a,b){
+      if(b.total!==a.total) return b.total-a.total;
+      return memberSortCompare(a.member, b.member);
+    });
+    var ordinary = list.filter(function(r){ return r.ordinary; });
+    var avg = ordinary.length ? ordinary.reduce(function(s,r){ return s+r.total; }, 0)/ordinary.length : null;
+    var totals = ordinary.map(function(r){ return r.total; });
+    byCollege[c] = {
+      rows: list, avg: avg, ordinaryCount: ordinary.length,
+      min: totals.length ? Math.min.apply(null, totals) : null,
+      max: totals.length ? Math.max.apply(null, totals) : null
+    };
+  });
+  var otherRows = rows.filter(function(r){ return COLLEGES.indexOf(r.member.college)===-1; });
+  var ordinaryAll = rows.filter(function(r){ return r.ordinary; });
+  var avgAll = ordinaryAll.length ? ordinaryAll.reduce(function(s,r){ return s+r.total; }, 0)/ordinaryAll.length : null;
+  var idle = ordinaryAll.filter(function(r){ return r.total===0; });
+
+  /* Répartition par syndicat (année choisie, tous les conseillers du
+     collège : part réelle de l'activité, comme la vue CPH). */
+  var syndicats = {};
+  COLLEGES.forEach(function(c){
+    var scoped = rows.filter(function(r){ return r.member.college===c; });
+    var byLabel = {}, grand = 0;
+    scoped.forEach(function(r){
+      var label = (r.member.syndicat||"").trim() || "Non précisé";
+      byLabel[label] = (byLabel[label]||0) + r.total;
+      grand += r.total;
+    });
+    syndicats[c] = { college:c, grandTotal:grand, rows: Object.keys(byLabel).map(function(label){
+      return { label:label, total:byLabel[label], pct: grand ? (byLabel[label]/grand)*100 : 0 };
+    }).sort(function(a,b){ return b.total!==a.total ? b.total-a.total : a.label.localeCompare(b.label, "fr"); }) };
+  });
+
+  /* Délibérés et rédactions — à ce jour (tous dossiers). */
+  var delibs = adminBuffer.deliberations || [];
+  var buckets = countDeliberationBuckets(delibs);
+  var remis = delibs.filter(function(d){ return d.remis; });
+  var remisDated = remis.filter(function(d){ return d.remisAt && deliberationRemiseDate(d); });
+  var remisOnTime = remisDated.filter(function(d){ return d.remisAt.slice(0,10) <= deliberationRemiseDate(d); }).length;
+  var byRedacteur = {};
+  delibs.forEach(function(d){
+    var k = d.redacteurId || "?";
+    var e = byRedacteur[k] || (byRedacteur[k] = { id:k, attente:0, retard:0, remis:0, dated:0, onTime:0 });
+    var bucket = deliberationStatusBucket(d, today);
+    if(d.remis){
+      e.remis++;
+      var rd = deliberationRemiseDate(d);
+      if(d.remisAt && rd){ e.dated++; if(d.remisAt.slice(0,10) <= rd) e.onTime++; }
+    } else if(bucket==="retard") e.retard++;
+    else e.attente++;
+  });
+  var redacteurs = Object.keys(byRedacteur).map(function(k){ return byRedacteur[k]; }).sort(function(a,b){
+    if(b.retard!==a.retard) return b.retard-a.retard;
+    return (b.attente+b.retard+b.remis)-(a.attente+a.retard+a.remis);
+  });
+
+  /* Usage de l'application — à ce jour. */
+  var now = Date.now();
+  var connected = 0, active30 = 0, never = [];
+  members.forEach(function(m){
+    var p = presence[m.id];
+    if(p && p.lastSyncAt){
+      connected++;
+      var t = new Date(p.lastSyncAt).getTime();
+      if(!isNaN(t) && now - t <= 30*86400000) active30++;
+    } else never.push(m);
+  });
+
+  return {
+    year: year, isCurrentYear: year===currentYearStr(), aud: aud, months: months,
+    rows: rows, byCollege: byCollege, otherRows: otherRows, avgAll: avgAll, idle: idle,
+    syndicats: syndicats,
+    delib: { total: delibs.length, buckets: buckets, remis: remis.length, remisDated: remisDated.length, remisOnTime: remisOnTime, redacteurs: redacteurs },
+    usage: { total: members.length, connected: connected, active30: active30, never: never },
+    collegeCount: COLLEGES.map(function(c){ return { college:c, n: rows.filter(function(r){ return r.member.college===c; }).length }; })
+  };
+}
+
+/* --- Petits éléments de rendu --- */
+function stCard(title, sub, extraCls){
+  var card = h("div", {class:"panel st-card"+(extraCls ? " "+extraCls : "")});
+  card.appendChild(h("h3", {class:"st-card-title"}, title));
+  if(sub) card.appendChild(h("p", {class:"st-card-sub"}, sub));
+  return card;
+}
+function stKpi(value, label, sub, tone){
+  return h("div", {class:"stat-box st-kpi"+(tone ? " st-kpi-"+tone : "")},
+    h("div", {class:"n"}, value),
+    h("div", {class:"l"}, label),
+    sub ? h("div", {class:"st-kpi-sub"}, sub) : null);
+}
+function stLegend(items){
+  return h("div", {class:"st-legend"}, items.map(function(it){
+    return h("span", {class:"st-legend-item"}, h("span", {class:"st-swatch "+it.cls}), it.label);
+  }));
+}
+function stTooltipFor(container){
+  var tip = h("div", {class:"st-tip", role:"tooltip"});
+  container.appendChild(tip);
+  return {
+    show: function(anchor, lines){
+      clear(tip);
+      lines.forEach(function(l, i){ tip.appendChild(h("div", {class: i===0 ? "st-tip-head" : "st-tip-row"}, l)); });
+      tip.classList.add("on");
+      var cr = container.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+      var x = ar.left - cr.left + ar.width/2;
+      var tw = tip.offsetWidth || 160;
+      x = Math.max(tw/2, Math.min(cr.width - tw/2, x));
+      tip.style.left = x+"px";
+      tip.style.top = Math.max(0, ar.top - cr.top - tip.offsetHeight - 6)+"px";
+    },
+    hide: function(){ tip.classList.remove("on"); }
+  };
+}
+
+/* Histogramme mensuel empilé (BJ en bas, BCO au-dessus). Les mois à venir
+   (audiences déjà programmées) sont dans une teinte plus claire ; le
+   total est écrit au-dessus de chaque colonne non vide, le détail est
+   dans l'infobulle et dans le tableau « Voir les chiffres ». */
+function stMonthChart(s){
+  var wrap = h("div", {class:"st-chart"});
+  var max = Math.max.apply(null, s.months.map(function(m){ return m.bj+m.bco; }).concat([1]));
+  var curMonth = s.isCurrentYear ? Number(todayISO().slice(5,7))-1 : (s.year < currentYearStr() ? 12 : -1);
+  var plot = h("div", {class:"st-months"});
+  var tip = stTooltipFor(wrap);
+  var PLOT_H = 150;
+  s.months.forEach(function(m, i){
+    var total = m.bj + m.bco;
+    var future = i > curMonth || (i===curMonth && m.future>0 && m.past===0);
+    var col = h("div", {class:"st-col"+(future ? " future" : "")+(i===curMonth ? " current" : ""), tabindex: total ? "0" : null,
+      "aria-label": ST_MONTHS[i]+" "+s.year+" : "+statsPlural(total, "audience")+" ("+m.bj+" BJ, "+m.bco+" BCO)"});
+    var stack = h("div", {class:"st-stack"});
+    var hBco = Math.round((m.bco/max)*PLOT_H), hBj = Math.round((m.bj/max)*PLOT_H);
+    if(m.bco) stack.appendChild(h("div", {class:"st-seg st-bco", style:"height:"+Math.max(3,hBco)+"px"}));
+    if(m.bj) stack.appendChild(h("div", {class:"st-seg st-bj", style:"height:"+Math.max(3,hBj)+"px"}));
+    col.appendChild(h("div", {class:"st-cap"}, total ? String(total) : ""));
+    col.appendChild(stack);
+    col.appendChild(h("div", {class:"st-mlabel"}, ST_MONTHS[i]));
+    function show(){
+      if(!total) return;
+      var lines = [ST_MONTHS[i].replace(".", "")+" "+s.year+" — "+statsPlural(total, "audience"), "BJ : "+m.bj, "BCO (MEE inclus) : "+m.bco];
+      if(m.future && m.past) lines.push(m.past+" tenue"+(m.past>1?"s":"")+", "+m.future+" programmée"+(m.future>1?"s":""));
+      else if(m.future) lines.push("Programmée"+(m.future>1?"s":""));
+      tip.show(stack.firstChild || col, lines);
+    }
+    col.addEventListener("pointerenter", show);
+    col.addEventListener("focus", show);
+    col.addEventListener("pointerleave", tip.hide);
+    col.addEventListener("blur", tip.hide);
+    plot.appendChild(col);
+  });
+  wrap.appendChild(plot);
+
+  /* Vue tableau (accessibilité, lecture exacte). */
+  var details = h("details", {class:"st-details"}, h("summary", null, "Voir les chiffres mois par mois"));
+  var tbl = h("table", {class:"aw-table st-small-table"},
+    h("thead", null, h("tr", null, h("th", null, "Mois"), h("th", null, "BJ"), h("th", null, "BCO"), h("th", null, "Total"))),
+    h("tbody", null, s.months.map(function(m, i){
+      return h("tr", null, h("td", null, ST_MONTHS[i]), h("td", {class:"aw-mono"}, String(m.bj)), h("td", {class:"aw-mono"}, String(m.bco)), h("td", {class:"aw-mono aw-strong"}, String(m.bj+m.bco)));
+    })));
+  details.appendChild(h("div", {class:"aw-table-wrap", style:"margin-top:8px"}, tbl));
+  wrap.appendChild(details);
+  return wrap;
+}
+
+/* Charge par conseiller d'un collège : barre empilée BJ/BCO à la même
+   échelle pour les deux collèges (scaleMax), total en bout de barre,
+   trait vertical = moyenne des conseillers « ordinaires » du collège. */
+function stChargeList(col, scaleMax){
+  var list = h("div", {class:"st-charge"});
+  if(!col.rows.length){
+    list.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucun conseiller enregistré dans ce collège."));
+    return list;
+  }
+  var tipHost = h("div", {class:"st-charge-host"});
+  var tip = stTooltipFor(tipHost);
+  col.rows.forEach(function(r){
+    var m = r.member;
+    var role = sectionRoleLabel(m.sectionRole);
+    var sub = [];
+    sub.push(r.presidences ? statsPlural(r.presidences, "présidence") : "aucune présidence");
+    if(r.next) sub.push("prochaine : "+awShortDate(r.next));
+    else if(r.last) sub.push("dernière : "+awShortDate(r.last)+" "+r.last.slice(0,4));
+    var track = h("div", {class:"st-track"});
+    var wBj = scaleMax ? (r.bj/scaleMax)*100 : 0, wBco = scaleMax ? (r.bco/scaleMax)*100 : 0;
+    var bar = h("div", {class:"st-hbar", style:"width:"+(wBj+wBco)+"%"});
+    if(r.bj) bar.appendChild(h("div", {class:"st-hseg st-bj", style:"flex:"+r.bj}));
+    if(r.bco) bar.appendChild(h("div", {class:"st-hseg st-bco", style:"flex:"+r.bco}));
+    track.appendChild(bar);
+    if(col.avg!=null && scaleMax) track.appendChild(h("div", {class:"st-avg", style:"left:"+((col.avg/scaleMax)*100)+"%", title:"Moyenne du collège : "+statsFmtNumber(col.avg)}));
+    var row = h("div", {class:"st-crow"+(r.ordinary && r.total===0 ? " idle" : ""), tabindex:"0",
+      "aria-label": memberDisplayName(m)+" : "+statsPlural(r.total, "audience")+" ("+r.bj+" BJ, "+r.bco+" BCO), "+sub.join(", ")},
+      h("div", {class:"st-cname"},
+        h("span", {class:"st-cname-main"}, memberDisplayName(m) || "(Sans nom)"),
+        role ? h("span", {class:"st-role"}, role.replace(" de section", "")) : null),
+      h("div", {class:"st-cbar"}, track, h("span", {class:"st-cval"}, r.total ? String(r.total) : "0")),
+      h("div", {class:"st-csub"}, r.ordinary && r.total===0 ? h("span", {class:"aw-missing"}, "Aucune audience en "+col.yearLabel+" · ") : null, sub.join(" · ")));
+    function show(){
+      tip.show(bar.firstChild || track, [memberDisplayName(m)+" — "+statsPlural(r.total, "audience"), "BJ : "+r.bj, "BCO (MEE inclus) : "+r.bco, statsPlural(r.presidences, "présidence")]);
+    }
+    row.addEventListener("pointerenter", show);
+    row.addEventListener("focus", show);
+    row.addEventListener("pointerleave", tip.hide);
+    row.addEventListener("blur", tip.hide);
+    tipHost.appendChild(row);
+  });
+  list.appendChild(tipHost);
+  return list;
+}
+
+function exportAdminSectionStatsCSV(s){
+  var head = ["Nom","Prénom","Collège","Syndicat","Fonction","BJ","BCO (MEE inclus)","dont BCO MEE","Total audiences "+s.year,"Présidences "+s.year,"Dernière audience","Prochaine audience","Dernière connexion"];
+  function cell(v){ return String(v==null ? "" : v).replace(/;/g, ",").replace(/[\r\n]+/g, " "); }
+  var lines = [head.join(";")];
+  s.rows.slice().sort(function(a,b){ return memberSortCompare(a.member, b.member); }).forEach(function(r){
+    var m = r.member;
+    lines.push([m.nom, m.prenom, m.college, m.syndicat, sectionRoleLabel(m.sectionRole)||"", r.bj, r.bco, r.mee, r.total, r.presidences,
+      r.last, r.next, r.lastSyncAt ? String(r.lastSyncAt).slice(0,10) : ""].map(cell).join(";"));
+  });
+  var base = "statistiques-"+sanitizeFilenamePart(adminBuffer.section)+"-"+sanitizeFilenamePart(adminBuffer.cph)+"-"+s.year;
+  saveFile(base, "csv", "txt", "﻿"+lines.join("\r\n"));
+}
+
+renderers["sysadmin-section-stats"] = function(root){
+  if(!requireAdminBuffer(root)) return;
+  if(!adminBuffer.loaded){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des données de la section…")));
+    return;
+  }
+  var view = awViewState("stats", {year: currentYearStr()});
+  var years = statsYearsAvailable(adminBuffer.planning);
+  if(years.indexOf(view.year)===-1) view.year = years[0];
+  var s = computeAdminSectionStats(view.year);
+
+  /* En-tête + choix de l'année (filtre unique, au-dessus de tout). */
+  root.appendChild(h("div", {class:"hero", style:"padding-bottom:14px"},
+    h("div", {class:"eyebrow"}, adminBuffer.cph),
+    h("h1", null, "Statistiques — "+adminBuffer.section),
+    h("p", null, "Audiences, charge et présidences pour l’année choisie ; délibérés et connexions à ce jour. Calculé à partir des données de la section, sans rien modifier.")));
+  var yearRow = h("div", {class:"chip-row", role:"group", "aria-label":"Année"});
+  years.forEach(function(y){
+    yearRow.appendChild(h("button", {type:"button", class:"chip"+(y===view.year ? " active" : ""), "aria-pressed": y===view.year ? "true" : "false",
+      onclick:function(){ view.year = y; render("sysadmin-section-stats"); }}, y));
+  });
+  root.appendChild(h("div", {class:"st-toolbar"}, yearRow,
+    h("button", {type:"button", class:"sheet-btn ghost small", onclick:function(){ exportAdminSectionStatsCSV(s); }}, "Exporter le détail (CSV)")));
+
+  /* Chiffres clés. */
+  var collegeTxt = s.collegeCount.map(function(c){ return c.n+" "+(c.college==="Salarié" ? "sal." : "empl."); }).join(" · ");
+  root.appendChild(h("div", {class:"st-kpis"},
+    stKpi(String(s.aud.total), "Audiences "+s.year, s.aud.done+" tenue"+(s.aud.done>1?"s":"")+" · "+s.aud.upcoming+" à venir"),
+    stKpi(String(s.aud.bj), "BJ", statsPct(s.aud.bj, s.aud.total)+" des audiences"),
+    stKpi(String(s.aud.bco), "BCO (MEE inclus)", statsPct(s.aud.bco, s.aud.total)+" des audiences"),
+    stKpi(statsFmtNumber(s.avgAll), "Moyenne par conseiller", "hors président(e) et vice-président(e)"),
+    stKpi(String(s.usage.total), "Conseillers", collegeTxt),
+    stKpi(String(s.aud.incompleteUpcoming), "Audiences à venir incomplètes", s.aud.incompleteUpcoming ? "à compléter dans le planning" : "tout est complet", s.aud.incompleteUpcoming ? "warn" : null)
+  ));
+
+  /* Points d'attention : ce qui demande une action, avec un lien direct. */
+  var alerts = [];
+  if(s.aud.incompleteUpcoming){
+    alerts.push(h("li", null, statsPlural(s.aud.incompleteUpcoming, "audience à venir incomplète", "audiences à venir incomplètes")+" — ",
+      h("a", {href:"#", onclick:function(e){ e.preventDefault(); awViewState("planning", {filter:"upcoming"}).filter = "incomplete"; go("sysadmin-section-planning"); }}, "voir le planning")));
+  }
+  if(s.delib.buckets.redactionEnRetard){
+    alerts.push(h("li", null, statsPlural(s.delib.buckets.redactionEnRetard, "rédaction en retard", "rédactions en retard")+" — ",
+      h("a", {href:"#", onclick:function(e){ e.preventDefault(); go("sysadmin-deliberations"); }}, "voir les dossiers")));
+  }
+  if(s.idle.length && s.isCurrentYear){
+    alerts.push(h("li", null, statsPlural(s.idle.length, "conseiller sans aucune audience", "conseillers sans aucune audience")+" en "+s.year+" : "+
+      s.idle.map(function(r){ return memberDisplayName(r.member); }).join(", ")));
+  }
+  if(s.usage.never.length){
+    alerts.push(h("li", null, statsPlural(s.usage.never.length, "conseiller jamais connecté", "conseillers jamais connectés")+" depuis l’ajout du suivi — ",
+      h("a", {href:"#", onclick:function(e){ e.preventDefault(); go("sysadmin-section-presence"); }}, "voir les connexions")));
+  }
+  if(alerts.length){
+    root.appendChild(h("div", {class:"banner st-alerts"}, h("div", null, h("b", null, "Points d’attention"), h("ul", null, alerts))));
+  }
+
+  var grid = h("div", {class:"st-grid"});
+  root.appendChild(grid);
+
+  /* Activité mois par mois. */
+  var monthsCard = stCard("Audiences mois par mois", s.year+" · les mois à venir (teinte claire) comptent les audiences déjà programmées.", "st-span");
+  monthsCard.appendChild(stLegend([{cls:"st-bj", label:"BJ"}, {cls:"st-bco", label:"BCO (MEE inclus)"}]));
+  monthsCard.appendChild(stMonthChart(s));
+  grid.appendChild(monthsCard);
+
+  /* Charge par conseiller, collège par collège, à la même échelle. */
+  var scaleMax = Math.max.apply(null, s.rows.map(function(r){ return r.total; }).concat([1]));
+  COLLEGES.forEach(function(c){
+    var col = s.byCollege[c];
+    col.yearLabel = s.year;
+    var sub = col.avg!=null
+      ? "Moyenne "+statsFmtNumber(col.avg)+" audience"+(col.avg>=2?"s":"")+" (trait vertical) · de "+col.min+" à "+col.max+" · hors président(e) et vice-président(e)"
+      : "Pas de conseiller « ordinaire » dans ce collège.";
+    var card = stCard("Charge — collège "+c.toLowerCase(), sub);
+    card.appendChild(stLegend([{cls:"st-bj", label:"BJ"}, {cls:"st-bco", label:"BCO (MEE inclus)"}]));
+    card.appendChild(stChargeList(col, scaleMax));
+    grid.appendChild(card);
+  });
+  if(s.otherRows.length){
+    grid.appendChild(h("div", {class:"footnote st-span"}, statsPlural(s.otherRows.length, "fiche sans collège renseigné", "fiches sans collège renseigné")+" (non comptée"+(s.otherRows.length>1?"s":"")+" ci-dessus) : "+s.otherRows.map(function(r){ return memberDisplayName(r.member); }).join(", ")+"."));
+  }
+
+  /* Présidences. */
+  var presTotal = s.aud.presS + s.aud.presE;
+  var presCard = stCard("Présidences "+s.year, "Collège qui préside chaque audience.");
+  presCard.appendChild(h("div", {class:"st-kpis st-kpis-2"},
+    stKpi(String(s.aud.presS), "Présidence salariée", statsPct(s.aud.presS, presTotal)+" · "+s.aud.presSbj+" BJ, "+s.aud.presSbco+" BCO"),
+    stKpi(String(s.aud.presE), "Présidence employeur", statsPct(s.aud.presE, presTotal)+" · "+s.aud.presEbj+" BJ, "+s.aud.presEbco+" BCO")));
+  var topPres = s.rows.filter(function(r){ return r.presidences; }).sort(function(a,b){ return b.presidences-a.presidences || memberSortCompare(a.member, b.member); }).slice(0,5);
+  if(topPres.length){
+    presCard.appendChild(h("div", {class:"st-mini-title"}, "Conseillers ayant le plus présidé"));
+    var ul = h("div", {class:"info-list"});
+    topPres.forEach(function(r){
+      ul.appendChild(h("div", {class:"info-row"}, h("div", {class:"info-label"}, memberDisplayName(r.member)+collegeSuffix(r.member.college)), h("div", {class:"info-value"}, String(r.presidences))));
+    });
+    presCard.appendChild(ul);
+  }
+  grid.appendChild(presCard);
+
+  /* Délibérés et rédactions — à ce jour. */
+  var delCard = stCard("Délibérés et rédactions", "À ce jour, tous dossiers confondus ("+s.delib.total+").");
+  delCard.appendChild(deliberationCountsStatRow(s.delib.buckets));
+  delCard.appendChild(h("p", {class:"st-line"}, s.delib.remisDated
+    ? "Rédactions remises dans les délais : "+statsPct(s.delib.remisOnTime, s.delib.remisDated)+" ("+s.delib.remisOnTime+" sur "+s.delib.remisDated+")"
+    : "Rédactions remises : "+s.delib.remis+(s.delib.remis ? " (date de remise non connue)" : "")));
+  if(s.delib.redacteurs.length){
+    var memberById = {};
+    (adminBuffer.sectionMembers||[]).forEach(function(m){ memberById[m.id] = m; });
+    delCard.appendChild(h("div", {class:"aw-table-wrap", style:"margin-top:10px"}, h("table", {class:"aw-table st-small-table"},
+      h("thead", null, h("tr", null, h("th", null, "Rédacteur"), h("th", null, "En attente"), h("th", null, "En retard"), h("th", null, "Remises"), h("th", null, "Dans les délais"))),
+      h("tbody", null, s.delib.redacteurs.map(function(e){
+        var m = memberById[e.id];
+        return h("tr", null,
+          h("td", null, m ? memberDisplayName(m) : "(rédacteur supprimé)"),
+          h("td", {class:"aw-mono"}, String(e.attente)),
+          h("td", {class:"aw-mono"+(e.retard ? " aw-missing" : "")}, String(e.retard)),
+          h("td", {class:"aw-mono"}, String(e.remis)),
+          h("td", {class:"aw-mono"}, e.dated ? statsPct(e.onTime, e.dated) : "—"));
+      })))));
+  }
+  grid.appendChild(delCard);
+
+  /* Répartition par syndicat (année choisie), deux collèges. */
+  COLLEGES.forEach(function(c){
+    var data = s.syndicats[c];
+    var card = stCard("Syndicats — collège "+c.toLowerCase(), data.grandTotal ? "Part des "+data.grandTotal+" participations à une audience en "+s.year+"." : null);
+    if(data.grandTotal){
+      appendSyndicatBarPanel(card, data, "");
+      var inner = card.querySelector(".panel");
+      if(inner) inner.classList.add("st-flat");
+    } else {
+      card.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucune audience en "+s.year+" pour ce collège."));
+    }
+    grid.appendChild(card);
+  });
+
+  /* Usage de l'application — à ce jour. */
+  var useCard = stCard("Utilisation de l’application", "À ce jour — une connexion = une synchronisation réussie avec la section.");
+  useCard.appendChild(h("div", {class:"st-kpis st-kpis-3"},
+    stKpi(statsPct(s.usage.connected, s.usage.total), "Déjà connectés", s.usage.connected+" sur "+s.usage.total),
+    stKpi(String(s.usage.active30), "Actifs (30 jours)", statsPct(s.usage.active30, s.usage.total)+" de la section"),
+    stKpi(String(s.usage.never.length), "Jamais connectés", s.usage.never.length ? "depuis l’ajout du suivi" : "tout le monde s’est connecté", s.usage.never.length ? "warn" : null)));
+  useCard.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-top:12px", onclick:function(){ go("sysadmin-section-presence"); }}, "Voir le détail des connexions"));
+  grid.appendChild(useCard);
+
+  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Une audience = une date et un type (BJ, BCO, BCO MEE), les deux collèges réunis. Charge d’un conseiller = audiences où il siège comme président ou assesseur. Mêmes règles que « Mon activité » et le classement de la section."));
+};
 
 /* Écran séparé « Planning de la section » (ex-bloc « Planning » de
    l'ancien écran unique, inchangé sur le fond). */
