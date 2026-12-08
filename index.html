@@ -363,7 +363,10 @@
 
   label.field-label{ display:block; font-size:.76rem; color:var(--text-muted); margin:14px 0 6px; font-weight:600; }
   label.field-label:first-child{ margin-top:0; }
-  input[type=text], input[type=date], input[type=number], select, textarea{
+  /* email/tel/url ajoutés (décembre 2026) : ces champs (email et téléphone
+     d'une fiche, liens utiles des paramètres de section) s'affichaient
+     jusqu'ici avec le style brut du navigateur, faute d'être listés ici. */
+  input[type=text], input[type=date], input[type=number], input[type=email], input[type=tel], input[type=url], select, textarea{
     width:100%; background:var(--panel-2); border:1px solid var(--divider); border-radius:var(--radius-sm);
     padding:10px 12px; font-size:.9rem; color:var(--text); font-family:var(--font-body);
   }
@@ -564,6 +567,93 @@
   .search-wrap svg{ position:absolute; left:12px; top:50%; transform:translateY(-50%); width:15px; height:15px; color:var(--text-faint); }
   .month-nav-label svg{ width:14px; height:14px; color:var(--text-muted); flex:none; }
   .search-wrap input{ padding-left:34px; }
+
+  /* ===================== ESPACE ADMINISTRATEUR — AFFICHAGE PC =====================
+     Demande de l'utilisateur (décembre 2026) : administrer l'application
+     depuis un PC, avec un affichage qui tire parti d'un grand écran.
+     Tout ce bloc ne s'applique QUE sur les écrans de l'espace
+     administrateur (classe body.admin-wide, posée par render() — voir
+     ADMIN_WIDE_SCREENS) ET à partir de 1000px de large (même seuil que
+     ADMIN_WIDE_QUERY côté script) : sur téléphone, rien ne change. Les
+     classes .aw-* ne sont produites que par les rendus « larges » des
+     écrans administrateur (voir adminWideLayout()), jamais sur mobile. */
+  @media (min-width:1000px){
+    body.admin-wide #app{ max-width:1240px; }
+    body.admin-wide .screen{ padding:26px 32px 48px; }
+    body.admin-wide .hero{ padding-bottom:24px; }
+    body.admin-wide .hero p{ max-width:780px; }
+    body.admin-wide .lede{ max-width:860px; }
+    body.admin-wide .row-click{ transition:background .12s ease; }
+    body.admin-wide .row-click:hover{ background:var(--panel-2); }
+    body.admin-wide .row-click.incomplete:hover{ background:var(--red-glow); }
+
+    /* Fenêtres (fiche conseiller, audience, greffier…) : panneau latéral
+       à droite plutôt que feuille montant du bas — la liste ou le tableau
+       restent visibles à gauche pendant la saisie. Un clic sur la zone
+       grisée ou la touche Échap referment le panneau, comme avant. */
+    body.admin-wide #sheet-overlay{ background:rgba(0,0,0,0.28); }
+    body.admin-wide #sheet{
+      left:auto; right:0; top:0; bottom:0; width:560px; max-width:92vw; max-height:none;
+      border-radius:18px 0 0 18px; padding:26px 28px 30px;
+      transform:translateX(100%); box-shadow:-12px 0 36px rgba(0,0,0,0.22);
+    }
+    body.admin-wide #sheet-overlay.open #sheet{ transform:translateX(0); }
+    body.admin-wide #sheet .sheet-grip{ display:none; }
+    body.admin-wide #sheet h2{ font-size:1.25rem; margin-bottom:16px; }
+  }
+
+  .aw-grid-2{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:28px; align-items:start; }
+  .aw-grid-2 > div > .section-title:first-child{ margin-top:0 !important; }
+  .aw-split{ display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:28px; align-items:start; }
+  .aw-split > div > .section-title:first-child{ margin-top:0 !important; }
+  .aw-aside > .panel + .section-title{ margin-top:22px; }
+  .aw-tiles{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; }
+  .aw-tiles .row-click{
+    background:var(--panel); border:1px solid var(--divider); border-radius:var(--radius-lg);
+    padding:16px; align-items:flex-start; min-height:104px; transition:border-color .12s ease, box-shadow .12s ease;
+  }
+  .aw-tiles .row-click:last-child{ border-bottom:1px solid var(--divider); }
+  .aw-tiles .row-click .chev{ display:none; }
+  body.admin-wide .aw-tiles .row-click:hover{ background:var(--panel); border-color:var(--accent); box-shadow:var(--shadow); }
+  .aw-tiles .row-click .rc-title{ font-family:var(--font-display); font-size:1rem; }
+  .aw-tiles .row-click .rc-sub{ margin-top:5px; line-height:1.4; }
+
+  .aw-toolbar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .aw-toolbar .lede{ margin:0; flex:1 1 260px; max-width:none !important; }
+  .aw-toolbar select{ width:auto; min-width:170px; }
+  .aw-toolbar .search-wrap{ margin:0; width:300px; }
+  .aw-toolbar .chip-row{ flex:none; }
+  .aw-add{ display:inline-flex !important; align-items:center; gap:7px; white-space:nowrap; margin-left:auto; }
+  .aw-add .icn{ width:15px; height:15px; }
+  .aw-actions{ display:flex; flex-direction:column; gap:8px; }
+  .aw-actions .sheet-btn + .sheet-btn{ margin-top:0; }
+
+  .aw-table-wrap{ background:var(--panel); border:1px solid var(--divider); border-radius:var(--radius-lg); overflow:hidden; }
+  table.aw-table{ width:100%; border-collapse:collapse; font-size:.86rem; }
+  .aw-table th{
+    text-align:left; font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted);
+    font-weight:600; padding:11px 14px; background:var(--panel-2); border-bottom:1px solid var(--divider); white-space:nowrap;
+  }
+  .aw-table td{ padding:11px 14px; border-bottom:1px solid var(--divider); vertical-align:top; line-height:1.45; }
+  .aw-table tbody tr:last-child td{ border-bottom:none; }
+  .aw-table tr.aw-row{ cursor:pointer; }
+  .aw-table tr.aw-row:hover td{ background:var(--panel-2); }
+  .aw-table tr.aw-row:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .aw-table tr.aw-row.incomplete td{ background:var(--red-glow); }
+  .aw-table tr.aw-row.incomplete:hover td{ background:var(--red-glow); }
+  .aw-table tr.aw-row.past td{ color:var(--text-muted); }
+  .aw-table tr.aw-group td{
+    background:var(--bg); font-family:var(--font-display); font-weight:600; font-size:.98rem;
+    padding:16px 14px 8px; border-bottom:1px solid var(--divider);
+  }
+  .aw-table .aw-group-sub{ font-family:var(--font-body); font-weight:500; font-size:.76rem; color:var(--text-muted); margin-left:10px; }
+  .aw-table .aw-strong{ font-weight:600; }
+  .aw-table .aw-mono{ font-family:var(--font-mono); font-variant-numeric:tabular-nums; white-space:nowrap; font-size:.82rem; }
+  .aw-table .aw-nowrap{ white-space:nowrap; }
+  .aw-table .aw-muted{ color:var(--text-muted); }
+  .aw-table .aw-missing{ color:var(--red); font-weight:600; }
+  .aw-table .aw-sub{ font-size:.76rem; color:var(--text-muted); }
+  .aw-empty{ padding:28px; text-align:center; color:var(--text-muted); font-size:.88rem; }
 </style>
 
 <!-- ===================== ICONS (sprite) ===================== -->
@@ -4979,6 +5069,10 @@ function renderRevokedLock(){
   main.scrollTop = 0;
 }
 function render(screenId){
+  /* Affichage PC de l'espace administrateur (voir ADMIN_WIDE_SCREENS) :
+     la classe est posée ici, au point de passage unique de tout
+     affichage, pour qu'elle soit toujours retirée en quittant ces écrans. */
+  document.body.classList.toggle("admin-wide", !state.sync.revoked && isAdminWideScreen(screenId));
   if(state.sync.revoked){ renderRevokedLock(); return; }
   document.getElementById("tb-title").textContent = SCREEN_TITLES[screenId] || "";
   document.getElementById("btn-back").style.display = (screenId==="home"||screenId===GREFFIER_HOME_SCREEN||ONBOARDING_SCREENS.indexOf(screenId)!==-1) ? "none" : "flex";
@@ -5014,6 +5108,123 @@ function updateSettingsAttention(){
 
 document.getElementById("btn-back").addEventListener("click", goBack);
 document.getElementById("btn-settings").addEventListener("click", function(){ go("settings"); });
+
+/* =================================================================
+   ESPACE ADMINISTRATEUR — AFFICHAGE PC (décembre 2026)
+   Demande de l'utilisateur : pouvoir administrer l'application depuis un
+   PC, avec un affichage adapté au grand écran. Principe retenu : sur les
+   seuls écrans de l'espace administrateur (ADMIN_WIDE_SCREENS), et à
+   partir de 1000px de large, chaque écran propose un rendu « large »
+   (tableaux filtrables, colonnes côte à côte, fenêtres en panneau
+   latéral — voir le bloc CSS correspondant). En dessous de ce seuil
+   (téléphone, petite fenêtre), chaque renderer suit EXACTEMENT son
+   chemin d'origine : les branches adminWideLayout() ne font qu'ajouter
+   une présentation, jamais modifier les données ni les gestes
+   (mêmes formulaires openAdmin…Form, même envoi automatique).
+   ================================================================= */
+var ADMIN_WIDE_QUERY = "(min-width:1000px)"; // même seuil que la règle @media du CSS
+var ADMIN_WIDE_SCREENS = [
+  "sysadmin-panel", "sysadmin-section", "sysadmin-section-members", "sysadmin-section-planning",
+  "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
+  "sysadmin-deliberations", "sysadmin-referes-planning"
+];
+var adminWideMql = window.matchMedia ? window.matchMedia(ADMIN_WIDE_QUERY) : null;
+function isAdminWideScreen(screenId){ return !!ADMIN_WIDE_SCREENS && ADMIN_WIDE_SCREENS.indexOf(screenId)!==-1; }
+function adminWideLayout(){ return !!(adminWideMql && adminWideMql.matches); }
+/* Redimensionnement de la fenêtre de part et d'autre du seuil (ou
+   rotation d'une tablette) : réaffiche l'écran administrateur courant
+   dans la bonne présentation. Sans effet ailleurs. */
+(function(){
+  if(!adminWideMql) return;
+  function onWideChange(){
+    var cur = navStack[navStack.length-1];
+    if(isAdminWideScreen(cur)) render(cur);
+  }
+  if(adminWideMql.addEventListener) adminWideMql.addEventListener("change", onWideChange);
+  else if(adminWideMql.addListener) adminWideMql.addListener(onWideChange);
+})();
+/* Sur PC, Échap referme le panneau latéral ouvert (même effet qu'un clic
+   sur la zone grisée). Limité à l'espace administrateur. */
+document.addEventListener("keydown", function(e){
+  if(e.key!=="Escape") return;
+  if(!document.body.classList.contains("admin-wide")) return;
+  if(document.getElementById("sheet-overlay").classList.contains("open")) closeSheet();
+});
+
+/* --- Petits outils de présentation partagés par les rendus larges --- */
+/* État d'affichage (filtres, recherche) d'un écran large, conservé tant
+   qu'on reste sur la même section administrée, remis à zéro dès qu'on en
+   change — jamais persisté. */
+var awViewStates = {};
+function awViewState(name, defaults){
+  var key = adminBuffer ? adminBuffer.sectionCode : "";
+  var st = awViewStates[name];
+  if(!st || st.__key!==key){
+    st = Object.assign({__key:key}, defaults||{});
+    awViewStates[name] = st;
+  }
+  return st;
+}
+function awNormalize(s){
+  return String(s||"").toLocaleLowerCase("fr-FR").normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+function awToolbar(){
+  return h("div", {class:"aw-toolbar"}, Array.prototype.slice.call(arguments));
+}
+function awAddButton(label, onclick){
+  return h("button", {class:"sheet-btn accent small aw-add", type:"button", onclick:onclick}, icon("ic-plus"), label);
+}
+function awSearchBox(value, placeholder, onInput){
+  return h("div", {class:"search-wrap"}, icon("ic-search"),
+    h("input", {type:"text", value:value||"", placeholder:placeholder, "aria-label":placeholder, autocomplete:"off",
+      oninput:function(e){ onInput(e.target.value); }}));
+}
+/* columns : [{label, cls}] ; rows : [{cells:[…], onOpen:fn, cls}] ou
+   [{group:"Titre", groupSub:"…"}] pour une ligne d'intertitre (ex. mois). */
+function awTable(columns, rows, emptyText){
+  var wrap = h("div", {class:"aw-table-wrap"});
+  if(!rows.length){
+    wrap.appendChild(h("div", {class:"aw-empty"}, emptyText || "Aucun élément."));
+    return wrap;
+  }
+  var thead = h("thead", null, h("tr", null, columns.map(function(c){
+    return h("th", c.width ? {style:"width:"+c.width} : null, c.label);
+  })));
+  var tbody = h("tbody");
+  rows.forEach(function(r){
+    if(r.group){
+      tbody.appendChild(h("tr", {class:"aw-group"}, h("td", {colspan:String(columns.length)},
+        r.group, r.groupSub ? h("span", {class:"aw-group-sub"}, r.groupSub) : null)));
+      return;
+    }
+    tbody.appendChild(h("tr", {class:"aw-row"+(r.cls ? " "+r.cls : ""), tabindex:"0", onclick:r.onOpen,
+        onkeydown:function(e){ if(e.key==="Enter") r.onOpen(); }},
+      r.cells.map(function(cell, i){
+        var empty = cell===undefined || cell===null || cell==="";
+        return h("td", columns[i].cls ? {class:columns[i].cls} : null, empty ? h("span", {class:"aw-muted"}, "—") : cell);
+      })));
+  });
+  wrap.appendChild(h("table", {class:"aw-table"}, thead, tbody));
+  return wrap;
+}
+function awStatusBadge(color, label){ return h("span", {class:"badge "+color}, label); }
+function awShortDate(iso){
+  if(!iso) return "";
+  var d = parseISODate(iso);
+  if(isNaN(d)) return iso;
+  return d.toLocaleDateString("fr-FR", {weekday:"short", day:"numeric", month:"short"});
+}
+function awMonthLabel(iso){
+  var d = parseISODate(iso);
+  if(isNaN(d)) return "";
+  var label = d.toLocaleDateString("fr-FR", {month:"long", year:"numeric"});
+  return label.charAt(0).toUpperCase()+label.slice(1);
+}
+/* Disposition « principale + colonne latérale » : mainNodes à gauche,
+   asideNodes à droite (code de section, actions globales). */
+function awSplit(mainNodes, asideNodes){
+  return h("div", {class:"aw-split"}, h("div", null, mainNodes), h("div", {class:"aw-aside"}, asideNodes));
+}
 
 /* =================================================================
    ÉCRAN — ACCUEIL
@@ -5521,7 +5732,14 @@ renderers["sysadmin-panel"] = function(root){
   ));
   root.appendChild(wrap);
 
-  root.appendChild(h("div", {class:"section-title"}, "Accéder à une section"));
+  /* Sur PC (adminWideLayout), les deux blocs « Accéder à une section »
+     et « Sécurité » s'affichent côte à côte ; sur téléphone, l'un sous
+     l'autre comme avant. */
+  var wideCols = adminWideLayout() ? [h("div"), h("div")] : null;
+  if(wideCols) root.appendChild(h("div", {class:"aw-grid-2"}, wideCols));
+  var colAccess = wideCols ? wideCols[0] : root, colSecurity = wideCols ? wideCols[1] : root;
+
+  colAccess.appendChild(h("div", {class:"section-title"}, "Accéder à une section"));
   var panel = h("div", {class:"panel"});
 
   var cphAutreIn = h("input", {type:"text", style:"margin-top:8px; display:none", placeholder:"Nom exact du CPH tel que saisi par le président"});
@@ -5564,9 +5782,9 @@ renderers["sysadmin-panel"] = function(root){
       toast("Impossible d'interroger le registre pour le moment (connexion ?).");
     });
   }}, "Accéder à cette section"));
-  root.appendChild(panel);
+  colAccess.appendChild(panel);
 
-  root.appendChild(h("div", {class:"section-title"}, "Sécurité"));
+  colSecurity.appendChild(h("div", {class:"section-title"}, "Sécurité"));
   var secPanel = h("div", {class:"panel"});
   secPanel.appendChild(h("p", {class:"lede", style:"margin:0 0 12px"}, "Modifier le code à 8 chiffres qui protège cet espace."));
   secPanel.appendChild(h("button", {class:"sheet-btn ghost", onclick:openChangeAdminCodeSheet}, "Modifier le code administrateur"));
@@ -5577,7 +5795,7 @@ renderers["sysadmin-panel"] = function(root){
     toast("Session administrateur fermée.");
     render("home");
   }}, "Quitter l'espace administrateur"));
-  root.appendChild(secPanel);
+  colSecurity.appendChild(secPanel);
 };
 
 /* Garde commune aux quatre écrans de la section administrée (landing +
@@ -5647,10 +5865,15 @@ renderers["sysadmin-section"] = function(root){
     h("div", {class:"info-value", style:"font-family:var(--font-mono)"}, adminBuffer.sectionCode)
   ));
   codePanel.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ copyText(adminBuffer.sectionCode); }}, "Copier le code à transmettre"));
-  root.appendChild(codePanel);
+  var wide = adminWideLayout();
+  if(!wide) root.appendChild(codePanel);
 
-  root.appendChild(h("div", {class:"section-title"}, "Cette section"));
-  var cardsPanel = h("div", {class:"panel"});
+  var cardsTitle = h("div", {class:"section-title"}, "Cette section");
+  /* Sur PC : les sept entrées deviennent des tuiles sur trois colonnes
+     (classe aw-tiles au lieu du panneau-liste), à côté d'une colonne
+     latérale qui regroupe le code de section et les actions globales. */
+  var cardsPanel = h("div", {class: wide ? "aw-tiles" : "panel"});
+  if(!wide) root.appendChild(cardsTitle);
   function sectionCard(icon_id, title, sub, screenId){
     return h("div", {class:"row-click", tabindex:"0", onclick:function(){ go(screenId); },
         onkeydown:function(e){ if(e.key==="Enter") go(screenId); }},
@@ -5688,9 +5911,9 @@ renderers["sysadmin-section"] = function(root){
     ),
     icon("ic-chev", "chev")
   ));
-  root.appendChild(cardsPanel);
+  if(!wide) root.appendChild(cardsPanel);
 
-  var actions = h("div", {style:"margin-top:20px; display:flex; flex-direction:column; gap:8px"});
+  var actions = h("div", {style: wide ? null : "margin-top:20px; display:flex; flex-direction:column; gap:8px", class: wide ? "aw-actions" : null});
   var saveBtn;
   actions.appendChild(saveBtn = h("button", {class:"sheet-btn accent", onclick:function(){
     saveBtn.disabled = true;
@@ -5712,7 +5935,15 @@ renderers["sysadmin-section"] = function(root){
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:function(){
     adminBuffer = null; clearAdminAutoPush(); go("sysadmin-panel", true);
   }}, "Changer de section"));
-  root.appendChild(actions);
+  if(wide){
+    root.appendChild(awSplit(
+      [cardsTitle, cardsPanel],
+      [h("div", {class:"section-title"}, "Code à transmettre"), codePanel,
+       h("div", {class:"section-title"}, "Synchronisation"), actions]
+    ));
+  } else {
+    root.appendChild(actions);
+  }
 };
 
 /* Vue de pilotage de TOUS les dossiers en délibéré de la section
@@ -5735,7 +5966,28 @@ renderers["sysadmin-deliberations"] = function(root){
     return ra<rb ? -1 : ra>rb ? 1 : 0;
   });
   var panel = h("div", {class:"panel"});
-  if(!all.length){
+  /* Sur PC : même tri, en tableau (RG, nature, rédacteur, prononcé,
+     remise, statut). */
+  if(adminWideLayout()){
+    var todayW = todayISO();
+    panel = awTable(
+      [{label:"RG", cls:"aw-mono"}, {label:"Nature"}, {label:"Rédacteur"}, {label:"Prononcé", cls:"aw-nowrap"}, {label:"Remise", cls:"aw-nowrap"}, {label:"Statut"}],
+      all.map(function(d){
+        var redacteur = (adminBuffer.sectionMembers||[]).filter(function(m){ return m.id===d.redacteurId; })[0];
+        var remise = deliberationRemiseDate(d);
+        var late = !d.remis && remise && remise<todayW;
+        return { cls: late ? "incomplete" : (d.remis ? "past" : ""), onOpen:function(){ openSysadminDeliberationEntryDetail(d.id, "sysadmin-deliberations"); }, cells:[
+          h("span", {class:"aw-strong"}, (late ? "⚠ " : "")+rgLabel(d)),
+          natureLabel(d.natureId),
+          redacteur ? memberDisplayName(redacteur) : h("span", {class:"aw-muted"}, "(rédacteur supprimé)"),
+          d.datePrononce ? awShortDate(d.datePrononce)+" "+d.datePrononce.slice(0,4) : "",
+          remise ? awShortDate(remise)+" "+remise.slice(0,4) : "",
+          d.remis ? awStatusBadge("green", "Remis") : late ? awStatusBadge("red", "En retard") : awStatusBadge("amber", "À remettre")
+        ]};
+      }),
+      "Aucun dossier enregistré pour l’instant — ajoutez-en un depuis le détail d’une audience de BJ, dans « Planning de la section »."
+    );
+  } else if(!all.length){
     panel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucun dossier enregistré pour l’instant — ajoutez-en un depuis le détail d’une audience de BJ, dans « Planning de la section »."));
   } else {
     var today = todayISO();
@@ -5827,7 +6079,10 @@ function renderAdminReferesLanding(root){
     h("div", {class:"info-value", style:"font-family:var(--font-mono)"}, adminBuffer.sectionCode)
   ));
   codePanel.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ copyText(adminBuffer.sectionCode); }}, "Copier le code"));
-  root.appendChild(codePanel);
+  /* Sur PC : planning + tableau des référistes à gauche, code et actions
+     dans une colonne latérale (même principe que la page d'une section). */
+  var wide = adminWideLayout();
+  if(!wide) root.appendChild(codePanel);
 
   /* Demande initiale de l'utilisateur : « que le chef des référés ... OU
      l'administrateur puisse gérer ce planning de référé ». L'étape 3
@@ -5839,8 +6094,9 @@ function renderAdminReferesLanding(root){
      (groupPlanningByAudience/mergedEntryCompleteness), sur adminBuffer
      plutôt que sur state — voir renderers["sysadmin-referes-planning"]
      et openAdminRefereAudienceForm plus bas. */
-  root.appendChild(h("div", {class:"section-title"}, "Planning"));
-  var planningCard = h("div", {class:"panel"});
+  var planningTitle = h("div", {class:"section-title"}, "Planning");
+  if(!wide) root.appendChild(planningTitle);
+  var planningCard = h("div", {class: wide ? "aw-tiles" : "panel"});
   planningCard.appendChild(h("div", {class:"row-click", tabindex:"0", onclick:function(){ go("sysadmin-referes-planning"); },
       onkeydown:function(e){ if(e.key==="Enter") go("sysadmin-referes-planning"); }},
     h("div", {class:"ic"}, icon("ic-scale")),
@@ -5850,11 +6106,24 @@ function renderAdminReferesLanding(root){
     ),
     icon("ic-chev", "chev")
   ));
-  root.appendChild(planningCard);
+  if(!wide) root.appendChild(planningCard);
 
-  root.appendChild(h("div", {class:"section-title"}, "Référistes"));
+  var referistesTitle = h("div", {class:"section-title"}, "Référistes");
+  if(!wide) root.appendChild(referistesTitle);
   var list = h("div", {class:"panel"});
-  if(!adminBuffer.sectionMembers.length){
+  if(wide){
+    list = awTable(
+      [{label:"Référiste"}, {label:"Section d'origine"}, {label:"Collège"}, {label:"Syndicat"}, {label:"Fonction"}],
+      adminBuffer.sectionMembers.slice().sort(memberSortCompare).map(function(m){
+        return { onOpen:function(){ openAdminReferisteForm(m); }, cells:[
+          h("span", {class:"aw-strong"}, memberDisplayName(m) || "(Sans nom)"),
+          m.origineSection || "", m.college || "", m.syndicat || "",
+          m.sectionRole==="president" ? awStatusBadge("amber", "Responsable des référés") : ""
+        ]};
+      }),
+      "Aucun référiste enregistré."
+    );
+  } else if(!adminBuffer.sectionMembers.length){
     list.appendChild(h("div", {class:"footnote"}, "Aucun référiste enregistré."));
   } else {
     adminBuffer.sectionMembers.slice().sort(memberSortCompare).forEach(function(m){
@@ -5869,10 +6138,12 @@ function renderAdminReferesLanding(root){
       ));
     });
   }
-  root.appendChild(list);
-  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:startAddReferiste}, "+ Ajouter un référiste"));
+  if(!wide){
+    root.appendChild(list);
+    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:startAddReferiste}, "+ Ajouter un référiste"));
+  }
 
-  var actions = h("div", {style:"margin-top:20px; display:flex; flex-direction:column; gap:8px"});
+  var actions = h("div", {style: wide ? null : "margin-top:20px; display:flex; flex-direction:column; gap:8px", class: wide ? "aw-actions" : null});
   var saveBtn;
   actions.appendChild(saveBtn = h("button", {class:"sheet-btn accent", onclick:function(){
     saveBtn.disabled = true;
@@ -5891,7 +6162,20 @@ function renderAdminReferesLanding(root){
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:function(){
     adminBuffer = null; clearAdminAutoPush(); go("sysadmin-panel", true);
   }}, "Changer de section"));
-  root.appendChild(actions);
+  if(wide){
+    var nRef = adminBuffer.sectionMembers.length;
+    root.appendChild(awSplit(
+      [planningTitle, planningCard,
+       h("div", {class:"section-title", style:"margin-top:26px"}, "Référistes"),
+       awToolbar(h("p", {class:"lede"}, nRef ? (nRef+(nRef>1 ? " référistes, toutes sections confondues." : " référiste.")) : "Aucun référiste pour l'instant."),
+         awAddButton("Ajouter un référiste", startAddReferiste)),
+       list],
+      [h("div", {class:"section-title"}, "Code à transmettre"), codePanel,
+       h("div", {class:"section-title"}, "Synchronisation"), actions]
+    ));
+  } else {
+    root.appendChild(actions);
+  }
 }
 
 /* Un référiste n'est JAMAIS saisi à la main : toujours choisi parmi les
@@ -5991,6 +6275,7 @@ renderers["sysadmin-section-members"] = function(root){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des données de la section…")));
     return;
   }
+  if(adminWideLayout()){ renderAdminMembersWide(root); return; }
 
   root.appendChild(h("p", {class:"lede"}, adminBuffer.section+" — "+adminBuffer.cph+" ("+adminBuffer.sectionMembers.length+(adminBuffer.sectionMembers.length>1 ? " conseillers" : " conseiller")+")"));
 
@@ -6029,6 +6314,72 @@ renderers["sysadmin-section-members"] = function(root){
   root.appendChild(adminSectionSaveReminder());
 };
 
+/* Rendu PC de « Liste de la section » : tableau (nom, fonction, collège,
+   syndicat, téléphone, email) avec recherche instantanée et filtre par
+   collège ; un clic sur une ligne ouvre la même fiche qu'avant
+   (openAdminMemberForm), en panneau latéral. Les codes personnels restent
+   volontairement dans la fiche, jamais affichés dans le tableau (écran de
+   PC potentiellement visible par d'autres). */
+function renderAdminMembersWide(root){
+  var view = awViewState("members", {q:"", college:""});
+  var members = adminBuffer.sectionMembers.slice().sort(memberSortCompare);
+  var countEl = h("p", {class:"lede"});
+  var tableHost = h("div");
+
+  function matches(m){
+    if(view.college && m.college!==view.college) return false;
+    var q = awNormalize(view.q).trim();
+    if(!q) return true;
+    var hay = awNormalize([memberDisplayName(m), m.prenom, m.syndicat, m.email, m.tel, (m.tel||"").replace(/\D/g,""), sectionRoleLabel(m.sectionRole)].join(" "));
+    return q.split(/\s+/).every(function(w){ return hay.indexOf(w)!==-1; });
+  }
+  function paint(){
+    var shown = members.filter(matches);
+    countEl.textContent = adminBuffer.section+" — "+adminBuffer.cph+" · "
+      + (shown.length===members.length
+          ? members.length+(members.length>1 ? " conseillers" : " conseiller")
+          : shown.length+" sur "+members.length+" conseillers affichés");
+    clear(tableHost);
+    tableHost.appendChild(awTable(
+      [{label:"Conseiller"}, {label:"Fonction"}, {label:"Collège"}, {label:"Syndicat"}, {label:"Téléphone", cls:"aw-mono"}, {label:"Email"}],
+      shown.map(function(m){
+        return { onOpen:function(){ openAdminMemberForm(m); }, cells:[
+          h("span", {class:"aw-strong"}, memberDisplayName(m) || "(Sans nom)"),
+          sectionRoleLabel(m.sectionRole) || "",
+          m.college || "", m.syndicat || "", formatTelFR(m.tel), m.email || ""
+        ]};
+      }),
+      members.length ? "Aucun conseiller ne correspond à cette recherche." : "Aucun conseiller enregistré."
+    ));
+  }
+
+  var collegeSel = h("select", {"aria-label":"Filtrer par collège", onchange:function(e){ view.college = e.target.value; paint(); }},
+    h("option", {value:""}, "Tous les collèges"),
+    COLLEGES.map(function(c){ return h("option", {value:c, selected: view.college===c ? "selected" : null}, "Collège "+c.toLowerCase()); }));
+  root.appendChild(awToolbar(
+    countEl,
+    awSearchBox(view.q, "Rechercher (nom, syndicat, téléphone…)", function(v){ view.q = v; paint(); }),
+    collegeSel,
+    awAddButton("Ajouter un conseiller", function(){ openAdminMemberForm(null); })
+  ));
+  root.appendChild(tableHost);
+  paint();
+
+  /* Import JSON : même geste discret que la version téléphone. */
+  var importInput = h("input", {type:"file", accept:"application/json", style:"display:none", onchange:function(e){
+    var file = e.target.files[0]; if(!file) return;
+    handleAdminMembersImportFile(file);
+    e.target.value = "";
+  }});
+  root.appendChild(importInput);
+  root.appendChild(h("button", {
+    class:"discreet-icon-btn", type:"button", style:"margin-top:14px",
+    title:"Importer une liste de conseillers (JSON)", "aria-label":"Importer une liste de conseillers (JSON)",
+    onclick:function(){ importInput.click(); }
+  }, icon("ic-upload")));
+  root.appendChild(adminSectionSaveReminder());
+}
+
 /* Écran « Dernières connexions » (demande de l'utilisateur : « voir le
    nombre de connexions des utilisateurs et les dernières dates de
    connexion »). Une « connexion » se définit ici comme une
@@ -6052,6 +6403,7 @@ renderers["sysadmin-section-presence"] = function(root){
   }
   root.appendChild(h("p", {class:"lede"}, "Dernière synchronisation connue de chaque conseiller avec cette section — un indicateur d'usage, pas un journal complet de chaque ouverture de l'application."));
 
+  if(adminWideLayout()){ renderAdminPresenceWide(root); return; }
   var presence = adminBuffer.presence || {};
   var rows = adminBuffer.sectionMembers.slice().map(function(m){
     var p = presence[m.id];
@@ -6093,12 +6445,80 @@ renderers["sysadmin-section-presence"] = function(root){
   ));
 };
 
+/* Rendu PC de « Dernières connexions » : même tri et même signalement
+   des fiches jamais connectées que la version téléphone, en tableau,
+   avec en plus l'ancienneté de la dernière connexion (« il y a 12 jours »). */
+function renderAdminPresenceWide(root){
+  var presence = adminBuffer.presence || {};
+  var rows = adminBuffer.sectionMembers.slice().map(function(m){
+    var p = presence[m.id];
+    return { member: m, lastSyncAt: p ? p.lastSyncAt : null };
+  }).sort(function(a, b){
+    if(!a.lastSyncAt && !b.lastSyncAt) return memberSortCompare(a.member, b.member);
+    if(!a.lastSyncAt) return -1;
+    if(!b.lastSyncAt) return 1;
+    return a.lastSyncAt < b.lastSyncAt ? -1 : a.lastSyncAt > b.lastSyncAt ? 1 : 0;
+  });
+  function ago(d){
+    var start = new Date(); start.setHours(0,0,0,0);
+    var days = Math.floor((start.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+    if(days<=0) return "Aujourd’hui";
+    if(days===1) return "Hier";
+    if(days<60) return "Il y a "+days+" jours";
+    var months = Math.floor(days/30);
+    return "Il y a "+months+" mois";
+  }
+  root.appendChild(awTable(
+    [{label:"Conseiller"}, {label:"Collège"}, {label:"Dernière connexion"}, {label:"Ancienneté"}],
+    rows.map(function(r){
+      var d = r.lastSyncAt ? new Date(r.lastSyncAt) : null;
+      var valid = d && !isNaN(d);
+      return { cls: r.lastSyncAt ? "" : "incomplete", onOpen:function(){ openAdminMemberForm(r.member); }, cells:[
+        h("span", {class:"aw-strong"}, (r.lastSyncAt ? "" : "⚠ ")+(memberDisplayName(r.member) || "(Sans nom)")),
+        r.member.college || "",
+        r.lastSyncAt
+          ? (valid ? d.toLocaleDateString("fr-FR")+" à "+d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) : "Inconnue")
+          : h("span", {class:"aw-missing"}, "Jamais connecté depuis l’ajout de ce suivi"),
+        valid ? ago(d) : ""
+      ]};
+    }),
+    "Aucun conseiller enregistré."
+  ));
+  var connectedCount = rows.filter(function(r){ return r.lastSyncAt; }).length;
+  root.appendChild(h("div", {class:"footnote", style:"margin-top:12px"},
+    rows.length+(rows.length>1 ? " conseillers suivis, dont " : " conseiller suivi, dont ")+connectedCount+" déjà connecté"+(connectedCount>1?"s":"")+" au moins une fois depuis l’ajout de ce suivi."
+  ));
+}
+
 /* Écran séparé « Planning de la section » (ex-bloc « Planning » de
    l'ancien écran unique, inchangé sur le fond). */
 renderers["sysadmin-section-planning"] = function(root){
   if(!requireAdminBuffer(root)) return;
   if(!adminBuffer.loaded){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des données de la section…")));
+    return;
+  }
+
+  if(adminWideLayout()){
+    renderAdminPlanningWide(root, {
+      intro: adminBuffer.section+" — "+adminBuffer.cph,
+      showType: true,
+      addLabel: "Ajouter une date",
+      onAdd: function(){ openAdminAudienceForm({ date:"", type:"bj", presidence: COLLEGES[0]||"", byCollege:{} }); },
+      onOpen: openAdminAudienceForm
+    });
+    var wideImportInput = h("input", {type:"file", accept:"application/json", style:"display:none", onchange:function(e){
+      var file = e.target.files[0]; if(!file) return;
+      handleAdminPlanningImportFile(file);
+      e.target.value = "";
+    }});
+    root.appendChild(wideImportInput);
+    root.appendChild(h("button", {
+      class:"discreet-icon-btn", type:"button", style:"margin-top:14px",
+      title:"Importer un planning (JSON)", "aria-label":"Importer un planning (JSON)",
+      onclick:function(){ wideImportInput.click(); }
+    }, icon("ic-upload")));
+    root.appendChild(adminSectionSaveReminder());
     return;
   }
 
@@ -6156,6 +6576,93 @@ renderers["sysadmin-section-planning"] = function(root){
 
   root.appendChild(adminSectionSaveReminder());
 };
+
+/* Rendu PC d'un planning administré (section ou référés) : tableau
+   regroupé par mois — date, type, présidence, président, assesseurs,
+   état — avec un filtre À venir / Passées / Incomplètes / Toutes (par
+   défaut : à venir). Même source (groupPlanningByAudience), même calcul
+   de complétude (mergedEntryCompleteness) et même formulaire au clic
+   (opts.onOpen) que la liste téléphone. opts : {intro, showType, addLabel,
+   onAdd, onOpen}. */
+function renderAdminPlanningWide(root, opts){
+  var view = awViewState(opts.showType ? "planning" : "referes-planning", {filter:"upcoming"});
+  var today = todayISO();
+  var members = adminBuffer.sectionMembers;
+  var all = groupPlanningByAudience(adminBuffer.planning).map(function(g){
+    var merged = mergedRecordFromGroup(g);
+    return { g:g, merged:merged, comp:mergedEntryCompleteness(merged), past: g.date < today };
+  });
+  var counts = {
+    upcoming: all.filter(function(x){ return !x.past; }).length,
+    past: all.filter(function(x){ return x.past; }).length,
+    incomplete: all.filter(function(x){ return !x.past && x.comp.incomplete; }).length,
+    all: all.length
+  };
+  var FILTERS = [
+    {id:"upcoming", label:"À venir"}, {id:"incomplete", label:"Incomplètes à venir"},
+    {id:"past", label:"Passées"}, {id:"all", label:"Toutes"}
+  ];
+  var chipRow = h("div", {class:"chip-row", role:"group", "aria-label":"Filtrer les audiences"});
+  var tableHost = h("div");
+
+  function nameOf(id){ return resolveMemberNameIn(members, id); }
+  function paint(){
+    clear(chipRow);
+    FILTERS.forEach(function(f){
+      chipRow.appendChild(h("button", {type:"button", class:"chip"+(view.filter===f.id ? " active" : ""), "aria-pressed": view.filter===f.id ? "true" : "false",
+        onclick:function(){ view.filter = f.id; paint(); }}, f.label+" ("+counts[f.id]+")"));
+    });
+    var shown = all.filter(function(x){
+      if(view.filter==="upcoming") return !x.past;
+      if(view.filter==="past") return x.past;
+      if(view.filter==="incomplete") return !x.past && x.comp.incomplete;
+      return true;
+    });
+    /* Audiences passées : les plus récentes d'abord ; sinon ordre chronologique. */
+    if(view.filter==="past") shown = shown.slice().reverse();
+
+    var rows = [], lastMonth = null;
+    shown.forEach(function(x){
+      var month = x.g.date ? x.g.date.slice(0,7) : "";
+      if(month!==lastMonth){
+        var n = shown.filter(function(y){ return (y.g.date||"").slice(0,7)===month; }).length;
+        rows.push({ group: x.g.date ? awMonthLabel(x.g.date) : "Sans date", groupSub: n+(n>1 ? " audiences" : " audience") });
+        lastMonth = month;
+      }
+      var presCol = x.g.presidence;
+      var presidentCell = x.merged.president
+        ? h("span", {class:"aw-strong"}, nameOf(x.merged.president))
+        : h("span", {class:"aw-missing"}, "À désigner");
+      var assLines = x.merged.assesseurs.map(function(a){ return h("div", null, nameOf(a)); });
+      var missing = Math.max(0, x.comp.assesseursExpected - x.merged.assesseurs.length);
+      if(missing) assLines.push(h("div", {class:"aw-missing"}, missing>1 ? missing+" assesseurs à désigner" : "1 assesseur à désigner"));
+      var state = x.comp.incomplete ? awStatusBadge("red", "Incomplète") : awStatusBadge("green", "Complète");
+      var cells = [
+        h("span", {class:"aw-nowrap aw-strong"}, awShortDate(x.g.date) || "—"),
+      ];
+      if(opts.showType) cells.push(h("span", {class:"aw-nowrap"}, planningTypeLabel(x.g.type)));
+      cells.push(presCol==="Salarié" ? "Salariée" : presCol==="Employeur" ? "Employeur" : "");
+      cells.push(presidentCell);
+      cells.push(assLines);
+      cells.push(state);
+      rows.push({ cls: (x.comp.incomplete && !x.past ? "incomplete" : "")+(x.past ? " past" : ""), onOpen:function(){ opts.onOpen(x.g); }, cells: cells });
+    });
+    var columns = [{label:"Date", width:"130px"}];
+    if(opts.showType) columns.push({label:"Type", width:"90px"});
+    columns.push({label:"Présidence", width:"110px"}, {label:"Président"}, {label:"Assesseurs"}, {label:"État", width:"110px"});
+    clear(tableHost);
+    tableHost.appendChild(awTable(columns, rows,
+      all.length ? "Aucune audience dans cette catégorie." : "Aucune date enregistrée."));
+  }
+
+  root.appendChild(awToolbar(
+    h("p", {class:"lede"}, opts.intro+" · "+all.length+(all.length>1 ? " audiences enregistrées" : " audience enregistrée")),
+    awAddButton(opts.addLabel, opts.onAdd)
+  ));
+  root.appendChild(h("div", {class:"aw-toolbar"}, chipRow));
+  root.appendChild(tableHost);
+  paint();
+}
 
 /* Écran séparé « Paramètres de la section » (nouveau) — voir
    defaultSectionSettings()/sanitizeSectionSettings() pour la forme des
@@ -6318,7 +6825,14 @@ renderers["sysadmin-section-settings"] = function(root){
 
   root.appendChild(h("p", {class:"lede"}, "Ces informations sont communes à toute la section : chaque conseiller les retrouve automatiquement (lecture seule) sur son propre appareil, dans « Liens utiles »."));
 
-  root.appendChild(h("div", {class:"section-title"}, "Liens utiles"));
+  /* Sur PC : liens et horaires à gauche, contacts et annuaire partagé à
+     droite. Sur téléphone, colA et colB désignent tous deux root : même
+     ordre qu'avant. */
+  var settingsCols = adminWideLayout() ? [h("div"), h("div")] : null;
+  if(settingsCols) root.appendChild(h("div", {class:"aw-grid-2"}, settingsCols));
+  var colA = settingsCols ? settingsCols[0] : root, colB = settingsCols ? settingsCols[1] : root;
+
+  colA.appendChild(h("div", {class:"section-title"}, "Liens utiles"));
   var linksPanel = h("div", {class:"panel"});
   SECTION_SETTINGS_LINKS.forEach(function(l){
     linksPanel.appendChild(h("label", {class:"field-label"}, l.label));
@@ -6326,9 +6840,9 @@ renderers["sysadmin-section-settings"] = function(root){
       onchange:function(e){ s.links[l.key] = e.target.value.trim(); scheduleAdminAutoPush(); }});
     linksPanel.appendChild(urlIn);
   });
-  root.appendChild(linksPanel);
+  colA.appendChild(linksPanel);
 
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Horaires par défaut des audiences"));
+  colA.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Horaires par défaut des audiences"));
   var timesPanel = h("div", {class:"panel"});
   PLANNING_TYPES.forEach(function(t){
     var row = h("div", {style:"margin-bottom:14px"});
@@ -6346,9 +6860,9 @@ renderers["sysadmin-section-settings"] = function(root){
     row.appendChild(timeRow);
     timesPanel.appendChild(row);
   });
-  root.appendChild(timesPanel);
+  colA.appendChild(timesPanel);
 
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Contacts"));
+  colB.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Contacts"));
   var contactsPanel = h("div", {class:"panel"});
   SECTION_SETTINGS_CONTACTS.forEach(function(c){
     var linked = c.pickable && s.contacts[c.key] && s.contacts[c.key].refMemberId;
@@ -6361,9 +6875,9 @@ renderers["sysadmin-section-settings"] = function(root){
       icon("ic-chev", "chev")
     ));
   });
-  root.appendChild(contactsPanel);
+  colB.appendChild(contactsPanel);
 
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Annuaire partagé du CPH"));
+  colB.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Annuaire partagé du CPH"));
   var dirPanel = h("div", {class:"panel"});
   dirPanel.appendChild(h("p", {class:"lede", style:"margin-top:0"},
     s.cphDirectoryCode
@@ -6376,7 +6890,7 @@ renderers["sysadmin-section-settings"] = function(root){
   if(s.cphDirectoryCode){
     dirPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "« Republier » est utile après l'ajout d'une nouvelle section au CPH, ou pour forcer une mise à jour immédiate — les synchronisations normales de chaque section la maintiennent de toute façon à jour automatiquement."));
   }
-  root.appendChild(dirPanel);
+  colB.appendChild(dirPanel);
 
   root.appendChild(adminSectionSaveReminder());
 };
@@ -6412,7 +6926,27 @@ renderers["sysadmin-cph-greffiers"] = function(root){
   root.appendChild(h("p", {class:"lede"}, "Liste des greffiers de "+adminBuffer.cph+" — commune à toutes les sections. Chaque greffier peut être affecté à une ou plusieurs sections (alimente « Mon greffier » dans l'Annuaire de chaque conseiller) ; un seul peut être désigné « Responsable vacations »."));
 
   var list = h("div", {class:"panel"});
-  if(!greffiers.length){
+  /* Sur PC : tableau (nom, sections, coordonnées, fonction) et bouton
+     d'ajout en haut à droite. */
+  var greffWide = adminWideLayout();
+  if(greffWide){
+    root.appendChild(awToolbar(
+      h("p", {class:"lede"}, greffiers.length ? greffiers.length+(greffiers.length>1 ? " greffiers enregistrés pour " : " greffier enregistré pour ")+adminBuffer.cph+"." : "Aucun greffier enregistré pour l’instant."),
+      awAddButton("Ajouter un greffier", function(){ openAdminGreffierForm(null); })
+    ));
+    list = awTable(
+      [{label:"Greffier"}, {label:"Sections affectées"}, {label:"Email"}, {label:"Téléphone", cls:"aw-mono"}, {label:"Fonction"}],
+      greffiers.map(function(g){
+        return { onOpen:function(){ openAdminGreffierForm(g); }, cells:[
+          h("span", {class:"aw-strong"}, [g.prenom, g.nom].filter(Boolean).join(" ") || "(Sans nom)"),
+          (g.sections||[]).length ? (g.sections||[]).join(", ") : h("span", {class:"aw-missing"}, "Aucune section affectée"),
+          g.email || "", formatTelFR(g.tel),
+          g.vacationsResponsable ? awStatusBadge("amber", "Responsable vacations") : ""
+        ]};
+      }),
+      "Aucun greffier enregistré."
+    );
+  } else if(!greffiers.length){
     list.appendChild(h("div", {class:"footnote"}, "Aucun greffier enregistré."));
   } else {
     greffiers.forEach(function(g){
@@ -6428,7 +6962,7 @@ renderers["sysadmin-cph-greffiers"] = function(root){
     });
   }
   root.appendChild(list);
-  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ openAdminGreffierForm(null); }}, "+ Ajouter un greffier"));
+  if(!greffWide) root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ openAdminGreffierForm(null); }}, "+ Ajouter un greffier"));
 
   root.appendChild(adminSectionSaveReminder());
   root.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "Enregistrer ici republie aussi cette liste, à l'identique, vers toutes les autres sections déjà indexées de "+adminBuffer.cph+"."));
@@ -9207,7 +9741,9 @@ renderers.vacations = function(root){
   /* Tri chronologique strict : d'abord par date, puis par heure de début
      de vacation (actStart, format "HH:MM" — comparable tel quel en texte)
      pour départager plusieurs vacations saisies le même jour, plutôt que
-     l'ordre de saisie (demande de l'utilisateur). actStart est toujours
+     l'ordre de saisie (demande de l'utilisateur). C'est l'ordre du relevé
+     RITA et de l'export CSV ; la liste à l'écran l'affiche inversé (voir
+     displayEntries plus bas). actStart est toujours
      renseigné (champ obligatoire dans openVacationForm, quelle que soit la
      nature) ; la valeur par défaut "" ne sert donc que de garde-fou. */
   var entries = state.vacations.filter(function(v){ return monthKey(v.date)===vacViewMonth; }).sort(function(a,b){
@@ -9245,11 +9781,27 @@ renderers.vacations = function(root){
   }
   root.appendChild(h("div", {class:"stat-row", style:"margin-bottom:16px"}, statBoxes));
 
+  /* Revue UI : "+ Ajouter une vacation" est l'action la plus fréquente
+     de tout l'écran (au quotidien), mais ressortait moins fort que
+     "Éditer RITA du mois" (un geste mensuel, plus occasionnel) — passée
+     en primary pour refléter son importance réelle ; "Éditer RITA du
+     mois" repasse en accent, toujours mise en avant mais un cran
+     en dessous. Placé AU-DESSUS de la liste (demande de l'utilisateur,
+     décembre 2026 : sous la liste, le bouton disparaissait en bas de
+     l'écran dès que le mois comptait quelques vacations). */
+  root.appendChild(h("button", {class:"sheet-btn primary", style:"margin-bottom:14px", onclick:function(){ openVacationForm(null); }},
+    "+ Ajouter une vacation"));
+
+  /* Affichage de la plus récente à la plus ancienne (demande de
+     l'utilisateur, décembre 2026) : simple inversion de `entries`, qui
+     reste, lui, dans l'ordre chronologique pour le relevé RITA et l'export
+     CSV ci-dessous — le document transmis au greffe ne change pas. */
+  var displayEntries = entries.slice().reverse();
   var panel = h("div", {class:"panel"});
   if(entries.length===0){
     panel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucune vacation enregistrée pour ce mois."));
   } else {
-    entries.forEach(function(v){
+    displayEntries.forEach(function(v){
       panel.appendChild(h("div", {class:"row-click", onclick:function(){ openVacationForm(v); }},
         h("div", {class:"rc-main"},
           h("div", {class:"rc-title"}, natureLabel(v.nature)),
@@ -9260,16 +9812,6 @@ renderers.vacations = function(root){
     });
   }
   root.appendChild(panel);
-
-
-  /* Revue UI : "+ Ajouter une vacation" est l'action la plus fréquente
-     de tout l'écran (au quotidien), mais ressortait moins fort que
-     "Éditer RITA du mois" (un geste mensuel, plus occasionnel) — passée
-     en primary pour refléter son importance réelle ; "Éditer RITA du
-     mois" repasse en accent, toujours mise en avant mais un cran
-     en dessous. */
-  root.appendChild(h("button", {class:"sheet-btn primary", style:"margin-top:14px", onclick:function(){ openVacationForm(null); }},
-    "+ Ajouter une vacation"));
 
   root.appendChild(h("div", {class:"section-title"}, "Relevé du mois"));
   root.appendChild(h("p", {class:"lede"}, "Télécharge un document imprimable (RITA) que vous pouvez ouvrir puis enregistrer en PDF ou imprimer — ou, si ce format n’est pas accepté sur cet appareil, une image du relevé prête à imprimer directement — ainsi qu’un export CSV pour votre tableur."));
@@ -13565,34 +14107,48 @@ renderers["sysadmin-referes-planning"] = function(root){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des données des référés…")));
     return;
   }
-  root.appendChild(h("p", {class:"lede"}, "Planning des référés — "+adminBuffer.cph+" ("+adminBuffer.planning.length+(adminBuffer.planning.length>1 ? " enregistrements" : " enregistrement")+")."));
-
-  var planPanel = h("div", {class:"panel"});
-  var groups = groupPlanningByAudience(adminBuffer.planning);
-  if(!groups.length){
-    planPanel.appendChild(h("div", {class:"footnote"}, "Aucune audience de référé enregistrée."));
-  } else {
-    groups.forEach(function(g){
-      var people = audienceRosterLines(g, adminBuffer.sectionMembers).map(function(l){ return l.name; }).join(", ");
-      var incomplete = mergedEntryCompleteness(mergedRecordFromGroup(g)).incomplete;
-      planPanel.appendChild(h("div", {class:"row-click"+(incomplete ? " incomplete" : ""), tabindex:"0", onclick:function(){ openAdminRefereAudienceForm(g); },
-          onkeydown:function(e){ if(e.key==="Enter") openAdminRefereAudienceForm(g); }},
-        h("div", {class:"rc-main"},
-          h("div", {class:"rc-title"},
-            incomplete ? h("span", {class:"warn-blink", title:"Conseiller manquant"}, "⚠ ") : null,
-            planningDateLabel(g.date)
-          ),
-          h("div", {class:"rc-sub"}, (incomplete ? "Conseiller manquant · " : "") + (people || "—"))
-        )
-      ));
+  /* Sur PC : tableau partagé avec le planning des sections (voir
+     renderAdminPlanningWide), à la place de la liste et du bouton
+     d'ajout ci-dessous ; le bouton d'envoi reste identique. */
+  var refPlanWide = adminWideLayout();
+  if(refPlanWide){
+    renderAdminPlanningWide(root, {
+      intro: "Planning des référés — "+adminBuffer.cph,
+      showType: false,
+      addLabel: "Ajouter une audience",
+      onAdd: function(){ openAdminRefereAudienceForm({ date:"", type:"refere", presidence: COLLEGES[0]||"", byCollege:{} }); },
+      onOpen: openAdminRefereAudienceForm
     });
-  }
-  root.appendChild(planPanel);
-  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){
-    openAdminRefereAudienceForm({ date:"", type:"refere", presidence: COLLEGES[0]||"", byCollege:{} });
-  }}, "+ Ajouter une audience"));
+  } else {
+    root.appendChild(h("p", {class:"lede"}, "Planning des référés — "+adminBuffer.cph+" ("+adminBuffer.planning.length+(adminBuffer.planning.length>1 ? " enregistrements" : " enregistrement")+")."));
 
-  var actions = h("div", {style:"margin-top:16px"});
+    var planPanel = h("div", {class:"panel"});
+    var groups = groupPlanningByAudience(adminBuffer.planning);
+    if(!groups.length){
+      planPanel.appendChild(h("div", {class:"footnote"}, "Aucune audience de référé enregistrée."));
+    } else {
+      groups.forEach(function(g){
+        var people = audienceRosterLines(g, adminBuffer.sectionMembers).map(function(l){ return l.name; }).join(", ");
+        var incomplete = mergedEntryCompleteness(mergedRecordFromGroup(g)).incomplete;
+        planPanel.appendChild(h("div", {class:"row-click"+(incomplete ? " incomplete" : ""), tabindex:"0", onclick:function(){ openAdminRefereAudienceForm(g); },
+            onkeydown:function(e){ if(e.key==="Enter") openAdminRefereAudienceForm(g); }},
+          h("div", {class:"rc-main"},
+            h("div", {class:"rc-title"},
+              incomplete ? h("span", {class:"warn-blink", title:"Conseiller manquant"}, "⚠ ") : null,
+              planningDateLabel(g.date)
+            ),
+            h("div", {class:"rc-sub"}, (incomplete ? "Conseiller manquant · " : "") + (people || "—"))
+          )
+        ));
+      });
+    }
+    root.appendChild(planPanel);
+    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){
+      openAdminRefereAudienceForm({ date:"", type:"refere", presidence: COLLEGES[0]||"", byCollege:{} });
+    }}, "+ Ajouter une audience"));
+  } // fin de la présentation téléphone
+
+  var actions = h("div", {style: refPlanWide ? "margin-top:18px; max-width:340px" : "margin-top:16px"});
   var saveBtn;
   actions.appendChild(saveBtn = h("button", {class:"sheet-btn accent", onclick:function(){
     saveBtn.disabled = true;
