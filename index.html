@@ -7559,7 +7559,6 @@ renderers.home = function(root){
   actPanel.appendChild(activityRow("ic-clock", "Mes vacations", "Saisir vos vacations et générer le relevé du mois (RITA)", "vacations"));
   actPanel.appendChild(activityRow("ic-calendar", "Mon planning", "Consulter vos audiences prévues, demander un échange", "mon-planning"));
   actPanel.appendChild(activityRow("ic-copy", "Mes dossiers", "Dossiers de délibéré dont vous êtes le rédacteur ou la rédactrice", "mes-redactions"));
-  actPanel.appendChild(activityRow("ic-scale", "Présider un BJ", "Le fil rouge complet, étape par étape", "bj"));
   /* "Phrases rituelles" et "Textes de référence" déplacés dans la section
      "Outils" de Liens utiles (voir renderers["liens-utiles"], demande
      explicite de l'utilisateur, décembre 2026) — plus ici. "Site web"
@@ -7569,7 +7568,11 @@ renderers.home = function(root){
      "Présider un BCO" déplacé de même (décembre 2026, demande explicite de
      l'utilisateur : « de la même manière, présider un bco va passer dans
      les outils ») — toujours désactivé ("Rubrique en construction"), voir
-     toolsPanel ci-dessous. */
+     toolsPanel ci-dessous. "Présider un BJ" déplacé de même (décembre 2026,
+     demande explicite de l'utilisateur : « enfin, on déplace aussi présider
+     un bj dans les outils également ») — contrairement à BCO, cette
+     rubrique est pleinement fonctionnelle (renderers["bj"]), donc la ligne
+     reste active (pas de badge "Bientôt"), voir toolsPanel ci-dessous. */
   actPanel.appendChild(activityRow("ic-globe", "Liens utiles", "Annuaire, Formation ENM, Légifrance, ENSAP", "liens-utiles"));
   activityWrap.appendChild(actPanel);
 
@@ -9354,6 +9357,14 @@ var vacViewMonth = monthKey(todayISO());
 var planningViewType = "all";
 var planningLastRealType = "bj";
 var planningViewMonth = monthKey(todayISO());
+/* Affichage des audiences passées dans « Outil de planification » (voir
+   renderers["planification"]) : masquées par défaut (demande explicite de
+   l'utilisateur, décembre 2026 — « limité par défaut aux audiences du jour
+   et à venir avec la possibilité d'afficher les audiences passées »), avec
+   ce bouton pour les réafficher ponctuellement. Sans effet en mode
+   "incomplete", qui a toujours montré toutes les audiences incomplètes,
+   passées ou futures (voir le filtre de renderers["planification"]). */
+var planningShowPast = false;
 /* Tri du tableau des conseillers dans « Acteurs de ma section » (côté
    président uniquement) : "college" (regroupement par collège, comme
    auparavant) ou "syndicat" (regroupement par organisation syndicale). */
@@ -12097,6 +12108,11 @@ function openPlanningForm(existing, defaultType, prefill){
     saveState(); closeSheet();
     planningViewType = entry.type;
     planningViewMonth = monthKey(entry.date);
+    /* Évite qu'une date passée qu'on vient d'ajouter/modifier (ex. via le
+       filtre "Audiences incomplètes", qui montre aussi les audiences
+       passées) ne disparaisse aussitôt de la liste par défaut — voir
+       planningShowPast ci-dessus. */
+    if(entry.date < todayISO()) planningShowPast = true;
     render("planification");
     scheduleSectionAutoPush();
     toast(isEdit ? "Date modifiée." : "Date ajoutée.");
@@ -13299,82 +13315,65 @@ renderers["mes-redactions"] = function(root){
   root.appendChild(panel);
 };
 
-/* Sheet « Aller à un mois » de l'outil de planification : les flèches
-   ←/→ (shiftMonthKey) restent pratiques pour naviguer de proche en
-   proche, mais deviennent fastidieuses pour atteindre un mois éloigné —
-   ce sélecteur permet d'y aller directement, mois et année à la fois. */
-function openPlanningMonthPicker(){
-  var input = h("input", {type:"month", value: planningViewMonth});
-  var body = h("div", null,
-    h("label", {class:"field-label"}, "Mois"),
-    input,
-    h("div", {style:"margin-top:18px"},
-      h("button", {class:"sheet-btn primary", onclick:function(){
-        if(!input.value){ toast("Choisissez un mois."); return; }
-        planningViewMonth = input.value;
-        closeSheet(); render("planification");
-      }}, "Aller à ce mois"),
-      h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){
-        planningViewMonth = monthKey(todayISO());
-        closeSheet(); render("planification");
-      }}, "Revenir au mois en cours"),
-      h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler")
-    )
-  );
-  openSheet("Aller à un mois", body);
-}
-
 renderers["planification"] = function(root){
   root.appendChild(h("p", {class:"lede"}, "Programmez les BJ, BCO et BCO MEE de la section et répartissez présidences et assesseurs — les propositions se classent selon la charge déjà enregistrée de chaque conseiller."));
 
+  /* Refonte de la liste (décembre 2026, demande explicite de l'utilisateur :
+     « l'outil de planification n'est pas très pratique ») — le sélecteur de
+     mois (navigation ←/→, un mois affiché à la fois) cède la place à une
+     liste continue, limitée par défaut aux audiences du jour et à venir
+     (plus besoin de naviguer mois par mois pour voir ce qui arrive), avec
+     un simple bouton pour réafficher aussi les audiences passées quand on
+     en a besoin (planningShowPast, voir plus haut) — sans effet en mode
+     "Audiences incomplètes uniquement", qui a toujours montré l'intégralité
+     des audiences incomplètes, passées ou futures, tous mois confondus.
+     Classement inversé par rapport à l'ancien tri (« dans l'autre sens : de
+     la plus récente à la plus ancienne ») et bouton "+ Ajouter une date"
+     remonté au-dessus de la liste plutôt qu'en dessous — pour qu'il reste
+     à portée immédiate même quand la liste s'allonge (ex. une fois les
+     audiences passées réaffichées), plutôt que de contraindre à faire
+     défiler toute la liste pour l'atteindre. */
   var typeRow = h("div", {class:"btn-row", style:"margin-bottom:12px; flex-wrap:wrap; row-gap:8px;"});
   typeRow.appendChild(h("button", {
     class: "sheet-btn small "+(planningViewType==="incomplete" ? "danger" : "ghost"),
     onclick:function(){ planningViewType = planningViewType==="incomplete" ? "all" : "incomplete"; render("planification"); }
   }, "Audiences incomplètes uniquement"));
+  if(planningViewType!=="incomplete"){
+    typeRow.appendChild(h("button", {
+      class: "sheet-btn small "+(planningShowPast ? "danger" : "ghost"),
+      onclick:function(){ planningShowPast = !planningShowPast; render("planification"); }
+    }, planningShowPast ? "Masquer les audiences passées" : "Afficher aussi les audiences passées"));
+  }
   root.appendChild(typeRow);
 
-  /* Le sélecteur de mois n'a de sens que pour la vue "toutes les
-     audiences" : dès qu'on filtre sur les seules audiences incomplètes,
-     on veut au contraire la liste intégrale — tous mois confondus — pour
-     ne rien manquer, donc le mois n'est plus un filtre pertinent et le
-     sélecteur disparaît. */
-  if(planningViewType!=="incomplete"){
-    var nav = h("div", {class:"btn-row", style:"align-items:center;margin-bottom:14px"},
-      h("button", {class:"sheet-btn ghost small", onclick:function(){
-        planningViewMonth = shiftMonthKey(planningViewMonth, -1);
-        render("planification");
-      }}, "←"),
-      h("div", {
-        class:"month-nav-label",
-        style:"flex:1;text-align:center;font-weight:600;font-size:.88rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;",
-        onclick:openPlanningMonthPicker
-      }, icon("ic-calendar"), monthLabel(planningViewMonth)),
-      h("button", {class:"sheet-btn ghost small", onclick:function(){
-        planningViewMonth = shiftMonthKey(planningViewMonth, 1);
-        render("planification");
-      }}, "→")
-    );
-    root.appendChild(nav);
+  var role = state.profile.sectionRole;
+  /* Seul le président crée les audiences de la section ; le vice-président
+     ne fait que compléter, avec les conseillers de son collège, les dates
+     déjà créées par le président. */
+  if(role==="president"){
+    root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-bottom:14px", onclick:function(){ openPlanningForm(null, planningLastRealType); }},
+      "+ Ajouter une date"));
   }
 
-  var role = state.profile.sectionRole;
   /* Chaque conseiller (président ou vice-président) voit désormais TOUTE
      l'audience — les deux collèges réunis, voir openAudienceDetail — mais
      ne peut en modifier que son propre collège : une seule ligne par
      audience (groupPlanningByAudience), plutôt que jusqu'à deux, une par
      collège, comme précédemment. */
   var myEditableColleges = (role==="president" || role==="vice-president") && state.profile.college ? [state.profile.college] : [];
+  var todayStr = todayISO();
   var groups = groupPlanningByAudience(state.planning)
     .filter(function(g){
       if(planningViewType==="incomplete") return mergedEntryCompleteness(mergedRecordFromGroup(g)).incomplete;
-      return monthKey(g.date)===planningViewMonth;
+      return planningShowPast || g.date>=todayStr;
     })
-    .sort(function(a,b){ return a.date<b.date ? -1 : 1; });
+    .sort(function(a,b){ return a.date<b.date ? 1 : a.date>b.date ? -1 : 0; });
 
   var panel = h("div", {class:"panel"});
   if(groups.length===0){
-    panel.appendChild(h("p", {class:"lede", style:"margin:0"}, planningViewType==="incomplete" ? "Aucune audience incomplète." : "Aucune date enregistrée pour ce mois."));
+    var emptyMsg = planningViewType==="incomplete" ? "Aucune audience incomplète."
+      : planningShowPast ? "Aucune date enregistrée." : "Aucune audience à venir enregistrée.";
+    panel.appendChild(h("p", {class:"lede", style:"margin:0"}, emptyMsg));
   } else {
     groups.forEach(function(g){
       var roles = audienceRosterLines(g, state.sectionMembers).map(function(l){ return l.role+" : "+l.name; });
@@ -13402,14 +13401,6 @@ renderers["planification"] = function(root){
     });
   }
   root.appendChild(panel);
-
-  /* Seul le président crée les audiences de la section ; le vice-président
-     ne fait que compléter, avec les conseillers de son collège, les dates
-     déjà créées par le président. */
-  if(role==="president"){
-    root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:function(){ openPlanningForm(null, planningLastRealType); }},
-      "+ Ajouter une date"));
-  }
 
   root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Le classement des présidents et assesseurs proposés se base sur le nombre de dates déjà attribuées à chaque conseiller pour ce même type d’audience."));
 
@@ -15500,6 +15491,18 @@ renderers["liens-utiles"] = function(root){
      au-dessus de FAUTE_DIRIGEANT_QUESTIONS). */
   root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Outils"));
   var toolsPanel = h("div", {class:"panel"});
+  /* "Présider un BJ" (demande explicite de l'utilisateur, décembre 2026) :
+     déplacé ici depuis "Mes activités" sur l'accueil, en tête de la
+     section Outils — rubrique pleinement fonctionnelle (renderers["bj"]),
+     contrairement à "Présider un BCO" plus bas qui reste désactivée. */
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("bj"); }},
+    h("div", {class:"ic"}, icon("ic-scale")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Présider un BJ"),
+      h("div", {class:"rc-sub"}, "Le fil rouge complet, étape par étape")
+    ),
+    icon("ic-chev", "chev")
+  ));
   /* "Phrases rituelles" et "Textes de référence" (demande explicite de
      l'utilisateur, décembre 2026) : déplacés ici depuis "Mes activités"
      sur l'accueil — ce sont, comme les trois outils ci-dessous, des
