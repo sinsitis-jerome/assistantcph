@@ -584,6 +584,178 @@
   .search-wrap svg{ position:absolute; left:12px; top:50%; transform:translateY(-50%); width:15px; height:15px; color:var(--text-faint); }
   .month-nav-label svg{ width:14px; height:14px; color:var(--text-muted); flex:none; }
   .search-wrap input{ padding-left:34px; }
+
+  /* ===================== ESPACE ADMINISTRATEUR — AFFICHAGE PC =====================
+     Demande de l'utilisateur (décembre 2026) : administrer l'application
+     depuis un PC, avec un affichage qui tire parti d'un grand écran.
+     Tout ce bloc ne s'applique QUE sur les écrans de l'espace
+     administrateur (classe body.admin-wide, posée par render() — voir
+     ADMIN_WIDE_SCREENS) ET à partir de 1000px de large (même seuil que
+     ADMIN_WIDE_QUERY côté script) : sur téléphone, rien ne change. Les
+     classes .aw-* ne sont produites que par les rendus « larges » des
+     écrans administrateur (voir adminWideLayout()), jamais sur mobile. */
+  @media (min-width:1000px){
+    body.admin-wide #app{ max-width:1240px; }
+    body.admin-wide .screen{ padding:26px 32px 48px; }
+    body.admin-wide .hero{ padding-bottom:24px; }
+    body.admin-wide .hero p{ max-width:780px; }
+    body.admin-wide .lede{ max-width:860px; }
+    body.admin-wide .row-click{ transition:background .12s ease; }
+    body.admin-wide .row-click:hover{ background:var(--panel-2); }
+    body.admin-wide .row-click.incomplete:hover{ background:var(--red-glow); }
+
+    /* Fenêtres (fiche conseiller, audience, greffier…) : panneau latéral
+       à droite plutôt que feuille montant du bas — la liste ou le tableau
+       restent visibles à gauche pendant la saisie. Un clic sur la zone
+       grisée ou la touche Échap referment le panneau, comme avant. */
+    body.admin-wide #sheet-overlay{ background:rgba(0,0,0,0.28); }
+    body.admin-wide #sheet{
+      left:auto; right:0; top:0; bottom:0; width:560px; max-width:92vw; max-height:none;
+      border-radius:18px 0 0 18px; padding:26px 28px 30px;
+      transform:translateX(100%); box-shadow:-12px 0 36px rgba(0,0,0,0.22);
+    }
+    body.admin-wide #sheet-overlay.open #sheet{ transform:translateX(0); }
+    body.admin-wide #sheet .sheet-grip{ display:none; }
+    body.admin-wide #sheet h2{ font-size:1.25rem; margin-bottom:16px; }
+  }
+
+  .aw-grid-2{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:28px; align-items:start; }
+  .aw-grid-2 > div > .section-title:first-child{ margin-top:0 !important; }
+  .aw-split{ display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:28px; align-items:start; }
+  .aw-split > div > .section-title:first-child{ margin-top:0 !important; }
+  .aw-aside > .panel + .section-title{ margin-top:22px; }
+  .aw-tiles{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; }
+  .aw-tiles .row-click{
+    background:var(--panel); border:1px solid var(--divider); border-radius:var(--radius-lg);
+    padding:16px; align-items:flex-start; min-height:104px; transition:border-color .12s ease, box-shadow .12s ease;
+  }
+  .aw-tiles .row-click:last-child{ border-bottom:1px solid var(--divider); }
+  .aw-tiles .row-click .chev{ display:none; }
+  body.admin-wide .aw-tiles .row-click:hover{ background:var(--panel); border-color:var(--accent); box-shadow:var(--shadow); }
+  .aw-tiles .row-click .rc-title{ font-family:var(--font-display); font-size:1rem; }
+  .aw-tiles .row-click .rc-sub{ margin-top:5px; line-height:1.4; }
+
+  .aw-toolbar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .aw-toolbar .lede{ margin:0; flex:1 1 260px; max-width:none !important; }
+  .aw-toolbar select{ width:auto; min-width:170px; }
+  .aw-toolbar .search-wrap{ margin:0; width:300px; }
+  .aw-toolbar .chip-row{ flex:none; }
+  .aw-add{ display:inline-flex !important; align-items:center; gap:7px; white-space:nowrap; margin-left:auto; }
+  .aw-add .icn{ width:15px; height:15px; }
+  .aw-actions{ display:flex; flex-direction:column; gap:8px; }
+  .aw-actions .sheet-btn + .sheet-btn{ margin-top:0; }
+
+  .aw-table-wrap{ background:var(--panel); border:1px solid var(--divider); border-radius:var(--radius-lg); overflow:hidden; }
+  table.aw-table{ width:100%; border-collapse:collapse; font-size:.86rem; }
+  .aw-table th{
+    text-align:left; font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted);
+    font-weight:600; padding:11px 14px; background:var(--panel-2); border-bottom:1px solid var(--divider); white-space:nowrap;
+  }
+  .aw-table td{ padding:11px 14px; border-bottom:1px solid var(--divider); vertical-align:top; line-height:1.45; }
+  .aw-table tbody tr:last-child td{ border-bottom:none; }
+  .aw-table tr.aw-row{ cursor:pointer; }
+  .aw-table tr.aw-row:hover td{ background:var(--panel-2); }
+  .aw-table tr.aw-row:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .aw-table tr.aw-row.incomplete td{ background:var(--red-glow); }
+  .aw-table tr.aw-row.incomplete:hover td{ background:var(--red-glow); }
+  .aw-table tr.aw-row.past td{ color:var(--text-muted); }
+  .aw-table tr.aw-group td{
+    background:var(--bg); font-family:var(--font-display); font-weight:600; font-size:.98rem;
+    padding:16px 14px 8px; border-bottom:1px solid var(--divider);
+  }
+  .aw-table .aw-group-sub{ font-family:var(--font-body); font-weight:500; font-size:.76rem; color:var(--text-muted); margin-left:10px; }
+  .aw-table .aw-strong{ font-weight:600; }
+  .aw-table .aw-mono{ font-family:var(--font-mono); font-variant-numeric:tabular-nums; white-space:nowrap; font-size:.82rem; }
+  .aw-table .aw-nowrap{ white-space:nowrap; }
+  .aw-table .aw-muted{ color:var(--text-muted); }
+  .aw-table .aw-missing{ color:var(--red); font-weight:600; }
+  .aw-table .aw-sub{ font-size:.76rem; color:var(--text-muted); }
+  .aw-empty{ padding:28px; text-align:center; color:var(--text-muted); font-size:.88rem; }
+
+  /* ===================== STATISTIQUES DE LA SECTION (espace administrateur) =====================
+     Couleurs des deux séries (BJ / BCO MEE inclus) : plus saturées que les
+     teintes d'interface --blue/--accent, qui ne passaient pas le seuil de
+     chroma du validateur de palette (lisibles comme du gris). Validées en
+     clair sur #FFFFFF et en sombre sur #1B1F23 (séparation daltonisme ΔE
+     ≥ 14, contraste ≥ 3:1). */
+  :root{ --st-bj:#3572B0; --st-bco:#A9762E; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --st-bj:#5E98D6; --st-bco:#B88732; } }
+  :root[data-theme="dark"]{ --st-bj:#5E98D6; --st-bco:#B88732; }
+
+  .st-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .st-toolbar .sheet-btn{ margin:0; }
+  .st-kpis{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .st-kpis.st-kpis-2{ grid-template-columns:repeat(2, minmax(0,1fr)); margin:0; }
+  .st-kpis.st-kpis-3{ grid-template-columns:repeat(3, minmax(0,1fr)); margin:0; }
+  .st-kpi .n{ font-size:1.3rem; }
+  .st-kpi .st-kpi-sub{ font-size:.7rem; color:var(--text-faint); margin-top:4px; line-height:1.35; }
+  .st-kpi.st-kpi-warn{ background:var(--amber-glow); }
+  .st-kpi.st-kpi-warn .n{ color:var(--amber); }
+  .st-alerts{ display:block; }
+  .st-alerts ul{ margin:6px 0 0; padding-left:18px; }
+  .st-alerts li{ margin:3px 0; }
+  .st-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+  .st-grid > .panel + .panel{ margin-top:0; }
+  .st-card-title{ font-size:1rem; margin:0 0 4px; }
+  .st-card-sub{ font-size:.76rem; color:var(--text-muted); line-height:1.45; margin-bottom:12px; }
+  .st-mini-title{ font-size:.74rem; font-weight:600; color:var(--text-muted); margin:14px 0 4px; }
+  .st-line{ font-size:.84rem; margin-top:12px; }
+  .panel.st-flat{ border:none; padding:0; background:none; }
+  .st-legend{ display:flex; flex-wrap:wrap; gap:14px; font-size:.74rem; color:var(--text-muted); margin-bottom:10px; }
+  .st-legend-item{ display:inline-flex; align-items:center; gap:6px; }
+  .st-swatch{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .st-bj{ background:var(--st-bj); }
+  .st-bco{ background:var(--st-bco); }
+
+  .st-chart{ position:relative; }
+  .st-months{ display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); align-items:end; border-bottom:1px solid var(--divider); padding-top:4px; }
+  .st-col{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:178px; position:relative; outline:none; border-radius:6px; }
+  .st-col:focus-visible{ box-shadow:0 0 0 2px var(--accent); }
+  .st-cap{ font-size:.7rem; font-weight:600; color:var(--text); min-height:16px; margin-bottom:3px; font-variant-numeric:tabular-nums; }
+  .st-stack{ display:flex; flex-direction:column; gap:2px; width:min(22px, 64%); }
+  .st-stack .st-seg:first-child{ border-radius:4px 4px 0 0; }
+  .st-col.future .st-seg{ opacity:.45; }
+  .st-col:hover .st-seg, .st-col:focus .st-seg{ filter:brightness(1.12); }
+  .st-mlabel{ position:absolute; bottom:-20px; font-size:.62rem; color:var(--text-muted); white-space:nowrap; }
+  .st-col.current .st-mlabel{ color:var(--text); font-weight:700; }
+  .st-months + .st-details{ margin-top:28px; }
+  .st-details summary{ font-size:.78rem; color:var(--accent-2); cursor:pointer; }
+  .st-small-table{ font-size:.8rem; }
+  .st-small-table th, .st-small-table td{ padding:7px 10px; }
+  .st-tip{
+    position:absolute; z-index:5; pointer-events:none; opacity:0; transform:translateX(-50%);
+    background:var(--panel); color:var(--text); border:1px solid var(--divider); box-shadow:var(--shadow);
+    border-radius:var(--radius-sm); padding:8px 10px; font-size:.74rem; line-height:1.45; white-space:nowrap; transition:opacity .12s ease;
+  }
+  .st-tip.on{ opacity:1; }
+  .st-tip-head{ font-weight:700; margin-bottom:2px; }
+  .st-tip-row{ color:var(--text-muted); }
+
+  .st-charge-host{ position:relative; }
+  .st-crow{ padding:9px 2px; border-bottom:1px solid var(--divider); outline:none; border-radius:4px; }
+  .st-crow:last-child{ border-bottom:none; }
+  .st-crow:focus-visible{ box-shadow:0 0 0 2px var(--accent); }
+  .st-cname{ display:flex; align-items:baseline; gap:8px; font-size:.86rem; font-weight:600; }
+  .st-role{ font-size:.66rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.03em; }
+  .st-cbar{ display:flex; align-items:center; gap:8px; margin:6px 0 4px; }
+  .st-track{ position:relative; flex:1; height:12px; }
+  .st-hbar{ display:flex; gap:2px; height:12px; min-width:0; }
+  .st-hseg{ height:100%; min-width:3px; }
+  .st-hbar .st-hseg:last-child{ border-radius:0 4px 4px 0; }
+  .st-crow:hover .st-hseg, .st-crow:focus .st-hseg{ filter:brightness(1.12); }
+  .st-avg{ position:absolute; top:-3px; bottom:-3px; width:1px; background:var(--text-muted); }
+  .st-cval{ font-size:.8rem; font-weight:700; min-width:20px; text-align:right; font-variant-numeric:tabular-nums; }
+  .st-csub{ font-size:.72rem; color:var(--text-muted); }
+
+  @media (min-width:1000px){
+    body.admin-wide .st-kpis{ grid-template-columns:repeat(6, minmax(0,1fr)); }
+    body.admin-wide .st-kpis.st-kpis-2{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    body.admin-wide .st-kpis.st-kpis-3{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+    body.admin-wide .st-grid{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+    body.admin-wide .st-grid .st-span{ grid-column:1 / -1; }
+    body.admin-wide .st-col{ min-height:210px; }
+    body.admin-wide .st-mlabel{ font-size:.7rem; }
+  }
 </style>
 
 <!-- ===================== ICONS (sprite) ===================== -->
@@ -5053,7 +5225,7 @@ var SCREEN_TITLES = {
   home:"Mon Assistant CPH", onboarding:"Bienvenue", vacations:"Feuille de vacation", bj:"Présider un BJ",
   bco:"Présider un BCO", refs:"Textes de référence", phrases:"Phrases rituelles", settings:"Réglages",
   "admin-section":"Administrer ma section", "admin-cph":"Administrer le CPH", stats:"Statistiques",
-  "liens-utiles":"Liens utiles", "outil-faute-dirigeant":"Faute du dirigeant", "annuaire-cph":"Annuaire", "section-membres":"Acteurs de ma section",
+  "liens-utiles":"Outils et liens", "outil-faute-dirigeant":"Faute du dirigeant", "annuaire-cph":"Annuaire", "section-membres":"Acteurs de ma section",
   "probite-assist":"Probité Assist", "probite-deport":"Dois-je me déporter ?",
   "probite-pression":"Sous pression ou fragilisé", "probite-irregularite":"Chose pas réglo",
   "idcc-section":"Identification IDCC/Section",
@@ -5148,6 +5320,10 @@ function renderRevokedLock(){
   main.scrollTop = 0;
 }
 function render(screenId){
+  /* Affichage PC de l'espace administrateur (voir ADMIN_WIDE_SCREENS) :
+     la classe est posée ici, au point de passage unique de tout
+     affichage, pour qu'elle soit toujours retirée en quittant ces écrans. */
+  document.body.classList.toggle("admin-wide", !state.sync.revoked && isAdminWideScreen(screenId));
   if(state.sync.revoked){ renderRevokedLock(); return; }
   document.getElementById("tb-title").textContent = SCREEN_TITLES[screenId] || "";
   document.getElementById("btn-back").style.display = (screenId==="home"||screenId===GREFFIER_HOME_SCREEN||ONBOARDING_SCREENS.indexOf(screenId)!==-1) ? "none" : "flex";
@@ -5183,6 +5359,129 @@ function updateSettingsAttention(){
 
 document.getElementById("btn-back").addEventListener("click", goBack);
 document.getElementById("btn-settings").addEventListener("click", function(){ go("settings"); });
+
+/* =================================================================
+   ESPACE ADMINISTRATEUR — AFFICHAGE PC (décembre 2026)
+   Demande de l'utilisateur : pouvoir administrer l'application depuis un
+   PC, avec un affichage adapté au grand écran. Principe retenu : sur les
+   seuls écrans de l'espace administrateur (ADMIN_WIDE_SCREENS), et à
+   partir de 1000px de large, chaque écran propose un rendu « large »
+   (tableaux filtrables, colonnes côte à côte, fenêtres en panneau
+   latéral — voir le bloc CSS correspondant). En dessous de ce seuil
+   (téléphone, petite fenêtre), chaque renderer suit EXACTEMENT son
+   chemin d'origine : les branches adminWideLayout() ne font qu'ajouter
+   une présentation, jamais modifier les données ni les gestes
+   (mêmes formulaires openAdmin…Form, même envoi automatique).
+   Liste étendue (décembre 2026, demande explicite de l'utilisateur) aux
+   écrans admin construits depuis : "Sections et présidents"
+   (cph-sections-presidents), "Statistiques de la section" côté CPH
+   (cph-section-stats), les durées de vacation côté CPH
+   (cph-vacation-stats) et l'outil "Identification IDCC/Section"
+   (idcc-section). */
+var ADMIN_WIDE_QUERY = "(min-width:1000px)"; // même seuil que la règle @media du CSS
+var ADMIN_WIDE_SCREENS = [
+  "sysadmin-panel", "sysadmin-section", "sysadmin-section-members", "sysadmin-section-planning",
+  "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
+  "sysadmin-deliberations", "sysadmin-referes-planning", "sysadmin-section-stats",
+  "cph-sections-presidents", "cph-section-stats", "cph-vacation-stats", "idcc-section"
+];
+var adminWideMql = window.matchMedia ? window.matchMedia(ADMIN_WIDE_QUERY) : null;
+function isAdminWideScreen(screenId){ return !!ADMIN_WIDE_SCREENS && ADMIN_WIDE_SCREENS.indexOf(screenId)!==-1; }
+function adminWideLayout(){ return !!(adminWideMql && adminWideMql.matches); }
+/* Redimensionnement de la fenêtre de part et d'autre du seuil (ou
+   rotation d'une tablette) : réaffiche l'écran administrateur courant
+   dans la bonne présentation. Sans effet ailleurs. */
+(function(){
+  if(!adminWideMql) return;
+  function onWideChange(){
+    var cur = navStack[navStack.length-1];
+    if(isAdminWideScreen(cur)) render(cur);
+  }
+  if(adminWideMql.addEventListener) adminWideMql.addEventListener("change", onWideChange);
+  else if(adminWideMql.addListener) adminWideMql.addListener(onWideChange);
+})();
+/* Sur PC, Échap referme le panneau latéral ouvert (même effet qu'un clic
+   sur la zone grisée). Limité à l'espace administrateur. */
+document.addEventListener("keydown", function(e){
+  if(e.key!=="Escape") return;
+  if(!document.body.classList.contains("admin-wide")) return;
+  if(document.getElementById("sheet-overlay").classList.contains("open")) closeSheet();
+});
+
+/* --- Petits outils de présentation partagés par les rendus larges --- */
+/* État d'affichage (filtres, recherche) d'un écran large, conservé tant
+   qu'on reste sur la même section administrée, remis à zéro dès qu'on en
+   change — jamais persisté. */
+var awViewStates = {};
+function awViewState(name, defaults){
+  var key = adminBuffer ? adminBuffer.sectionCode : "";
+  var st = awViewStates[name];
+  if(!st || st.__key!==key){
+    st = Object.assign({__key:key}, defaults||{});
+    awViewStates[name] = st;
+  }
+  return st;
+}
+function awNormalize(s){
+  return String(s||"").toLocaleLowerCase("fr-FR").normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+function awToolbar(){
+  return h("div", {class:"aw-toolbar"}, Array.prototype.slice.call(arguments));
+}
+function awAddButton(label, onclick){
+  return h("button", {class:"sheet-btn accent small aw-add", type:"button", onclick:onclick}, icon("ic-plus"), label);
+}
+function awSearchBox(value, placeholder, onInput){
+  return h("div", {class:"search-wrap"}, icon("ic-search"),
+    h("input", {type:"text", value:value||"", placeholder:placeholder, "aria-label":placeholder, autocomplete:"off",
+      oninput:function(e){ onInput(e.target.value); }}));
+}
+/* columns : [{label, cls}] ; rows : [{cells:[…], onOpen:fn, cls}] ou
+   [{group:"Titre", groupSub:"…"}] pour une ligne d'intertitre (ex. mois). */
+function awTable(columns, rows, emptyText){
+  var wrap = h("div", {class:"aw-table-wrap"});
+  if(!rows.length){
+    wrap.appendChild(h("div", {class:"aw-empty"}, emptyText || "Aucun élément."));
+    return wrap;
+  }
+  var thead = h("thead", null, h("tr", null, columns.map(function(c){
+    return h("th", c.width ? {style:"width:"+c.width} : null, c.label);
+  })));
+  var tbody = h("tbody");
+  rows.forEach(function(r){
+    if(r.group){
+      tbody.appendChild(h("tr", {class:"aw-group"}, h("td", {colspan:String(columns.length)},
+        r.group, r.groupSub ? h("span", {class:"aw-group-sub"}, r.groupSub) : null)));
+      return;
+    }
+    tbody.appendChild(h("tr", {class:"aw-row"+(r.cls ? " "+r.cls : ""), tabindex:"0", onclick:r.onOpen,
+        onkeydown:function(e){ if(e.key==="Enter") r.onOpen(); }},
+      r.cells.map(function(cell, i){
+        var empty = cell===undefined || cell===null || cell==="";
+        return h("td", columns[i].cls ? {class:columns[i].cls} : null, empty ? h("span", {class:"aw-muted"}, "—") : cell);
+      })));
+  });
+  wrap.appendChild(h("table", {class:"aw-table"}, thead, tbody));
+  return wrap;
+}
+function awStatusBadge(color, label){ return h("span", {class:"badge "+color}, label); }
+function awShortDate(iso){
+  if(!iso) return "";
+  var d = parseISODate(iso);
+  if(isNaN(d)) return iso;
+  return d.toLocaleDateString("fr-FR", {weekday:"short", day:"numeric", month:"short"});
+}
+function awMonthLabel(iso){
+  var d = parseISODate(iso);
+  if(isNaN(d)) return "";
+  var label = d.toLocaleDateString("fr-FR", {month:"long", year:"numeric"});
+  return label.charAt(0).toUpperCase()+label.slice(1);
+}
+/* Disposition « principale + colonne latérale » : mainNodes à gauche,
+   asideNodes à droite (code de section, actions globales). */
+function awSplit(mainNodes, asideNodes){
+  return h("div", {class:"aw-split"}, h("div", null, mainNodes), h("div", {class:"aw-aside"}, asideNodes));
+}
 
 /* =================================================================
    ÉCRAN — ACCUEIL
@@ -5690,7 +5989,14 @@ renderers["sysadmin-panel"] = function(root){
   ));
   root.appendChild(wrap);
 
-  root.appendChild(h("div", {class:"section-title"}, "Accéder à une section"));
+  /* Sur PC (adminWideLayout), les deux blocs « Accéder à une section »
+     et « Sécurité » s'affichent côte à côte ; sur téléphone, l'un sous
+     l'autre comme avant. */
+  var wideCols = adminWideLayout() ? [h("div"), h("div")] : null;
+  if(wideCols) root.appendChild(h("div", {class:"aw-grid-2"}, wideCols));
+  var colAccess = wideCols ? wideCols[0] : root, colSecurity = wideCols ? wideCols[1] : root;
+
+  colAccess.appendChild(h("div", {class:"section-title"}, "Accéder à une section"));
   var panel = h("div", {class:"panel"});
 
   var cphAutreIn = h("input", {type:"text", style:"margin-top:8px; display:none", placeholder:"Nom exact du CPH tel que saisi par le président"});
@@ -5733,9 +6039,9 @@ renderers["sysadmin-panel"] = function(root){
       toast("Impossible d'interroger le registre pour le moment (connexion ?).");
     });
   }}, "Accéder à cette section"));
-  root.appendChild(panel);
+  colAccess.appendChild(panel);
 
-  root.appendChild(h("div", {class:"section-title"}, "Sécurité"));
+  colSecurity.appendChild(h("div", {class:"section-title"}, "Sécurité"));
   var secPanel = h("div", {class:"panel"});
   secPanel.appendChild(h("p", {class:"lede", style:"margin:0 0 12px"}, "Modifier le code à 8 chiffres qui protège cet espace."));
   secPanel.appendChild(h("button", {class:"sheet-btn ghost", onclick:openChangeAdminCodeSheet}, "Modifier le code administrateur"));
@@ -5746,7 +6052,7 @@ renderers["sysadmin-panel"] = function(root){
     toast("Session administrateur fermée.");
     render("home");
   }}, "Quitter l'espace administrateur"));
-  root.appendChild(secPanel);
+  colSecurity.appendChild(secPanel);
 };
 
 /* Garde commune aux quatre écrans de la section administrée (landing +
@@ -5816,10 +6122,15 @@ renderers["sysadmin-section"] = function(root){
     h("div", {class:"info-value", style:"font-family:var(--font-mono)"}, adminBuffer.sectionCode)
   ));
   codePanel.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ copyText(adminBuffer.sectionCode); }}, "Copier le code à transmettre"));
-  root.appendChild(codePanel);
+  var wide = adminWideLayout();
+  if(!wide) root.appendChild(codePanel);
 
-  root.appendChild(h("div", {class:"section-title"}, "Cette section"));
-  var cardsPanel = h("div", {class:"panel"});
+  var cardsTitle = h("div", {class:"section-title"}, "Cette section");
+  /* Sur PC : les sept entrées deviennent des tuiles sur trois colonnes
+     (classe aw-tiles au lieu du panneau-liste), à côté d'une colonne
+     latérale qui regroupe le code de section et les actions globales. */
+  var cardsPanel = h("div", {class: wide ? "aw-tiles" : "panel"});
+  if(!wide) root.appendChild(cardsTitle);
   function sectionCard(icon_id, title, sub, screenId){
     return h("div", {class:"row-click", tabindex:"0", onclick:function(){ go(screenId); },
         onkeydown:function(e){ if(e.key==="Enter") go(screenId); }},
@@ -5858,9 +6169,9 @@ renderers["sysadmin-section"] = function(root){
     ),
     icon("ic-chev", "chev")
   ));
-  root.appendChild(cardsPanel);
+  if(!wide) root.appendChild(cardsPanel);
 
-  var actions = h("div", {style:"margin-top:20px; display:flex; flex-direction:column; gap:8px"});
+  var actions = h("div", {style: wide ? null : "margin-top:20px; display:flex; flex-direction:column; gap:8px", class: wide ? "aw-actions" : null});
   var saveBtn;
   actions.appendChild(saveBtn = h("button", {class:"sheet-btn accent", onclick:function(){
     saveBtn.disabled = true;
@@ -5882,7 +6193,15 @@ renderers["sysadmin-section"] = function(root){
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:function(){
     adminBuffer = null; clearAdminAutoPush(); go("sysadmin-panel", true);
   }}, "Changer de section"));
-  root.appendChild(actions);
+  if(wide){
+    root.appendChild(awSplit(
+      [cardsTitle, cardsPanel],
+      [h("div", {class:"section-title"}, "Code à transmettre"), codePanel,
+       h("div", {class:"section-title"}, "Synchronisation"), actions]
+    ));
+  } else {
+    root.appendChild(actions);
+  }
 };
 
 /* Vue de pilotage de TOUS les dossiers en délibéré de la section
@@ -5905,7 +6224,28 @@ renderers["sysadmin-deliberations"] = function(root){
     return ra<rb ? -1 : ra>rb ? 1 : 0;
   });
   var panel = h("div", {class:"panel"});
-  if(!all.length){
+  /* Sur PC : même tri, en tableau (RG, nature, rédacteur, prononcé,
+     remise, statut). */
+  if(adminWideLayout()){
+    var todayW = todayISO();
+    panel = awTable(
+      [{label:"RG", cls:"aw-mono"}, {label:"Nature"}, {label:"Rédacteur"}, {label:"Prononcé", cls:"aw-nowrap"}, {label:"Remise", cls:"aw-nowrap"}, {label:"Statut"}],
+      all.map(function(d){
+        var redacteur = (adminBuffer.sectionMembers||[]).filter(function(m){ return m.id===d.redacteurId; })[0];
+        var remise = deliberationRemiseDate(d);
+        var late = !d.remis && remise && remise<todayW;
+        return { cls: late ? "incomplete" : (d.remis ? "past" : ""), onOpen:function(){ openSysadminDeliberationEntryDetail(d.id, "sysadmin-deliberations"); }, cells:[
+          h("span", {class:"aw-strong"}, (late ? "⚠ " : "")+rgLabel(d)),
+          natureLabel(d.natureId),
+          redacteur ? memberDisplayName(redacteur) : h("span", {class:"aw-muted"}, "(rédacteur supprimé)"),
+          d.datePrononce ? awShortDate(d.datePrononce)+" "+d.datePrononce.slice(0,4) : "",
+          remise ? awShortDate(remise)+" "+remise.slice(0,4) : "",
+          d.remis ? awStatusBadge("green", "Remis") : late ? awStatusBadge("red", "En retard") : awStatusBadge("amber", "À remettre")
+        ]};
+      }),
+      "Aucun dossier enregistré pour l’instant — ajoutez-en un depuis le détail d’une audience de BJ, dans « Planning de la section »."
+    );
+  } else if(!all.length){
     panel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucun dossier enregistré pour l’instant — ajoutez-en un depuis le détail d’une audience de BJ, dans « Planning de la section »."));
   } else {
     var today = todayISO();
@@ -5997,7 +6337,10 @@ function renderAdminReferesLanding(root){
     h("div", {class:"info-value", style:"font-family:var(--font-mono)"}, adminBuffer.sectionCode)
   ));
   codePanel.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ copyText(adminBuffer.sectionCode); }}, "Copier le code"));
-  root.appendChild(codePanel);
+  /* Sur PC : planning + tableau des référistes à gauche, code et actions
+     dans une colonne latérale (même principe que la page d'une section). */
+  var wide = adminWideLayout();
+  if(!wide) root.appendChild(codePanel);
 
   /* Demande initiale de l'utilisateur : « que le chef des référés ... OU
      l'administrateur puisse gérer ce planning de référé ». L'étape 3
@@ -6009,8 +6352,9 @@ function renderAdminReferesLanding(root){
      (groupPlanningByAudience/mergedEntryCompleteness), sur adminBuffer
      plutôt que sur state — voir renderers["sysadmin-referes-planning"]
      et openAdminRefereAudienceForm plus bas. */
-  root.appendChild(h("div", {class:"section-title"}, "Planning"));
-  var planningCard = h("div", {class:"panel"});
+  var planningTitle = h("div", {class:"section-title"}, "Planning");
+  if(!wide) root.appendChild(planningTitle);
+  var planningCard = h("div", {class: wide ? "aw-tiles" : "panel"});
   planningCard.appendChild(h("div", {class:"row-click", tabindex:"0", onclick:function(){ go("sysadmin-referes-planning"); },
       onkeydown:function(e){ if(e.key==="Enter") go("sysadmin-referes-planning"); }},
     h("div", {class:"ic"}, icon("ic-scale")),
@@ -6020,11 +6364,24 @@ function renderAdminReferesLanding(root){
     ),
     icon("ic-chev", "chev")
   ));
-  root.appendChild(planningCard);
+  if(!wide) root.appendChild(planningCard);
 
-  root.appendChild(h("div", {class:"section-title"}, "Référistes"));
+  var referistesTitle = h("div", {class:"section-title"}, "Référistes");
+  if(!wide) root.appendChild(referistesTitle);
   var list = h("div", {class:"panel"});
-  if(!adminBuffer.sectionMembers.length){
+  if(wide){
+    list = awTable(
+      [{label:"Référiste"}, {label:"Section d'origine"}, {label:"Collège"}, {label:"Syndicat"}, {label:"Fonction"}],
+      adminBuffer.sectionMembers.slice().sort(memberSortCompare).map(function(m){
+        return { onOpen:function(){ openAdminReferisteForm(m); }, cells:[
+          h("span", {class:"aw-strong"}, memberDisplayName(m) || "(Sans nom)"),
+          m.origineSection || "", m.college || "", m.syndicat || "",
+          m.sectionRole==="president" ? awStatusBadge("amber", "Responsable des référés") : ""
+        ]};
+      }),
+      "Aucun référiste enregistré."
+    );
+  } else if(!adminBuffer.sectionMembers.length){
     list.appendChild(h("div", {class:"footnote"}, "Aucun référiste enregistré."));
   } else {
     adminBuffer.sectionMembers.slice().sort(memberSortCompare).forEach(function(m){
@@ -6039,10 +6396,12 @@ function renderAdminReferesLanding(root){
       ));
     });
   }
-  root.appendChild(list);
-  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:startAddReferiste}, "+ Ajouter un référiste"));
+  if(!wide){
+    root.appendChild(list);
+    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:startAddReferiste}, "+ Ajouter un référiste"));
+  }
 
-  var actions = h("div", {style:"margin-top:20px; display:flex; flex-direction:column; gap:8px"});
+  var actions = h("div", {style: wide ? null : "margin-top:20px; display:flex; flex-direction:column; gap:8px", class: wide ? "aw-actions" : null});
   var saveBtn;
   actions.appendChild(saveBtn = h("button", {class:"sheet-btn accent", onclick:function(){
     saveBtn.disabled = true;
@@ -6061,7 +6420,20 @@ function renderAdminReferesLanding(root){
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:function(){
     adminBuffer = null; clearAdminAutoPush(); go("sysadmin-panel", true);
   }}, "Changer de section"));
-  root.appendChild(actions);
+  if(wide){
+    var nRef = adminBuffer.sectionMembers.length;
+    root.appendChild(awSplit(
+      [planningTitle, planningCard,
+       h("div", {class:"section-title", style:"margin-top:26px"}, "Référistes"),
+       awToolbar(h("p", {class:"lede"}, nRef ? (nRef+(nRef>1 ? " référistes, toutes sections confondues." : " référiste.")) : "Aucun référiste pour l'instant."),
+         awAddButton("Ajouter un référiste", startAddReferiste)),
+       list],
+      [h("div", {class:"section-title"}, "Code à transmettre"), codePanel,
+       h("div", {class:"section-title"}, "Synchronisation"), actions]
+    ));
+  } else {
+    root.appendChild(actions);
+  }
 }
 
 /* Un référiste n'est JAMAIS saisi à la main : toujours choisi parmi les
@@ -6161,6 +6533,7 @@ renderers["sysadmin-section-members"] = function(root){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des données de la section…")));
     return;
   }
+  if(adminWideLayout()){ renderAdminMembersWide(root); return; }
 
   root.appendChild(h("p", {class:"lede"}, adminBuffer.section+" — "+adminBuffer.cph+" ("+adminBuffer.sectionMembers.length+(adminBuffer.sectionMembers.length>1 ? " conseillers" : " conseiller")+")"));
 
@@ -6199,6 +6572,72 @@ renderers["sysadmin-section-members"] = function(root){
   root.appendChild(adminSectionSaveReminder());
 };
 
+/* Rendu PC de « Liste de la section » : tableau (nom, fonction, collège,
+   syndicat, téléphone, email) avec recherche instantanée et filtre par
+   collège ; un clic sur une ligne ouvre la même fiche qu'avant
+   (openAdminMemberForm), en panneau latéral. Les codes personnels restent
+   volontairement dans la fiche, jamais affichés dans le tableau (écran de
+   PC potentiellement visible par d'autres). */
+function renderAdminMembersWide(root){
+  var view = awViewState("members", {q:"", college:""});
+  var members = adminBuffer.sectionMembers.slice().sort(memberSortCompare);
+  var countEl = h("p", {class:"lede"});
+  var tableHost = h("div");
+
+  function matches(m){
+    if(view.college && m.college!==view.college) return false;
+    var q = awNormalize(view.q).trim();
+    if(!q) return true;
+    var hay = awNormalize([memberDisplayName(m), m.prenom, m.syndicat, m.email, m.tel, (m.tel||"").replace(/\D/g,""), sectionRoleLabel(m.sectionRole)].join(" "));
+    return q.split(/\s+/).every(function(w){ return hay.indexOf(w)!==-1; });
+  }
+  function paint(){
+    var shown = members.filter(matches);
+    countEl.textContent = adminBuffer.section+" — "+adminBuffer.cph+" · "
+      + (shown.length===members.length
+          ? members.length+(members.length>1 ? " conseillers" : " conseiller")
+          : shown.length+" sur "+members.length+" conseillers affichés");
+    clear(tableHost);
+    tableHost.appendChild(awTable(
+      [{label:"Conseiller"}, {label:"Fonction"}, {label:"Collège"}, {label:"Syndicat"}, {label:"Téléphone", cls:"aw-mono"}, {label:"Email"}],
+      shown.map(function(m){
+        return { onOpen:function(){ openAdminMemberForm(m); }, cells:[
+          h("span", {class:"aw-strong"}, memberDisplayName(m) || "(Sans nom)"),
+          sectionRoleLabel(m.sectionRole) || "",
+          m.college || "", m.syndicat || "", formatTelFR(m.tel), m.email || ""
+        ]};
+      }),
+      members.length ? "Aucun conseiller ne correspond à cette recherche." : "Aucun conseiller enregistré."
+    ));
+  }
+
+  var collegeSel = h("select", {"aria-label":"Filtrer par collège", onchange:function(e){ view.college = e.target.value; paint(); }},
+    h("option", {value:""}, "Tous les collèges"),
+    COLLEGES.map(function(c){ return h("option", {value:c, selected: view.college===c ? "selected" : null}, "Collège "+c.toLowerCase()); }));
+  root.appendChild(awToolbar(
+    countEl,
+    awSearchBox(view.q, "Rechercher (nom, syndicat, téléphone…)", function(v){ view.q = v; paint(); }),
+    collegeSel,
+    awAddButton("Ajouter un conseiller", function(){ openAdminMemberForm(null); })
+  ));
+  root.appendChild(tableHost);
+  paint();
+
+  /* Import JSON : même geste discret que la version téléphone. */
+  var importInput = h("input", {type:"file", accept:"application/json", style:"display:none", onchange:function(e){
+    var file = e.target.files[0]; if(!file) return;
+    handleAdminMembersImportFile(file);
+    e.target.value = "";
+  }});
+  root.appendChild(importInput);
+  root.appendChild(h("button", {
+    class:"discreet-icon-btn", type:"button", style:"margin-top:14px",
+    title:"Importer une liste de conseillers (JSON)", "aria-label":"Importer une liste de conseillers (JSON)",
+    onclick:function(){ importInput.click(); }
+  }, icon("ic-upload")));
+  root.appendChild(adminSectionSaveReminder());
+}
+
 /* Écran « Dernières connexions » (demande de l'utilisateur : « voir le
    nombre de connexions des utilisateurs et les dernières dates de
    connexion »). Une « connexion » se définit ici comme une
@@ -6222,6 +6661,7 @@ renderers["sysadmin-section-presence"] = function(root){
   }
   root.appendChild(h("p", {class:"lede"}, "Dernière synchronisation connue de chaque conseiller avec cette section — un indicateur d'usage, pas un journal complet de chaque ouverture de l'application."));
 
+  if(adminWideLayout()){ renderAdminPresenceWide(root); return; }
   var presence = adminBuffer.presence || {};
   var rows = adminBuffer.sectionMembers.slice().map(function(m){
     var p = presence[m.id];
@@ -6263,12 +6703,80 @@ renderers["sysadmin-section-presence"] = function(root){
   ));
 };
 
+/* Rendu PC de « Dernières connexions » : même tri et même signalement
+   des fiches jamais connectées que la version téléphone, en tableau,
+   avec en plus l'ancienneté de la dernière connexion (« il y a 12 jours »). */
+function renderAdminPresenceWide(root){
+  var presence = adminBuffer.presence || {};
+  var rows = adminBuffer.sectionMembers.slice().map(function(m){
+    var p = presence[m.id];
+    return { member: m, lastSyncAt: p ? p.lastSyncAt : null };
+  }).sort(function(a, b){
+    if(!a.lastSyncAt && !b.lastSyncAt) return memberSortCompare(a.member, b.member);
+    if(!a.lastSyncAt) return -1;
+    if(!b.lastSyncAt) return 1;
+    return a.lastSyncAt < b.lastSyncAt ? -1 : a.lastSyncAt > b.lastSyncAt ? 1 : 0;
+  });
+  function ago(d){
+    var start = new Date(); start.setHours(0,0,0,0);
+    var days = Math.floor((start.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+    if(days<=0) return "Aujourd’hui";
+    if(days===1) return "Hier";
+    if(days<60) return "Il y a "+days+" jours";
+    var months = Math.floor(days/30);
+    return "Il y a "+months+" mois";
+  }
+  root.appendChild(awTable(
+    [{label:"Conseiller"}, {label:"Collège"}, {label:"Dernière connexion"}, {label:"Ancienneté"}],
+    rows.map(function(r){
+      var d = r.lastSyncAt ? new Date(r.lastSyncAt) : null;
+      var valid = d && !isNaN(d);
+      return { cls: r.lastSyncAt ? "" : "incomplete", onOpen:function(){ openAdminMemberForm(r.member); }, cells:[
+        h("span", {class:"aw-strong"}, (r.lastSyncAt ? "" : "⚠ ")+(memberDisplayName(r.member) || "(Sans nom)")),
+        r.member.college || "",
+        r.lastSyncAt
+          ? (valid ? d.toLocaleDateString("fr-FR")+" à "+d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) : "Inconnue")
+          : h("span", {class:"aw-missing"}, "Jamais connecté depuis l’ajout de ce suivi"),
+        valid ? ago(d) : ""
+      ]};
+    }),
+    "Aucun conseiller enregistré."
+  ));
+  var connectedCount = rows.filter(function(r){ return r.lastSyncAt; }).length;
+  root.appendChild(h("div", {class:"footnote", style:"margin-top:12px"},
+    rows.length+(rows.length>1 ? " conseillers suivis, dont " : " conseiller suivi, dont ")+connectedCount+" déjà connecté"+(connectedCount>1?"s":"")+" au moins une fois depuis l’ajout de ce suivi."
+  ));
+}
+
 /* Écran séparé « Planning de la section » (ex-bloc « Planning » de
    l'ancien écran unique, inchangé sur le fond). */
 renderers["sysadmin-section-planning"] = function(root){
   if(!requireAdminBuffer(root)) return;
   if(!adminBuffer.loaded){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des données de la section…")));
+    return;
+  }
+
+  if(adminWideLayout()){
+    renderAdminPlanningWide(root, {
+      intro: adminBuffer.section+" — "+adminBuffer.cph,
+      showType: true,
+      addLabel: "Ajouter une date",
+      onAdd: function(){ openAdminAudienceForm({ date:"", type:"bj", presidence: COLLEGES[0]||"", byCollege:{} }); },
+      onOpen: openAdminAudienceForm
+    });
+    var wideImportInput = h("input", {type:"file", accept:"application/json", style:"display:none", onchange:function(e){
+      var file = e.target.files[0]; if(!file) return;
+      handleAdminPlanningImportFile(file);
+      e.target.value = "";
+    }});
+    root.appendChild(wideImportInput);
+    root.appendChild(h("button", {
+      class:"discreet-icon-btn", type:"button", style:"margin-top:14px",
+      title:"Importer un planning (JSON)", "aria-label":"Importer un planning (JSON)",
+      onclick:function(){ wideImportInput.click(); }
+    }, icon("ic-upload")));
+    root.appendChild(adminSectionSaveReminder());
     return;
   }
 
@@ -6326,6 +6834,93 @@ renderers["sysadmin-section-planning"] = function(root){
 
   root.appendChild(adminSectionSaveReminder());
 };
+
+/* Rendu PC d'un planning administré (section ou référés) : tableau
+   regroupé par mois — date, type, présidence, président, assesseurs,
+   état — avec un filtre À venir / Passées / Incomplètes / Toutes (par
+   défaut : à venir). Même source (groupPlanningByAudience), même calcul
+   de complétude (mergedEntryCompleteness) et même formulaire au clic
+   (opts.onOpen) que la liste téléphone. opts : {intro, showType, addLabel,
+   onAdd, onOpen}. */
+function renderAdminPlanningWide(root, opts){
+  var view = awViewState(opts.showType ? "planning" : "referes-planning", {filter:"upcoming"});
+  var today = todayISO();
+  var members = adminBuffer.sectionMembers;
+  var all = groupPlanningByAudience(adminBuffer.planning).map(function(g){
+    var merged = mergedRecordFromGroup(g);
+    return { g:g, merged:merged, comp:mergedEntryCompleteness(merged), past: g.date < today };
+  });
+  var counts = {
+    upcoming: all.filter(function(x){ return !x.past; }).length,
+    past: all.filter(function(x){ return x.past; }).length,
+    incomplete: all.filter(function(x){ return !x.past && x.comp.incomplete; }).length,
+    all: all.length
+  };
+  var FILTERS = [
+    {id:"upcoming", label:"À venir"}, {id:"incomplete", label:"Incomplètes à venir"},
+    {id:"past", label:"Passées"}, {id:"all", label:"Toutes"}
+  ];
+  var chipRow = h("div", {class:"chip-row", role:"group", "aria-label":"Filtrer les audiences"});
+  var tableHost = h("div");
+
+  function nameOf(id){ return resolveMemberNameIn(members, id); }
+  function paint(){
+    clear(chipRow);
+    FILTERS.forEach(function(f){
+      chipRow.appendChild(h("button", {type:"button", class:"chip"+(view.filter===f.id ? " active" : ""), "aria-pressed": view.filter===f.id ? "true" : "false",
+        onclick:function(){ view.filter = f.id; paint(); }}, f.label+" ("+counts[f.id]+")"));
+    });
+    var shown = all.filter(function(x){
+      if(view.filter==="upcoming") return !x.past;
+      if(view.filter==="past") return x.past;
+      if(view.filter==="incomplete") return !x.past && x.comp.incomplete;
+      return true;
+    });
+    /* Audiences passées : les plus récentes d'abord ; sinon ordre chronologique. */
+    if(view.filter==="past") shown = shown.slice().reverse();
+
+    var rows = [], lastMonth = null;
+    shown.forEach(function(x){
+      var month = x.g.date ? x.g.date.slice(0,7) : "";
+      if(month!==lastMonth){
+        var n = shown.filter(function(y){ return (y.g.date||"").slice(0,7)===month; }).length;
+        rows.push({ group: x.g.date ? awMonthLabel(x.g.date) : "Sans date", groupSub: n+(n>1 ? " audiences" : " audience") });
+        lastMonth = month;
+      }
+      var presCol = x.g.presidence;
+      var presidentCell = x.merged.president
+        ? h("span", {class:"aw-strong"}, nameOf(x.merged.president))
+        : h("span", {class:"aw-missing"}, "À désigner");
+      var assLines = x.merged.assesseurs.map(function(a){ return h("div", null, nameOf(a)); });
+      var missing = Math.max(0, x.comp.assesseursExpected - x.merged.assesseurs.length);
+      if(missing) assLines.push(h("div", {class:"aw-missing"}, missing>1 ? missing+" assesseurs à désigner" : "1 assesseur à désigner"));
+      var state = x.comp.incomplete ? awStatusBadge("red", "Incomplète") : awStatusBadge("green", "Complète");
+      var cells = [
+        h("span", {class:"aw-nowrap aw-strong"}, awShortDate(x.g.date) || "—"),
+      ];
+      if(opts.showType) cells.push(h("span", {class:"aw-nowrap"}, planningTypeLabel(x.g.type)));
+      cells.push(presCol==="Salarié" ? "Salariée" : presCol==="Employeur" ? "Employeur" : "");
+      cells.push(presidentCell);
+      cells.push(assLines);
+      cells.push(state);
+      rows.push({ cls: (x.comp.incomplete && !x.past ? "incomplete" : "")+(x.past ? " past" : ""), onOpen:function(){ opts.onOpen(x.g); }, cells: cells });
+    });
+    var columns = [{label:"Date", width:"130px"}];
+    if(opts.showType) columns.push({label:"Type", width:"90px"});
+    columns.push({label:"Présidence", width:"110px"}, {label:"Président"}, {label:"Assesseurs"}, {label:"État", width:"110px"});
+    clear(tableHost);
+    tableHost.appendChild(awTable(columns, rows,
+      all.length ? "Aucune audience dans cette catégorie." : "Aucune date enregistrée."));
+  }
+
+  root.appendChild(awToolbar(
+    h("p", {class:"lede"}, opts.intro+" · "+all.length+(all.length>1 ? " audiences enregistrées" : " audience enregistrée")),
+    awAddButton(opts.addLabel, opts.onAdd)
+  ));
+  root.appendChild(h("div", {class:"aw-toolbar"}, chipRow));
+  root.appendChild(tableHost);
+  paint();
+}
 
 /* Écran séparé « Paramètres de la section » (nouveau) — voir
    defaultSectionSettings()/sanitizeSectionSettings() pour la forme des
@@ -6486,9 +7081,16 @@ renderers["sysadmin-section-settings"] = function(root){
   }
   var s = adminBuffer.sectionSettings;
 
-  root.appendChild(h("p", {class:"lede"}, "Ces informations sont communes à toute la section : chaque conseiller les retrouve automatiquement (lecture seule) sur son propre appareil, dans « Liens utiles »."));
+  root.appendChild(h("p", {class:"lede"}, "Ces informations sont communes à toute la section : chaque conseiller les retrouve automatiquement (lecture seule) sur son propre appareil, dans « Outils et liens »."));
 
-  root.appendChild(h("div", {class:"section-title"}, "Liens utiles"));
+  /* Sur PC : liens et horaires à gauche, contacts et annuaire partagé à
+     droite. Sur téléphone, colA et colB désignent tous deux root : même
+     ordre qu'avant. */
+  var settingsCols = adminWideLayout() ? [h("div"), h("div")] : null;
+  if(settingsCols) root.appendChild(h("div", {class:"aw-grid-2"}, settingsCols));
+  var colA = settingsCols ? settingsCols[0] : root, colB = settingsCols ? settingsCols[1] : root;
+
+  colA.appendChild(h("div", {class:"section-title"}, "Liens utiles"));
   var linksPanel = h("div", {class:"panel"});
   SECTION_SETTINGS_LINKS.forEach(function(l){
     linksPanel.appendChild(h("label", {class:"field-label"}, l.label));
@@ -6496,9 +7098,9 @@ renderers["sysadmin-section-settings"] = function(root){
       onchange:function(e){ s.links[l.key] = e.target.value.trim(); scheduleAdminAutoPush(); }});
     linksPanel.appendChild(urlIn);
   });
-  root.appendChild(linksPanel);
+  colA.appendChild(linksPanel);
 
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Horaires par défaut des audiences"));
+  colA.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Horaires par défaut des audiences"));
   var timesPanel = h("div", {class:"panel"});
   PLANNING_TYPES.forEach(function(t){
     var row = h("div", {style:"margin-bottom:14px"});
@@ -6516,9 +7118,9 @@ renderers["sysadmin-section-settings"] = function(root){
     row.appendChild(timeRow);
     timesPanel.appendChild(row);
   });
-  root.appendChild(timesPanel);
+  colA.appendChild(timesPanel);
 
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Contacts"));
+  colB.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Contacts"));
   var contactsPanel = h("div", {class:"panel"});
   SECTION_SETTINGS_CONTACTS.forEach(function(c){
     var linked = c.pickable && s.contacts[c.key] && s.contacts[c.key].refMemberId;
@@ -6531,9 +7133,9 @@ renderers["sysadmin-section-settings"] = function(root){
       icon("ic-chev", "chev")
     ));
   });
-  root.appendChild(contactsPanel);
+  colB.appendChild(contactsPanel);
 
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Annuaire partagé du CPH"));
+  colB.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Annuaire partagé du CPH"));
   var dirPanel = h("div", {class:"panel"});
   dirPanel.appendChild(h("p", {class:"lede", style:"margin-top:0"},
     s.cphDirectoryCode
@@ -6546,7 +7148,7 @@ renderers["sysadmin-section-settings"] = function(root){
   if(s.cphDirectoryCode){
     dirPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "« Republier » est utile après l'ajout d'une nouvelle section au CPH, ou pour forcer une mise à jour immédiate — les synchronisations normales de chaque section la maintiennent de toute façon à jour automatiquement."));
   }
-  root.appendChild(dirPanel);
+  colB.appendChild(dirPanel);
 
   root.appendChild(adminSectionSaveReminder());
 };
@@ -6582,7 +7184,27 @@ renderers["sysadmin-cph-greffiers"] = function(root){
   root.appendChild(h("p", {class:"lede"}, "Liste des greffiers de "+adminBuffer.cph+" — commune à toutes les sections. Chaque greffier peut être affecté à une ou plusieurs sections (alimente « Mon greffier » dans l'Annuaire de chaque conseiller) ; un seul peut être désigné « Responsable vacations »."));
 
   var list = h("div", {class:"panel"});
-  if(!greffiers.length){
+  /* Sur PC : tableau (nom, sections, coordonnées, fonction) et bouton
+     d'ajout en haut à droite. */
+  var greffWide = adminWideLayout();
+  if(greffWide){
+    root.appendChild(awToolbar(
+      h("p", {class:"lede"}, greffiers.length ? greffiers.length+(greffiers.length>1 ? " greffiers enregistrés pour " : " greffier enregistré pour ")+adminBuffer.cph+"." : "Aucun greffier enregistré pour "+adminBuffer.cph+"."),
+      awAddButton("Ajouter un greffier", function(){ openAdminGreffierForm(null); })
+    ));
+    list = awTable(
+      [{label:"Greffier"}, {label:"Sections affectées"}, {label:"Email"}, {label:"Téléphone", cls:"aw-mono"}, {label:"Fonction"}],
+      greffiers.map(function(g){
+        return { onOpen:function(){ openAdminGreffierForm(g); }, cells:[
+          h("span", {class:"aw-strong"}, [g.prenom, g.nom].filter(Boolean).join(" ") || "(Sans nom)"),
+          (g.sections||[]).length ? (g.sections||[]).join(", ") : h("span", {class:"aw-missing"}, "Aucune section affectée"),
+          g.email || "", formatTelFR(g.tel),
+          g.vacationsResponsable ? awStatusBadge("amber", "Responsable vacations") : ""
+        ]};
+      }),
+      "Aucun greffier enregistré."
+    );
+  } else if(!greffiers.length){
     list.appendChild(h("div", {class:"footnote"}, "Aucun greffier enregistré."));
   } else {
     greffiers.forEach(function(g){
@@ -6598,7 +7220,7 @@ renderers["sysadmin-cph-greffiers"] = function(root){
     });
   }
   root.appendChild(list);
-  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ openAdminGreffierForm(null); }}, "+ Ajouter un greffier"));
+  if(!greffWide) root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ openAdminGreffierForm(null); }}, "+ Ajouter un greffier"));
 
   root.appendChild(adminSectionSaveReminder());
   root.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "Enregistrer ici republie aussi cette liste, à l'identique, vers toutes les autres sections déjà indexées de "+adminBuffer.cph+"."));
@@ -7572,8 +8194,11 @@ renderers.home = function(root){
      demande explicite de l'utilisateur : « enfin, on déplace aussi présider
      un bj dans les outils également ») — contrairement à BCO, cette
      rubrique est pleinement fonctionnelle (renderers["bj"]), donc la ligne
-     reste active (pas de badge "Bientôt"), voir toolsPanel ci-dessous. */
-  actPanel.appendChild(activityRow("ic-globe", "Liens utiles", "Annuaire, Formation ENM, Légifrance, ENSAP", "liens-utiles"));
+     reste active (pas de badge "Bientôt"), voir toolsPanel ci-dessous. Écran
+     renommé « Outils et liens » (ex-« Liens utiles », décembre 2026, pour
+     refléter son contenu élargi) — l'id interne "liens-utiles" est conservé
+     tel quel (navigation, raccourcis). */
+  actPanel.appendChild(activityRow("ic-globe", "Outils et liens", "Présider un BJ, outils, liens et horaires de la section", "liens-utiles"));
   activityWrap.appendChild(actPanel);
 
   /* « Ma section » : chaque ligne garde sa propre condition (présidence de
@@ -8135,7 +8760,7 @@ function sectionAudiencesBySyndicatForCollege(college){
 }
 
 /* =================================================================
-   STATISTIQUES DE SECTION — SOCLE COMMUN (décembre 2026)
+   STATISTIQUES DE SECTION — SOCLE COMMUN, VERSION RICHE (décembre 2026)
    ------------------------------------------------------------------
    Demande de l'utilisateur : « Ces stats [les durées de vacation]
    doivent aussi être disponibles pour les présidents et vp de section
@@ -8145,8 +8770,8 @@ function sectionAudiencesBySyndicatForCollege(college){
    les stats pour toutes les sections et peuvent en choisir une pour le
    détail. »
 
-   Un seul socle de calcul (computeSectionStatsBundle) et un seul rendu
-   (renderSectionStatsBody), réutilisés par TROIS écrans :
+   Un seul socle de calcul (computeSectionStatsRich) et un seul rendu
+   (renderSectionStatsBodyRich), réutilisés par TROIS écrans :
    - renderers["section-stats"] : président(e)/vice-président(e) de
      SECTION, sur ses propres données déjà synchronisées (state.*) —
      jamais de code administrateur, jamais d'autre section.
@@ -8161,220 +8786,520 @@ function sectionAudiencesBySyndicatForCollege(college){
      uniquement à choisir UNE section et voir exactement le même détail
      qu'un président de cette section-là.
 
-   Volontairement absent de ce socle, sur demande explicite : toute
-   liste nominative de dernières connexions (voir
-   renderers["sysadmin-section-presence"], qui reste un écran séparé,
-   jamais intégré ici). « Charge par conseiller » et « Présidences »
-   affichent des noms, mais ne portent jamais sur la connexion/l'usage
-   de l'application — seulement sur l'activité d'audience, déjà visible
-   partout ailleurs dans l'appli (Liste de la section, Outil de
-   planification...) : ce n'est pas la même catégorie de donnée que les
-   "dernières connexions" explicitement exclues.
+   Historique (décembre 2026) : une première version de ce socle,
+   volontairement simplifiée (pas de sélecteur d'année, pas
+   d'histogramme mensuel, pas d'export CSV), avait été construite en
+   croyant la version riche d'origine (ci-dessous) irrémédiablement
+   perdue lors d'une réinitialisation de l'environnement. Elle s'est
+   révélée intacte dans une autre session restée en parallèle (voir
+   claude/statistiques-section-admin-2026-12.md, réécrit à cette
+   occasion) : ce socle reprend donc cette version riche, généralisée
+   (computeAdminSectionStats devient computeSectionStatsRich, paramétrée
+   plutôt que figée sur adminBuffer) pour rester partagée par les trois
+   écrans, et complétée par les durées de vacation (appendVacationStatsList),
+   qui n'existaient pas encore au moment de la version riche d'origine.
 
-   Simplification assumée par rapport à la version antérieure décrite
-   dans le projet (perdue lors d'une réinitialisation de l'environnement
-   avant d'avoir pu être livrée — voir
-   claude/statistiques-section-admin-2026-12.md) : pas de sélecteur
-   d'année (toujours l'année en cours, comme partout ailleurs dans
-   l'application — aucun autre écran de stats n'a de sélecteur d'année
-   aujourd'hui), pas d'histogramme mensuel, pas d'export CSV. À ajouter
-   plus tard si besoin, une fois ce socle commun en place. */
-function sectionStatsEligibleMembers(members){
-  return (members||[]).filter(function(m){ return m.sectionRole!=="president" && m.sectionRole!=="vice-president"; });
+   Connexions des conseillers : la liste NOMINATIVE des dernières
+   connexions reste strictement réservée à renderers["sysadmin-section-presence"]
+   (jamais ici, sur aucun des trois écrans). En revanche, un compte
+   agrégé (combien de conseillers connectés / actifs / jamais connectés,
+   sans aucun nom) est affiché dans la carte « Utilisation de
+   l'application » — mais UNIQUEMENT pour sysadmin-section-stats, seul
+   contexte où ces données de connexion (adminBuffer.presence) sont de
+   toute façon déjà chargées pour l'administrateur ; `presence` est
+   simplement absent (undefined) pour section-stats et cph-section-stats,
+   qui n'y ont jamais accès (ni state.*, ni la lecture d'une section
+   étrangère), et cette carte — ainsi que l'alerte « jamais connectés » —
+   ne s'affiche donc jamais sur ces deux écrans-là, en tout état de cause.
+   L'export CSV (réservé à sysadmin-section-stats) ne reprend plus la
+   colonne « Dernière connexion » qui existait dans la version d'origine
+   de computeAdminSectionStats/exportAdminSectionStatsCSV : une date de
+   connexion par personne nommée n'a pas sa place dans un fichier exporté
+   et conservé hors de l'application, même si l'écran qui l'exporte, lui,
+   a par ailleurs accès à ces données au même titre que
+   sysadmin-section-presence. */
+var ST_MONTHS = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+function statsYearsAvailable(planning){
+  var years = {};
+  years[currentYearStr()] = true;
+  (planning||[]).forEach(function(p){ if(p.date && /^\d{4}/.test(p.date)) years[p.date.slice(0,4)] = true; });
+  return Object.keys(years).sort().reverse();
 }
-function sectionStatsRanking(members, planningList){
-  var year = currentYearStr();
-  var planYear = (planningList||[]).filter(function(p){ return p.date && p.date.slice(0,4)===year; });
-  return sectionStatsEligibleMembers(members).map(function(m){
-    return {
-      member: m,
-      bj: memberTotalForTypeIn(planYear, m.id, "bj"),
-      bco: memberTotalForTypeIn(planYear, m.id, "bco") + memberTotalForTypeIn(planYear, m.id, "bco-mee"),
-      total: memberTotalAllTypesIn(planYear, m.id)
-    };
-  }).sort(function(a,b){
-    if(a.total!==b.total) return b.total-a.total;
-    return memberSortCompare(a.member, b.member);
-  });
+function statsFmtNumber(n, digits){
+  return n==null || isNaN(n) ? "—" : n.toFixed(digits==null ? 1 : digits).replace(".", ",");
 }
-function sectionStatsAudienceOverview(planningList){
-  var year = currentYearStr(), today = todayISO();
-  var planYear = (planningList||[]).filter(function(p){ return p.date && p.date.slice(0,4)===year; });
-  var groups = groupPlanningByAudience(planYear);
-  var out = { bjDone:0, bjUpcoming:0, bcoDone:0, bcoUpcoming:0, incompleteUpcoming:0 };
-  groups.forEach(function(g){
-    var future = g.date>=today;
-    if(g.type==="bj"){ if(future) out.bjUpcoming++; else out.bjDone++; }
-    else if(g.type==="bco" || g.type==="bco-mee"){ if(future) out.bcoUpcoming++; else out.bcoDone++; }
-    if(future && mergedEntryCompleteness(mergedRecordFromGroup(g)).incomplete) out.incompleteUpcoming++;
-  });
-  return out;
+function statsPct(part, total){
+  return total ? Math.round((part/total)*100)+" %" : "—";
 }
-function sectionStatsPresidenceRanking(members, planningList){
-  var year = currentYearStr();
-  var planYear = (planningList||[]).filter(function(p){ return p.date && p.date.slice(0,4)===year; });
-  var groups = groupPlanningByAudience(planYear);
-  var counts = {};
-  groups.forEach(function(g){
-    var merged = mergedRecordFromGroup(g);
-    if(merged.president) counts[merged.president] = (counts[merged.president]||0) + 1;
-  });
-  return Object.keys(counts).map(function(id){
-    var m = (members||[]).filter(function(x){ return x.id===id; })[0];
-    return { id:id, member:m, name: m ? memberDisplayName(m) : "(fiche supprimée)", college: m ? m.college : "", count: counts[id] };
-  }).sort(function(a,b){ return b.count-a.count || a.name.localeCompare(b.name, "fr"); });
-}
-function sectionStatsDeliberationsByRedacteur(members, deliberations){
-  var today = todayISO();
-  var byId = {};
-  (deliberations||[]).forEach(function(d){
-    if(!byId[d.redacteurId]) byId[d.redacteurId] = { enAttente:0, enRetard:0, remis:0 };
-    var bucket = deliberationStatusBucket(d, today);
-    if(d.remis) byId[d.redacteurId].remis++;
-    else if(bucket==="retard") byId[d.redacteurId].enRetard++;
-    else byId[d.redacteurId].enAttente++;
-  });
-  return Object.keys(byId).map(function(id){
-    var m = (members||[]).filter(function(x){ return x.id===id; })[0];
-    var c = byId[id];
-    return { id:id, name: m ? memberDisplayName(m) : "(rédacteur supprimé)", enAttente:c.enAttente, enRetard:c.enRetard, remis:c.remis };
-  }).sort(function(a,b){ return (b.enRetard+b.enAttente)-(a.enRetard+a.enAttente) || a.name.localeCompare(b.name,"fr"); });
-}
-/* Agrège tout ce qu'il faut pour renderSectionStatsBody — un seul appel,
-   jamais de recalcul séparé par panneau. vacationByNature peut être {}
-   si aucune donnée de vacation n'est encore disponible (hors ligne,
-   aucune contribution poussée pour cette section pour l'instant) : le
-   panneau correspondant affiche alors simplement "aucune donnée". */
-function computeSectionStatsBundle(members, planningList, deliberations, vacationByNature){
+function statsPlural(n, sing, plur){ return n+" "+(n>1 ? (plur||sing+"s") : sing); }
+
+/* Calcul complet, pour l'année choisie (audiences, charge, présidences,
+   syndicats) et « à ce jour » (délibérés, connexions si `presence` est
+   fourni). Généralisée depuis computeAdminSectionStats (voir le
+   commentaire ci-dessus) : paramétrée plutôt que figée sur adminBuffer,
+   pour rester partagée par les trois écrans appelants. `presence` : la
+   table adminBuffer.presence (sysadmin-section-stats uniquement), ou
+   omis/undefined ailleurs — voir le commentaire ci-dessus sur ce choix.
+   `vacationByNature` : durées moyennes de vacation déjà agrégées (voir
+   pullVacationStatsAggregate), {} si rien n'est encore disponible. */
+function computeSectionStatsRich(members, planningList, deliberations, presence, year, vacationByNature){
   members = members||[]; planningList = planningList||[]; deliberations = deliberations||[];
-  var effectif = { "Salarié":0, "Employeur":0 };
-  members.forEach(function(m){ if(effectif[m.college]!==undefined) effectif[m.college]++; });
-  var ranking = sectionStatsRanking(members, planningList);
-  var eligibleCount = ranking.length;
-  var totalAudiencesEligible = ranking.reduce(function(s,r){ return s+r.total; }, 0);
-  var avgPerConseiller = eligibleCount ? totalAudiencesEligible/eligibleCount : null;
-  var sansAudience = ranking.filter(function(r){ return r.total===0; }).map(function(r){ return r.member; });
+  var today = todayISO();
+  var planYear = planningList.filter(function(p){ return p.date && p.date.slice(0,4)===year; });
+
+  /* Audiences de l'année (les deux collèges réunis). */
+  var groups = groupPlanningByAudience(planYear).map(function(g){
+    var merged = mergedRecordFromGroup(g);
+    return { g:g, past: g.date < today, comp: mergedEntryCompleteness(merged) };
+  });
+  var months = [];
+  for(var i=0;i<12;i++) months.push({ bj:0, bco:0, past:0, future:0 });
+  var aud = { total:groups.length, done:0, upcoming:0, bj:0, bco:0, incompleteUpcoming:0,
+              presS:0, presE:0, presSbj:0, presEbj:0, presSbco:0, presEbco:0 };
+  groups.forEach(function(x){
+    var mi = Number(x.g.date.slice(5,7))-1;
+    var isBj = x.g.type==="bj";
+    if(mi>=0 && mi<12){
+      if(isBj) months[mi].bj++; else months[mi].bco++;
+      if(x.past) months[mi].past++; else months[mi].future++;
+    }
+    if(x.past) aud.done++; else aud.upcoming++;
+    if(isBj) aud.bj++; else aud.bco++;
+    if(!x.past && x.comp.incomplete) aud.incompleteUpcoming++;
+    if(x.g.presidence==="Salarié"){ aud.presS++; if(isBj) aud.presSbj++; else aud.presSbco++; }
+    else if(x.g.presidence==="Employeur"){ aud.presE++; if(isBj) aud.presEbj++; else aud.presEbco++; }
+  });
+
+  /* Charge par conseiller (année choisie) + dernière / prochaine audience
+     (toutes années) + dernière connexion (si `presence` fourni). */
+  var rows = members.map(function(m){
+    var bj = memberTotalForTypeIn(planYear, m.id, "bj");
+    var bco = memberTotalForTypeIn(planYear, m.id, "bco");
+    var mee = memberTotalForTypeIn(planYear, m.id, "bco-mee");
+    var presidences = planYear.filter(function(p){ return p.president===m.id; }).length;
+    var last = "", next = "";
+    planningList.forEach(function(p){
+      if(!p.date) return;
+      if(!(p.president===m.id || (p.assesseurs||[]).indexOf(m.id)!==-1)) return;
+      if(p.date < today){ if(p.date > last) last = p.date; }
+      else if(!next || p.date < next){ next = p.date; }
+    });
+    var pr = presence ? presence[m.id] : null;
+    return {
+      member: m, bj: bj, bco: bco+mee, mee: mee, total: bj+bco+mee, presidences: presidences,
+      last: last, next: next, lastSyncAt: pr ? pr.lastSyncAt : null,
+      ordinary: m.sectionRole!=="president" && m.sectionRole!=="vice-president"
+    };
+  });
+  var byCollege = {};
+  COLLEGES.forEach(function(c){
+    var list = rows.filter(function(r){ return r.member.college===c; }).sort(function(a,b){
+      if(b.total!==a.total) return b.total-a.total;
+      return memberSortCompare(a.member, b.member);
+    });
+    var ordinary = list.filter(function(r){ return r.ordinary; });
+    var avg = ordinary.length ? ordinary.reduce(function(s,r){ return s+r.total; }, 0)/ordinary.length : null;
+    var totals = ordinary.map(function(r){ return r.total; });
+    byCollege[c] = {
+      rows: list, avg: avg, ordinaryCount: ordinary.length,
+      min: totals.length ? Math.min.apply(null, totals) : null,
+      max: totals.length ? Math.max.apply(null, totals) : null
+    };
+  });
+  var otherRows = rows.filter(function(r){ return COLLEGES.indexOf(r.member.college)===-1; });
+  var ordinaryAll = rows.filter(function(r){ return r.ordinary; });
+  var avgAll = ordinaryAll.length ? ordinaryAll.reduce(function(s,r){ return s+r.total; }, 0)/ordinaryAll.length : null;
+  var idle = ordinaryAll.filter(function(r){ return r.total===0; });
+
+  /* Répartition par syndicat (année choisie, tous les conseillers du
+     collège : part réelle de l'activité, comme la vue CPH). */
+  var syndicats = {};
+  COLLEGES.forEach(function(c){
+    var scoped = rows.filter(function(r){ return r.member.college===c; });
+    var byLabel = {}, grand = 0;
+    scoped.forEach(function(r){
+      var label = (r.member.syndicat||"").trim() || "Non précisé";
+      byLabel[label] = (byLabel[label]||0) + r.total;
+      grand += r.total;
+    });
+    syndicats[c] = { college:c, grandTotal:grand, rows: Object.keys(byLabel).map(function(label){
+      return { label:label, total:byLabel[label], pct: grand ? (byLabel[label]/grand)*100 : 0 };
+    }).sort(function(a,b){ return b.total!==a.total ? b.total-a.total : a.label.localeCompare(b.label, "fr"); }) };
+  });
+
+  /* Délibérés et rédactions — à ce jour (tous dossiers). */
+  var delibs = deliberations || [];
+  var buckets = countDeliberationBuckets(delibs);
+  var remis = delibs.filter(function(d){ return d.remis; });
+  var remisDated = remis.filter(function(d){ return d.remisAt && deliberationRemiseDate(d); });
+  var remisOnTime = remisDated.filter(function(d){ return d.remisAt.slice(0,10) <= deliberationRemiseDate(d); }).length;
+  var byRedacteur = {};
+  delibs.forEach(function(d){
+    var k = d.redacteurId || "?";
+    var e = byRedacteur[k] || (byRedacteur[k] = { id:k, attente:0, retard:0, remis:0, dated:0, onTime:0 });
+    var bucket = deliberationStatusBucket(d, today);
+    if(d.remis){
+      e.remis++;
+      var rd = deliberationRemiseDate(d);
+      if(d.remisAt && rd){ e.dated++; if(d.remisAt.slice(0,10) <= rd) e.onTime++; }
+    } else if(bucket==="retard") e.retard++;
+    else e.attente++;
+  });
+  var redacteurs = Object.keys(byRedacteur).map(function(k){ return byRedacteur[k]; }).sort(function(a,b){
+    if(b.retard!==a.retard) return b.retard-a.retard;
+    return (b.attente+b.retard+b.remis)-(a.attente+a.retard+a.remis);
+  });
+
+  /* Usage de l'application — à ce jour, UNIQUEMENT si `presence` est
+     fourni (voir le commentaire au-dessus de cette fonction). */
+  var usage = null;
+  if(presence){
+    var now = Date.now();
+    var connected = 0, active30 = 0, never = [];
+    members.forEach(function(m){
+      var p = presence[m.id];
+      if(p && p.lastSyncAt){
+        connected++;
+        var t = new Date(p.lastSyncAt).getTime();
+        if(!isNaN(t) && now - t <= 30*86400000) active30++;
+      } else never.push(m);
+    });
+    usage = { total: members.length, connected: connected, active30: active30, never: never };
+  }
+
   return {
-    effectif: effectif,
-    audiences: sectionStatsAudienceOverview(planningList),
-    avgPerConseiller: avgPerConseiller,
-    ranking: ranking,
-    sansAudience: sansAudience,
-    syndicatSalarie: audiencesBySyndicatIn(sectionStatsEligibleMembers(members), planningList, "Salarié"),
-    syndicatEmployeur: audiencesBySyndicatIn(sectionStatsEligibleMembers(members), planningList, "Employeur"),
-    presidenceRanking: sectionStatsPresidenceRanking(members, planningList),
-    deliberationCounts: countDeliberationBuckets(deliberations),
-    deliberationByRedacteur: sectionStatsDeliberationsByRedacteur(members, deliberations),
-    vacationByNature: vacationByNature||{}
+    year: year, isCurrentYear: year===currentYearStr(), aud: aud, months: months,
+    rows: rows, byCollege: byCollege, otherRows: otherRows, avgAll: avgAll, idle: idle,
+    syndicats: syndicats,
+    delib: { total: delibs.length, buckets: buckets, remis: remis.length, remisDated: remisDated.length, remisOnTime: remisOnTime, redacteurs: redacteurs },
+    usage: usage,
+    vacationByNature: vacationByNature || {},
+    collegeCount: COLLEGES.map(function(c){ return { college:c, n: rows.filter(function(r){ return r.member.college===c; }).length }; })
   };
 }
+
+/* --- Petits éléments de rendu --- */
+function stCard(title, sub, extraCls){
+  var card = h("div", {class:"panel st-card"+(extraCls ? " "+extraCls : "")});
+  card.appendChild(h("h3", {class:"st-card-title"}, title));
+  if(sub) card.appendChild(h("p", {class:"st-card-sub"}, sub));
+  return card;
+}
+function stKpi(value, label, sub, tone){
+  return h("div", {class:"stat-box st-kpi"+(tone ? " st-kpi-"+tone : "")},
+    h("div", {class:"n"}, value),
+    h("div", {class:"l"}, label),
+    sub ? h("div", {class:"st-kpi-sub"}, sub) : null);
+}
+function stLegend(items){
+  return h("div", {class:"st-legend"}, items.map(function(it){
+    return h("span", {class:"st-legend-item"}, h("span", {class:"st-swatch "+it.cls}), it.label);
+  }));
+}
+function stTooltipFor(container){
+  var tip = h("div", {class:"st-tip", role:"tooltip"});
+  container.appendChild(tip);
+  return {
+    show: function(anchor, lines){
+      clear(tip);
+      lines.forEach(function(l, i){ tip.appendChild(h("div", {class: i===0 ? "st-tip-head" : "st-tip-row"}, l)); });
+      tip.classList.add("on");
+      var cr = container.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+      var x = ar.left - cr.left + ar.width/2;
+      var tw = tip.offsetWidth || 160;
+      x = Math.max(tw/2, Math.min(cr.width - tw/2, x));
+      tip.style.left = x+"px";
+      tip.style.top = Math.max(0, ar.top - cr.top - tip.offsetHeight - 6)+"px";
+    },
+    hide: function(){ tip.classList.remove("on"); }
+  };
+}
+
+/* Histogramme mensuel empilé (BJ en bas, BCO au-dessus). Les mois à venir
+   (audiences déjà programmées) sont dans une teinte plus claire ; le
+   total est écrit au-dessus de chaque colonne non vide, le détail est
+   dans l'infobulle et dans le tableau « Voir les chiffres ». */
+function stMonthChart(s){
+  var wrap = h("div", {class:"st-chart"});
+  var max = Math.max.apply(null, s.months.map(function(m){ return m.bj+m.bco; }).concat([1]));
+  var curMonth = s.isCurrentYear ? Number(todayISO().slice(5,7))-1 : (s.year < currentYearStr() ? 12 : -1);
+  var plot = h("div", {class:"st-months"});
+  var tip = stTooltipFor(wrap);
+  var PLOT_H = 150;
+  s.months.forEach(function(m, i){
+    var total = m.bj + m.bco;
+    var future = i > curMonth || (i===curMonth && m.future>0 && m.past===0);
+    var col = h("div", {class:"st-col"+(future ? " future" : "")+(i===curMonth ? " current" : ""), tabindex: total ? "0" : null,
+      "aria-label": ST_MONTHS[i]+" "+s.year+" : "+statsPlural(total, "audience")+" ("+m.bj+" BJ, "+m.bco+" BCO)"});
+    var stack = h("div", {class:"st-stack"});
+    var hBco = Math.round((m.bco/max)*PLOT_H), hBj = Math.round((m.bj/max)*PLOT_H);
+    if(m.bco) stack.appendChild(h("div", {class:"st-seg st-bco", style:"height:"+Math.max(3,hBco)+"px"}));
+    if(m.bj) stack.appendChild(h("div", {class:"st-seg st-bj", style:"height:"+Math.max(3,hBj)+"px"}));
+    col.appendChild(h("div", {class:"st-cap"}, total ? String(total) : ""));
+    col.appendChild(stack);
+    col.appendChild(h("div", {class:"st-mlabel"}, ST_MONTHS[i]));
+    function show(){
+      if(!total) return;
+      var lines = [ST_MONTHS[i].replace(".", "")+" "+s.year+" — "+statsPlural(total, "audience"), "BJ : "+m.bj, "BCO (MEE inclus) : "+m.bco];
+      if(m.future && m.past) lines.push(m.past+" tenue"+(m.past>1?"s":"")+", "+m.future+" programmée"+(m.future>1?"s":""));
+      else if(m.future) lines.push("Programmée"+(m.future>1?"s":""));
+      tip.show(stack.firstChild || col, lines);
+    }
+    col.addEventListener("pointerenter", show);
+    col.addEventListener("focus", show);
+    col.addEventListener("pointerleave", tip.hide);
+    col.addEventListener("blur", tip.hide);
+    plot.appendChild(col);
+  });
+  wrap.appendChild(plot);
+
+  /* Vue tableau (accessibilité, lecture exacte). */
+  var details = h("details", {class:"st-details"}, h("summary", null, "Voir les chiffres mois par mois"));
+  var tbl = h("table", {class:"aw-table st-small-table"},
+    h("thead", null, h("tr", null, h("th", null, "Mois"), h("th", null, "BJ"), h("th", null, "BCO"), h("th", null, "Total"))),
+    h("tbody", null, s.months.map(function(m, i){
+      return h("tr", null, h("td", null, ST_MONTHS[i]), h("td", {class:"aw-mono"}, String(m.bj)), h("td", {class:"aw-mono"}, String(m.bco)), h("td", {class:"aw-mono aw-strong"}, String(m.bj+m.bco)));
+    })));
+  details.appendChild(h("div", {class:"aw-table-wrap", style:"margin-top:8px"}, tbl));
+  wrap.appendChild(details);
+  return wrap;
+}
+
+/* Charge par conseiller d'un collège : barre empilée BJ/BCO à la même
+   échelle pour les deux collèges (scaleMax), total en bout de barre,
+   trait vertical = moyenne des conseillers « ordinaires » du collège. */
+function stChargeList(col, scaleMax){
+  var list = h("div", {class:"st-charge"});
+  if(!col.rows.length){
+    list.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucun conseiller enregistré dans ce collège."));
+    return list;
+  }
+  var tipHost = h("div", {class:"st-charge-host"});
+  var tip = stTooltipFor(tipHost);
+  col.rows.forEach(function(r){
+    var m = r.member;
+    var role = sectionRoleLabel(m.sectionRole);
+    var sub = [];
+    sub.push(r.presidences ? statsPlural(r.presidences, "présidence") : "aucune présidence");
+    if(r.next) sub.push("prochaine : "+awShortDate(r.next));
+    else if(r.last) sub.push("dernière : "+awShortDate(r.last)+" "+r.last.slice(0,4));
+    var track = h("div", {class:"st-track"});
+    var wBj = scaleMax ? (r.bj/scaleMax)*100 : 0, wBco = scaleMax ? (r.bco/scaleMax)*100 : 0;
+    var bar = h("div", {class:"st-hbar", style:"width:"+(wBj+wBco)+"%"});
+    if(r.bj) bar.appendChild(h("div", {class:"st-hseg st-bj", style:"flex:"+r.bj}));
+    if(r.bco) bar.appendChild(h("div", {class:"st-hseg st-bco", style:"flex:"+r.bco}));
+    track.appendChild(bar);
+    if(col.avg!=null && scaleMax) track.appendChild(h("div", {class:"st-avg", style:"left:"+((col.avg/scaleMax)*100)+"%", title:"Moyenne du collège : "+statsFmtNumber(col.avg)}));
+    var row = h("div", {class:"st-crow"+(r.ordinary && r.total===0 ? " idle" : ""), tabindex:"0",
+      "aria-label": memberDisplayName(m)+" : "+statsPlural(r.total, "audience")+" ("+r.bj+" BJ, "+r.bco+" BCO), "+sub.join(", ")},
+      h("div", {class:"st-cname"},
+        h("span", {class:"st-cname-main"}, memberDisplayName(m) || "(Sans nom)"),
+        role ? h("span", {class:"st-role"}, role.replace(" de section", "")) : null),
+      h("div", {class:"st-cbar"}, track, h("span", {class:"st-cval"}, r.total ? String(r.total) : "0")),
+      h("div", {class:"st-csub"}, r.ordinary && r.total===0 ? h("span", {class:"aw-missing"}, "Aucune audience en "+col.yearLabel+" · ") : null, sub.join(" · ")));
+    function show(){
+      tip.show(bar.firstChild || track, [memberDisplayName(m)+" — "+statsPlural(r.total, "audience"), "BJ : "+r.bj, "BCO (MEE inclus) : "+r.bco, statsPlural(r.presidences, "présidence")]);
+    }
+    row.addEventListener("pointerenter", show);
+    row.addEventListener("focus", show);
+    row.addEventListener("pointerleave", tip.hide);
+    row.addEventListener("blur", tip.hide);
+    tipHost.appendChild(row);
+  });
+  list.appendChild(tipHost);
+  return list;
+}
+
+/* Export CSV, réservé à sysadmin-section-stats (voir le commentaire au-
+   dessus de computeSectionStatsRich) — sans la colonne « Dernière
+   connexion » nominative que portait la version d'origine
+   (exportAdminSectionStatsCSV) : un fichier exporté et conservé hors de
+   l'application n'est pas le bon endroit pour une date de connexion
+   nommée, même si cet écran a par ailleurs accès à `presence`. */
+function exportSectionStatsCSV(s, sectionName, cphName){
+  var head = ["Nom","Prénom","Collège","Syndicat","Fonction","BJ","BCO (MEE inclus)","dont BCO MEE","Total audiences "+s.year,"Présidences "+s.year,"Dernière audience","Prochaine audience"];
+  function cell(v){ return String(v==null ? "" : v).replace(/;/g, ",").replace(/[\r\n]+/g, " "); }
+  var lines = [head.join(";")];
+  s.rows.slice().sort(function(a,b){ return memberSortCompare(a.member, b.member); }).forEach(function(r){
+    var m = r.member;
+    lines.push([m.nom, m.prenom, m.college, m.syndicat, sectionRoleLabel(m.sectionRole)||"", r.bj, r.bco, r.mee, r.total, r.presidences,
+      r.last, r.next].map(cell).join(";"));
+  });
+  var base = "statistiques-"+sanitizeFilenamePart(sectionName)+"-"+sanitizeFilenamePart(cphName)+"-"+s.year;
+  saveFile(base, "csv", "txt", "﻿"+lines.join("\r\n"));
+}
+
 /* Rendu partagé — voir le gros commentaire plus haut pour la liste des
    trois écrans appelants. Ne lit jamais state/adminBuffer directement :
-   tout vient de `bundle` (voir computeSectionStatsBundle), pour rester
-   strictement le même rendu quelle que soit la source des données. */
-function renderSectionStatsBody(root, bundle){
-  var medals = ["🥇","🥈","🥉"];
+   tout vient de `s` (voir computeSectionStatsRich) et d'opts, pour
+   rester le même rendu quelle que soit la source des données.
+   opts : {years, onYearChange, onExport, onIncomplete, onLateRedactions,
+   onPresence} — tous facultatifs ; un lien omis se réduit à du texte
+   simple (voir chaque alerte ci-dessous). */
+function renderSectionStatsBodyRich(root, s, opts){
+  opts = opts || {};
+  var collegeTxt = s.collegeCount.map(function(c){ return c.n+" "+(c.college==="Salarié" ? "sal." : "empl."); }).join(" · ");
 
-  root.appendChild(h("div", {class:"section-title"}, "Chiffres clés — "+currentYearStr()));
-  root.appendChild(h("div", {class:"stat-row"},
-    h("div", {class:"stat-box"}, h("div", {class:"n"}, String(bundle.audiences.bjDone+bundle.audiences.bcoDone)), h("div", {class:"l"}, "Audiences tenues")),
-    h("div", {class:"stat-box"}, h("div", {class:"n"}, String(bundle.audiences.bjUpcoming+bundle.audiences.bcoUpcoming)), h("div", {class:"l"}, "Audiences à venir")),
-    h("div", {class:"stat-box"}, h("div", {class:"n"}, bundle.avgPerConseiller!=null ? bundle.avgPerConseiller.toFixed(1).replace(".",",") : "—"), h("div", {class:"l"}, "Moyenne par conseiller"))
+  if((opts.years && opts.years.length>1) || opts.onExport){
+    var yearRow = h("div", {class:"chip-row", role:"group", "aria-label":"Année"});
+    (opts.years||[s.year]).forEach(function(y){
+      yearRow.appendChild(h("button", {type:"button", class:"chip"+(y===s.year ? " active" : ""), "aria-pressed": y===s.year ? "true" : "false",
+        onclick:function(){ opts.onYearChange(y); }}, y));
+    });
+    var toolbarChildren = [yearRow];
+    if(opts.onExport) toolbarChildren.push(h("button", {type:"button", class:"sheet-btn ghost small", onclick:opts.onExport}, "Exporter le détail (CSV)"));
+    root.appendChild(h("div", {class:"st-toolbar"}, toolbarChildren));
+  }
+
+  root.appendChild(h("div", {class:"st-kpis"},
+    stKpi(String(s.aud.total), "Audiences "+s.year, s.aud.done+" tenue"+(s.aud.done>1?"s":"")+" · "+s.aud.upcoming+" à venir"),
+    stKpi(String(s.aud.bj), "BJ", statsPct(s.aud.bj, s.aud.total)+" des audiences"),
+    stKpi(String(s.aud.bco), "BCO (MEE inclus)", statsPct(s.aud.bco, s.aud.total)+" des audiences"),
+    stKpi(statsFmtNumber(s.avgAll), "Moyenne par conseiller", "hors président(e) et vice-président(e)"),
+    stKpi(String(s.rows.length), "Conseillers", collegeTxt),
+    stKpi(String(s.aud.incompleteUpcoming), "Audiences à venir incomplètes", s.aud.incompleteUpcoming ? "à compléter dans le planning" : "tout est complet", s.aud.incompleteUpcoming ? "warn" : null)
   ));
-  root.appendChild(h("div", {class:"stat-row", style:"margin-top:10px"},
-    h("div", {class:"stat-box"}, h("div", {class:"n"}, String(bundle.audiences.bjDone+bundle.audiences.bjUpcoming)), h("div", {class:"l"}, "BJ (total)")),
-    h("div", {class:"stat-box"}, h("div", {class:"n"}, String(bundle.audiences.bcoDone+bundle.audiences.bcoUpcoming)), h("div", {class:"l"}, "BCO (MEE inclus)")),
-    h("div", {class:"stat-box"}, h("div", {class:"n"}, (bundle.effectif["Salarié"]||0)+" / "+(bundle.effectif["Employeur"]||0)), h("div", {class:"l"}, "Effectif S / E"))
+
+  /* Points d'attention : ce qui demande une action, avec un lien direct
+     quand l'écran appelant en propose un (voir opts ci-dessus). */
+  var alerts = [];
+  if(s.aud.incompleteUpcoming){
+    var incTxt = statsPlural(s.aud.incompleteUpcoming, "audience à venir incomplète", "audiences à venir incomplètes");
+    alerts.push(opts.onIncomplete
+      ? h("li", null, incTxt+" — ", h("a", {href:"#", onclick:function(e){ e.preventDefault(); opts.onIncomplete(); }}, "voir le planning"))
+      : h("li", null, incTxt+"."));
+  }
+  if(s.delib.buckets.redactionEnRetard){
+    var retTxt = statsPlural(s.delib.buckets.redactionEnRetard, "rédaction en retard", "rédactions en retard");
+    alerts.push(opts.onLateRedactions
+      ? h("li", null, retTxt+" — ", h("a", {href:"#", onclick:function(e){ e.preventDefault(); opts.onLateRedactions(); }}, "voir les dossiers"))
+      : h("li", null, retTxt+"."));
+  }
+  if(s.idle.length && s.isCurrentYear){
+    alerts.push(h("li", null, statsPlural(s.idle.length, "conseiller sans aucune audience", "conseillers sans aucune audience")+" en "+s.year+" : "+
+      s.idle.map(function(r){ return memberDisplayName(r.member); }).join(", ")));
+  }
+  if(s.usage && s.usage.never.length && opts.onPresence){
+    alerts.push(h("li", null, statsPlural(s.usage.never.length, "conseiller jamais connecté", "conseillers jamais connectés")+" depuis l’ajout du suivi — ",
+      h("a", {href:"#", onclick:function(e){ e.preventDefault(); opts.onPresence(); }}, "voir les connexions")));
+  }
+  if(alerts.length){
+    root.appendChild(h("div", {class:"banner st-alerts"}, h("div", null, h("b", null, "Points d’attention"), h("ul", null, alerts))));
+  }
+
+  var grid = h("div", {class:"st-grid"});
+  root.appendChild(grid);
+
+  /* Activité mois par mois. */
+  var monthsCard = stCard("Audiences mois par mois", s.year+" · les mois à venir (teinte claire) comptent les audiences déjà programmées.", "st-span");
+  monthsCard.appendChild(stLegend([{cls:"st-bj", label:"BJ"}, {cls:"st-bco", label:"BCO (MEE inclus)"}]));
+  monthsCard.appendChild(stMonthChart(s));
+  grid.appendChild(monthsCard);
+
+  /* Charge par conseiller, collège par collège, à la même échelle. */
+  var scaleMax = Math.max.apply(null, s.rows.map(function(r){ return r.total; }).concat([1]));
+  COLLEGES.forEach(function(c){
+    var col = s.byCollege[c];
+    col.yearLabel = s.year;
+    var sub = col.avg!=null
+      ? "Moyenne "+statsFmtNumber(col.avg)+" audience"+(col.avg>=2?"s":"")+" (trait vertical) · de "+col.min+" à "+col.max+" · hors président(e) et vice-président(e)"
+      : "Pas de conseiller « ordinaire » dans ce collège.";
+    var card = stCard("Charge — collège "+c.toLowerCase(), sub);
+    card.appendChild(stLegend([{cls:"st-bj", label:"BJ"}, {cls:"st-bco", label:"BCO (MEE inclus)"}]));
+    card.appendChild(stChargeList(col, scaleMax));
+    grid.appendChild(card);
+  });
+  if(s.otherRows.length){
+    grid.appendChild(h("div", {class:"footnote st-span"}, statsPlural(s.otherRows.length, "fiche sans collège renseigné", "fiches sans collège renseigné")+" (non comptée"+(s.otherRows.length>1?"s":"")+" ci-dessus) : "+s.otherRows.map(function(r){ return memberDisplayName(r.member); }).join(", ")+"."));
+  }
+
+  /* Présidences. */
+  var presTotal = s.aud.presS + s.aud.presE;
+  var presCard = stCard("Présidences "+s.year, "Collège qui préside chaque audience.");
+  presCard.appendChild(h("div", {class:"st-kpis st-kpis-2"},
+    stKpi(String(s.aud.presS), "Présidence salariée", statsPct(s.aud.presS, presTotal)+" · "+s.aud.presSbj+" BJ, "+s.aud.presSbco+" BCO"),
+    stKpi(String(s.aud.presE), "Présidence employeur", statsPct(s.aud.presE, presTotal)+" · "+s.aud.presEbj+" BJ, "+s.aud.presEbco+" BCO")));
+  var topPres = s.rows.filter(function(r){ return r.presidences; }).sort(function(a,b){ return b.presidences-a.presidences || memberSortCompare(a.member, b.member); }).slice(0,5);
+  if(topPres.length){
+    presCard.appendChild(h("div", {class:"st-mini-title"}, "Conseillers ayant le plus présidé"));
+    var ul = h("div", {class:"info-list"});
+    topPres.forEach(function(r){
+      ul.appendChild(h("div", {class:"info-row"}, h("div", {class:"info-label"}, memberDisplayName(r.member)+collegeSuffix(r.member.college)), h("div", {class:"info-value"}, String(r.presidences))));
+    });
+    presCard.appendChild(ul);
+  }
+  grid.appendChild(presCard);
+
+  /* Délibérés et rédactions — à ce jour. */
+  var delCard = stCard("Délibérés et rédactions", "À ce jour, tous dossiers confondus ("+s.delib.total+").");
+  delCard.appendChild(deliberationCountsStatRow(s.delib.buckets));
+  delCard.appendChild(h("p", {class:"st-line"}, s.delib.remisDated
+    ? "Rédactions remises dans les délais : "+statsPct(s.delib.remisOnTime, s.delib.remisDated)+" ("+s.delib.remisOnTime+" sur "+s.delib.remisDated+")"
+    : "Rédactions remises : "+s.delib.remis+(s.delib.remis ? " (date de remise non connue)" : "")));
+  if(s.delib.redacteurs.length){
+    var memberById = {};
+    s.rows.forEach(function(r){ memberById[r.member.id] = r.member; });
+    delCard.appendChild(h("div", {class:"aw-table-wrap", style:"margin-top:10px"}, h("table", {class:"aw-table st-small-table"},
+      h("thead", null, h("tr", null, h("th", null, "Rédacteur"), h("th", null, "En attente"), h("th", null, "En retard"), h("th", null, "Remises"), h("th", null, "Dans les délais"))),
+      h("tbody", null, s.delib.redacteurs.map(function(e){
+        var m = memberById[e.id];
+        return h("tr", null,
+          h("td", null, m ? memberDisplayName(m) : "(rédacteur supprimé)"),
+          h("td", {class:"aw-mono"}, String(e.attente)),
+          h("td", {class:"aw-mono"+(e.retard ? " aw-missing" : "")}, String(e.retard)),
+          h("td", {class:"aw-mono"}, String(e.remis)),
+          h("td", {class:"aw-mono"}, e.dated ? statsPct(e.onTime, e.dated) : "—"));
+      })))));
+  }
+  grid.appendChild(delCard);
+
+  /* Répartition par syndicat (année choisie), deux collèges. */
+  COLLEGES.forEach(function(c){
+    var data = s.syndicats[c];
+    var card = stCard("Syndicats — collège "+c.toLowerCase(), data.grandTotal ? "Part des "+data.grandTotal+" participations à une audience en "+s.year+"." : null);
+    if(data.grandTotal){
+      appendSyndicatBarPanel(card, data, "");
+      var inner = card.querySelector(".panel");
+      if(inner) inner.classList.add("st-flat");
+    } else {
+      card.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucune audience en "+s.year+" pour ce collège."));
+    }
+    grid.appendChild(card);
+  });
+
+  /* Durées moyennes des vacations (n'existait pas dans la version riche
+     d'origine — voir le commentaire plus haut) : partage anonymisé
+     continu, non limité à l'année choisie ci-dessus. */
+  var vacCard = stCard("Durées moyennes des vacations", "Partage anonymisé et continu, non limité à l’année choisie ci-dessus.");
+  appendVacationStatsList(vacCard, s.vacationByNature, "Aucune donnée de vacation partagée pour l’instant.");
+  grid.appendChild(vacCard);
+
+  /* Usage de l'application — à ce jour, uniquement si `presence` avait
+     été fourni à computeSectionStatsRich (voir le commentaire plus haut :
+     sysadmin-section-stats uniquement). */
+  if(s.usage){
+    var useCard = stCard("Utilisation de l’application", "À ce jour — une connexion = une synchronisation réussie avec la section.");
+    useCard.appendChild(h("div", {class:"st-kpis st-kpis-3"},
+      stKpi(statsPct(s.usage.connected, s.usage.total), "Déjà connectés", s.usage.connected+" sur "+s.usage.total),
+      stKpi(String(s.usage.active30), "Actifs (30 jours)", statsPct(s.usage.active30, s.usage.total)+" de la section"),
+      stKpi(String(s.usage.never.length), "Jamais connectés", s.usage.never.length ? "depuis l’ajout du suivi" : "tout le monde s’est connecté", s.usage.never.length ? "warn" : null)));
+    if(opts.onPresence) useCard.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-top:12px", onclick:opts.onPresence}, "Voir le détail des connexions"));
+    grid.appendChild(useCard);
+  }
+
+  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"},
+    "Une audience = une date et un type (BJ, BCO, BCO MEE), les deux collèges réunis. Charge d’un conseiller = audiences où il siège comme président ou assesseur. Mêmes règles que « Mon activité » et le classement de la section."
+    + (s.usage ? "" : " Les dernières connexions des conseillers ne sont jamais affichées ici.")
   ));
-
-  var attentionItems = [];
-  if(bundle.audiences.incompleteUpcoming>0) attentionItems.push(bundle.audiences.incompleteUpcoming+(bundle.audiences.incompleteUpcoming>1 ? " audiences à venir sont incomplètes (président ou assesseur manquant)." : " audience à venir est incomplète (président ou assesseur manquant)."));
-  if(bundle.deliberationCounts.redactionEnRetard>0) attentionItems.push(bundle.deliberationCounts.redactionEnRetard+(bundle.deliberationCounts.redactionEnRetard>1 ? " rédactions sont en retard." : " rédaction est en retard."));
-  if(bundle.sansAudience.length>0) attentionItems.push(bundle.sansAudience.length+(bundle.sansAudience.length>1 ? " conseillers n’ont encore aucune audience cette année : " : " conseiller n’a encore aucune audience cette année : ")+bundle.sansAudience.map(memberDisplayName).join(", ")+".");
-  if(attentionItems.length){
-    root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Points d’attention"));
-    var attPanel = h("div", {class:"panel"});
-    attentionItems.forEach(function(txt){ attPanel.appendChild(h("div", {class:"banner", style:"margin:0 0 8px"}, h("span", null, txt))); });
-    root.appendChild(attPanel);
-  }
-
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Charge d’audiences par conseiller"));
-  if(!bundle.ranking.length){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucun conseiller « ordinaire » dans cette section.")));
-  } else {
-    var maxTotal = Math.max.apply(null, bundle.ranking.map(function(r){ return r.total; }).concat([1]));
-    var rankPanel = h("div", {class:"panel"});
-    bundle.ranking.forEach(function(r, i){
-      var pct = Math.max(8, Math.round((r.total/maxTotal)*100));
-      rankPanel.appendChild(h("div", {class:"stats-row"},
-        h("div", {class:"stats-row-bar", style:"width:"+pct+"%"}),
-        h("div", {class:"stats-row-content"},
-          h("div", {class:"stats-row-rank"}, medals[i]||""),
-          h("div", {class:"stats-row-main"},
-            h("div", {class:"stats-row-title"}, memberDisplayName(r.member)+collegeSuffix(r.member.college)),
-            h("div", {class:"stats-row-sub"}, r.bj+" BJ · "+r.bco+" BCO")
-          ),
-          h("div", {class:"stats-row-val"}, r.total+(r.total>1 ? " audiences" : " audience"))
-        )
-      ));
-    });
-    root.appendChild(rankPanel);
-    root.appendChild(h("div", {class:"footnote"}, "Audiences BJ et BCO/BCO MEE de l’année en cours — président(e) et vice-président(e) de section exclus (leur charge n’est pas comparable)."));
-  }
-
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Syndicats salariés"));
-  appendSyndicatBarPanel(root, bundle.syndicatSalarie, "Aucune audience enregistrée cette année côté collège salarié.");
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Syndicats patronaux"));
-  appendSyndicatBarPanel(root, bundle.syndicatEmployeur, "Aucune audience enregistrée cette année côté collège employeur.");
-
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Présidences d’audience"));
-  if(!bundle.presidenceRanking.length){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune présidence enregistrée cette année.")));
-  } else {
-    var totalPres = bundle.presidenceRanking.reduce(function(s,r){ return s+r.count; }, 0);
-    var presS = bundle.presidenceRanking.reduce(function(s,r){ return s+(r.college==="Salarié"?r.count:0); }, 0);
-    var presE = bundle.presidenceRanking.reduce(function(s,r){ return s+(r.college==="Employeur"?r.count:0); }, 0);
-    root.appendChild(h("p", {class:"lede"}, totalPres+" présidence"+(totalPres>1?"s":"")+" cette année — "+(totalPres?Math.round(presS/totalPres*100):0)+" % salariée, "+(totalPres?Math.round(presE/totalPres*100):0)+" % employeur."));
-    var presPanel = h("div", {class:"panel"});
-    var presList = h("div", {class:"info-list"});
-    bundle.presidenceRanking.slice(0,5).forEach(function(r){
-      presList.appendChild(h("div", {class:"info-row"},
-        h("div", {class:"info-label"}, r.name+collegeSuffix(r.college)),
-        h("div", {class:"info-value"}, r.count+(r.count>1 ? " présidences" : " présidence"))
-      ));
-    });
-    presPanel.appendChild(presList);
-    root.appendChild(presPanel);
-  }
-
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Délibérés et rédactions"));
-  root.appendChild(deliberationCountsStatRow(bundle.deliberationCounts));
-  if(bundle.deliberationByRedacteur.length){
-    var redPanel = h("div", {class:"panel", style:"margin-top:10px"});
-    var redList = h("div", {class:"info-list"});
-    bundle.deliberationByRedacteur.forEach(function(r){
-      var parts = [];
-      if(r.enRetard) parts.push(r.enRetard+" en retard");
-      if(r.enAttente) parts.push(r.enAttente+" en attente");
-      if(r.remis) parts.push(r.remis+" remis");
-      redList.appendChild(h("div", {class:"info-row"},
-        h("div", {class:"info-label"}, r.name),
-        h("div", {class:"info-value"}, parts.join(" · ")||"—")
-      ));
-    });
-    redPanel.appendChild(redList);
-    root.appendChild(redPanel);
-  }
-
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Durées moyennes des vacations"));
-  appendVacationStatsList(root, bundle.vacationByNature, "Aucune donnée de vacation partagée pour l’instant.");
-
-  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Toutes les données ci-dessus portent sur l’année en cours, à l’exception des durées de vacation (partage anonymisé continu, non limité à une année). Les dernières connexions des conseillers ne sont jamais affichées ici."));
 }
 
 /* --- ÉCRAN 1/3 : président(e)/vice-président(e) de SECTION, sa propre
-   section (state.*), jamais de code administrateur. --- */
+   section (state.*), jamais de code administrateur. Pas d'accès à
+   adminBuffer.presence : `presence` reste omis pour computeSectionStatsRich,
+   donc ni carte « Utilisation de l'application » ni export CSV ici (voir
+   le gros commentaire au-dessus de computeSectionStatsRich). --- */
 var sectionStatsVacState = { loading:false, sectionCode:null, data:null };
+var sectionStatsYear = currentYearStr();
 renderers["section-stats"] = function(root){
   if(!(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president" || isDesignatedAdmin())){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président, à la vice-présidente de section, ou à l’administrateur.")));
@@ -8395,16 +9320,28 @@ renderers["section-stats"] = function(root){
   }
   var vacationByNature = (sectionStatsVacState.sectionCode===sectionCode && sectionStatsVacState.data) || {};
 
-  var bundle = computeSectionStatsBundle(state.sectionMembers, state.planning, state.deliberations, vacationByNature);
-  renderSectionStatsBody(root, bundle);
+  var years = statsYearsAvailable(state.planning);
+  if(years.indexOf(sectionStatsYear)===-1) sectionStatsYear = years[0];
+  var s = computeSectionStatsRich(state.sectionMembers, state.planning, state.deliberations, null, sectionStatsYear, vacationByNature);
+  renderSectionStatsBodyRich(root, s, {
+    years: years,
+    onYearChange: function(y){ sectionStatsYear = y; render("section-stats"); },
+    onIncomplete: function(){ planningViewType = "incomplete"; go("planification"); },
+    onLateRedactions: function(){ go("deliberations-section"); }
+  });
 };
 
 /* --- ÉCRAN 2/3 : administrateur désigné, une section à la fois
-   (adminBuffer.*), depuis « Section administrée ». --- */
+   (adminBuffer.*), depuis « Section administrée ». Seul contexte où
+   `presence` (adminBuffer.presence) est transmis à computeSectionStatsRich
+   — voir le gros commentaire au-dessus de cette fonction — donc seul
+   contexte avec la carte « Utilisation de l'application » et l'export
+   CSV (lui-même sans colonne de connexion nominative, voir
+   exportSectionStatsCSV). --- */
 var sysadminSectionStatsVacState = { loading:false, sectionCode:null, data:null };
 renderers["sysadmin-section-stats"] = function(root){
   if(!requireAdminBuffer(root)) return;
-  root.appendChild(h("p", {class:"lede"}, "Vue d’ensemble de l’activité de "+adminBuffer.section+" — audiences, délibérés, syndicats, présidences et durées de vacation."));
+  root.appendChild(h("p", {class:"lede"}, "Vue d’ensemble de l’activité de "+adminBuffer.section+" — audiences, délibérés, syndicats, présidences, connexions et durées de vacation."));
 
   var sectionCode = adminBuffer.sectionCode;
   if(sectionCode && sysadminSectionStatsVacState.sectionCode!==sectionCode && !sysadminSectionStatsVacState.loading){
@@ -8419,8 +9356,18 @@ renderers["sysadmin-section-stats"] = function(root){
   }
   var vacationByNature = (sysadminSectionStatsVacState.sectionCode===sectionCode && sysadminSectionStatsVacState.data) || {};
 
-  var bundle = computeSectionStatsBundle(adminBuffer.sectionMembers, adminBuffer.planning, adminBuffer.deliberations, vacationByNature);
-  renderSectionStatsBody(root, bundle);
+  var view = awViewState("stats", {year: currentYearStr()});
+  var years = statsYearsAvailable(adminBuffer.planning);
+  if(years.indexOf(view.year)===-1) view.year = years[0];
+  var s = computeSectionStatsRich(adminBuffer.sectionMembers, adminBuffer.planning, adminBuffer.deliberations, adminBuffer.presence, view.year, vacationByNature);
+  renderSectionStatsBodyRich(root, s, {
+    years: years,
+    onYearChange: function(y){ view.year = y; render("sysadmin-section-stats"); },
+    onExport: function(){ exportSectionStatsCSV(s, adminBuffer.section, adminBuffer.cph); },
+    onIncomplete: function(){ awViewState("planning", {filter:"upcoming"}).filter = "incomplete"; go("sysadmin-section-planning"); },
+    onLateRedactions: function(){ go("sysadmin-deliberations"); },
+    onPresence: function(){ go("sysadmin-section-presence"); }
+  });
 };
 
 /* --- ÉCRAN 3/3 : président(e)/vice-président(e) de CPH ou
@@ -8429,8 +9376,14 @@ renderers["sysadmin-section-stats"] = function(root){
    vues agrégées multi-sections restent les 3 écrans CPH existants
    (cph-syndicat-stats / cph-deliberations-stats / cph-vacation-stats,
    dans "admin-cph") : celui-ci ne fait jamais de moyenne entre
-   sections, seulement un détail, une section à la fois. */
-var cphSectionStatsState = { loading:false, cph:null, section:null, data:null };
+   sections, seulement un détail, une section à la fois. Lecture
+   strictement seule : aucune donnée de connexion n'est chargée pour une
+   section étrangère (pas de requête presence ci-dessous), donc `presence`
+   reste omis pour computeSectionStatsRich comme pour section-stats ; et,
+   n'ayant aucune action à proposer sur une section qui n'est pas la
+   sienne, cet écran ne fournit ni onIncomplete ni onLateRedactions —
+   les points d'attention s'affichent ici en texte seul. */
+var cphSectionStatsState = { loading:false, cph:null, section:null, data:null, year:null };
 renderers["cph-section-stats"] = function(root){
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du CPH, ou à l’administrateur désigné.")));
@@ -8441,17 +9394,17 @@ renderers["cph-section-stats"] = function(root){
   if(!adminSessionCode){
     root.appendChild(h("p", {class:"lede"}, "Choisissez une section du CPH de "+cph+" pour voir son détail complet — cette vue demande le code administrateur à 8 chiffres, seule clé permettant de déchiffrer une autre section que la vôtre."));
     root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
-      openAdminCodeGateSheet(function(){ cphSectionStatsState = { loading:false, cph:null, section:null, data:null }; render("cph-section-stats"); });
+      openAdminCodeGateSheet(function(){ cphSectionStatsState = { loading:false, cph:null, section:null, data:null, year:null }; render("cph-section-stats"); });
     }}, "Entrer le code administrateur"));
     return;
   }
 
   if(!cphSectionStatsState.section){
-    root.appendChild(h("p", {class:"lede"}, "Choisissez une section du CPH de "+cph+" pour voir son détail complet (mêmes statistiques que pour le président de cette section)."));
+    root.appendChild(h("p", {class:"lede"}, "Choisissez une section du CPH de "+cph+" pour voir son détail complet (mêmes statistiques que pour le président de cette section, sans les connexions nominatives)."));
     var pickPanel = h("div", {class:"panel"});
     SECTIONS.forEach(function(s){
       pickPanel.appendChild(h("div", {class:"row-click", onclick:function(){
-        cphSectionStatsState = { loading:false, cph:cph, section:s, data:null };
+        cphSectionStatsState = { loading:false, cph:cph, section:s, data:null, year:null };
         render("cph-section-stats");
       }},
         h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, s)),
@@ -8463,7 +9416,7 @@ renderers["cph-section-stats"] = function(root){
   }
 
   root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
-    cphSectionStatsState = { loading:false, cph:null, section:null, data:null }; render("cph-section-stats");
+    cphSectionStatsState = { loading:false, cph:null, section:null, data:null, year:null }; render("cph-section-stats");
   }}, "← Choisir une autre section"));
 
   if(cphSectionStatsState.loading){
@@ -8473,7 +9426,7 @@ renderers["cph-section-stats"] = function(root){
 
   if(!cphSectionStatsState.data || cphSectionStatsState.cph!==cph){
     var sec = cphSectionStatsState.section;
-    cphSectionStatsState = { loading:true, cph:cph, section:sec, data:null };
+    cphSectionStatsState = { loading:true, cph:cph, section:sec, data:null, year:null };
     lookupAdminRegistry(adminSessionCode, cph, sec).then(function(sectionCode){
       if(!sectionCode) return { sectionMembers:[], planning:[], deliberations:[], vacationByNature:{} };
       return Promise.all([
@@ -8489,10 +9442,10 @@ renderers["cph-section-stats"] = function(root){
         };
       });
     }).then(function(data){
-      cphSectionStatsState = { loading:false, cph:cph, section:sec, data:data };
+      cphSectionStatsState = { loading:false, cph:cph, section:sec, data:data, year:null };
       render("cph-section-stats");
     }).catch(function(){
-      cphSectionStatsState = { loading:false, cph:cph, section:sec, data:{ sectionMembers:[], planning:[], deliberations:[], vacationByNature:{} } };
+      cphSectionStatsState = { loading:false, cph:cph, section:sec, data:{ sectionMembers:[], planning:[], deliberations:[], vacationByNature:{} }, year:null };
       toast("Impossible de récupérer cette section pour le moment (connexion ?).");
       render("cph-section-stats");
     });
@@ -8501,8 +9454,13 @@ renderers["cph-section-stats"] = function(root){
   }
 
   root.appendChild(h("div", {class:"hero", style:"padding:0 0 10px"}, h("h1", {style:"font-size:1.3rem"}, cphSectionStatsState.section)));
-  var bundle = computeSectionStatsBundle(cphSectionStatsState.data.sectionMembers, cphSectionStatsState.data.planning, cphSectionStatsState.data.deliberations, cphSectionStatsState.data.vacationByNature);
-  renderSectionStatsBody(root, bundle);
+  var years = statsYearsAvailable(cphSectionStatsState.data.planning);
+  if(!cphSectionStatsState.year || years.indexOf(cphSectionStatsState.year)===-1) cphSectionStatsState.year = years[0];
+  var s = computeSectionStatsRich(cphSectionStatsState.data.sectionMembers, cphSectionStatsState.data.planning, cphSectionStatsState.data.deliberations, null, cphSectionStatsState.year, cphSectionStatsState.data.vacationByNature);
+  renderSectionStatsBodyRich(root, s, {
+    years: years,
+    onYearChange: function(y){ cphSectionStatsState.year = y; render("cph-section-stats"); }
+  });
 };
 
 /* =================================================================
@@ -14510,32 +15468,46 @@ renderers["sysadmin-referes-planning"] = function(root){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des données des référés…")));
     return;
   }
-  root.appendChild(h("p", {class:"lede"}, "Planning des référés — "+adminBuffer.cph+" ("+adminBuffer.planning.length+(adminBuffer.planning.length>1 ? " enregistrements" : " enregistrement")+")."));
-
-  var planPanel = h("div", {class:"panel"});
-  var groups = groupPlanningByAudience(adminBuffer.planning);
-  if(!groups.length){
-    planPanel.appendChild(h("div", {class:"footnote"}, "Aucune audience de référé enregistrée."));
-  } else {
-    groups.forEach(function(g){
-      var people = audienceRosterLines(g, adminBuffer.sectionMembers).map(function(l){ return l.name; }).join(", ");
-      var incomplete = mergedEntryCompleteness(mergedRecordFromGroup(g)).incomplete;
-      planPanel.appendChild(h("div", {class:"row-click"+(incomplete ? " incomplete" : ""), tabindex:"0", onclick:function(){ openAdminRefereAudienceForm(g); },
-          onkeydown:function(e){ if(e.key==="Enter") openAdminRefereAudienceForm(g); }},
-        h("div", {class:"rc-main"},
-          h("div", {class:"rc-title"},
-            incomplete ? h("span", {class:"warn-blink", title:"Conseiller manquant"}, "⚠ ") : null,
-            planningDateLabel(g.date)
-          ),
-          h("div", {class:"rc-sub"}, (incomplete ? "Conseiller manquant · " : "") + (people || "—"))
-        )
-      ));
+  /* Sur PC : tableau partagé avec le planning des sections (voir
+     renderAdminPlanningWide), à la place de la liste et du bouton
+     d'ajout ci-dessous ; le bouton d'envoi reste identique. */
+  var refPlanWide = adminWideLayout();
+  if(refPlanWide){
+    renderAdminPlanningWide(root, {
+      intro: "Planning des référés — "+adminBuffer.cph,
+      showType: false,
+      addLabel: "Ajouter une audience",
+      onAdd: function(){ openAdminRefereAudienceForm({ date:"", type:"refere", presidence: COLLEGES[0]||"", byCollege:{} }); },
+      onOpen: openAdminRefereAudienceForm
     });
+  } else {
+    root.appendChild(h("p", {class:"lede"}, "Planning des référés — "+adminBuffer.cph+" ("+adminBuffer.planning.length+(adminBuffer.planning.length>1 ? " enregistrements" : " enregistrement")+")."));
+
+    var planPanel = h("div", {class:"panel"});
+    var groups = groupPlanningByAudience(adminBuffer.planning);
+    if(!groups.length){
+      planPanel.appendChild(h("div", {class:"footnote"}, "Aucune audience de référé enregistrée."));
+    } else {
+      groups.forEach(function(g){
+        var people = audienceRosterLines(g, adminBuffer.sectionMembers).map(function(l){ return l.name; }).join(", ");
+        var incomplete = mergedEntryCompleteness(mergedRecordFromGroup(g)).incomplete;
+        planPanel.appendChild(h("div", {class:"row-click"+(incomplete ? " incomplete" : ""), tabindex:"0", onclick:function(){ openAdminRefereAudienceForm(g); },
+            onkeydown:function(e){ if(e.key==="Enter") openAdminRefereAudienceForm(g); }},
+          h("div", {class:"rc-main"},
+            h("div", {class:"rc-title"},
+              incomplete ? h("span", {class:"warn-blink", title:"Conseiller manquant"}, "⚠ ") : null,
+              planningDateLabel(g.date)
+            ),
+            h("div", {class:"rc-sub"}, (incomplete ? "Conseiller manquant · " : "") + (people || "—"))
+          )
+        ));
+      });
+    }
+    root.appendChild(planPanel);
+    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){
+      openAdminRefereAudienceForm({ date:"", type:"refere", presidence: COLLEGES[0]||"", byCollege:{} });
+    }}, "+ Ajouter une audience"));
   }
-  root.appendChild(planPanel);
-  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){
-    openAdminRefereAudienceForm({ date:"", type:"refere", presidence: COLLEGES[0]||"", byCollege:{} });
-  }}, "+ Ajouter une audience"));
 
   var actions = h("div", {style:"margin-top:16px"});
   var saveBtn;
@@ -15402,7 +16374,12 @@ renderers["idcc-section"] = function(root){
 };
 
 renderers["liens-utiles"] = function(root){
-  /* Les liens proviennent en priorité des paramètres de la section
+  /* Écran renommé « Outils et liens » (ex-« Liens utiles », décembre 2026,
+     demande explicite de l'utilisateur) pour refléter son contenu élargi :
+     outils intégrés à l'application (dont « Présider un BJ », sorti du menu
+     principal), liens de section et horaires par défaut. L'identifiant
+     d'écran "liens-utiles" est conservé tel quel (navigation, raccourcis,
+     SCREEN_TITLES). Les liens proviennent en priorité des paramètres de la section
      (configurés par l'administrateur, identiques pour tous — voir
      sectionLink()), avec repli sur l'ancien réglage local à cet appareil
      tant que la section n'a pas encore été configurée. Horaires par
