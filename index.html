@@ -1762,6 +1762,24 @@ var DEFAULT_STATE = {
      distinct de lastBackupAt ci-dessus (export JSON manuel/local, qui lui
      reste sur l'appareil tant qu'on ne le déplace pas ailleurs). */
   sync:{ sectionCode:"", lastSyncAt:null, lastSyncedSnapshot:null, revoked:false, personalBackupAt:null },
+  /* File d'attente des notifications de changement de planning NON
+     ENCORE ENVOYÉES (voir module NOTIFICATIONS DE CHANGEMENT DE PLANNING
+     plus bas, et queuePlanningEntryChange/flushPlanningNotifyQueue) —
+     demande explicite de l'utilisateur (décembre 2026) : un président,
+     vice-président ou administrateur qui enchaîne plusieurs modifications
+     de planning ne doit pas déclencher une rafale de notifications, une
+     par modification. Chaque modification va donc d'abord dans cette
+     file (dédoublonnée par conseiller+audience), et c'est SEULEMENT en
+     cliquant sur "Envoyer les notifications" (bandeau dédié sur les
+     écrans de planning concernés) que les notifications partent
+     réellement, groupées en une seule par conseiller. Purement local à
+     CET appareil (jamais envoyé à Firestore, jamais inclus dans la
+     sauvegarde personnelle ci-dessous ni dans migrate() au-delà d'un
+     simple tableau vide par défaut) : elle ne reflète qu'un travail en
+     cours sur l'appareil qui édite, exactement comme pour le calcul du
+     diff lui-même. Chaque entrée : {sectionCode, cph, memberId, event,
+     type, date}. */
+  planningNotifyQueue:[],
   /* Référence de la personne désignée administrateur de l'application — une
      seule pour tous les CPH et toutes les sections (voir échange avec
      l'utilisateur : « le bouton administrateur ne doit pouvoir être vu que
@@ -2138,6 +2156,13 @@ function migrate(parsed){
       s.sync.revoked = parsed.sync.revoked===true;
       s.sync.personalBackupAt = typeof parsed.sync.personalBackupAt==="string" ? parsed.sync.personalBackupAt : null;
     }
+    /* planningNotifyQueue : file locale de notifications de planning pas
+       encore envoyées (voir DEFAULT_STATE et queuePlanningEntryChange
+       plus bas) — reprise telle quelle si un travail était en cours au
+       moment de la fermeture de l'application, sinon tableau vide. */
+    s.planningNotifyQueue = Array.isArray(parsed.planningNotifyQueue)
+      ? parsed.planningNotifyQueue.filter(function(it){ return it && typeof it==="object" && it.memberId && it.event; })
+      : [];
     if(parsed.adminIdentity && typeof parsed.adminIdentity==="object"){
       var ai = parsed.adminIdentity;
       s.adminIdentity.cph = typeof ai.cph==="string" ? ai.cph : "";
@@ -3344,8 +3369,12 @@ function planningEntryRealMemberIds(entry, selfMemberId){
 
 /* Cœur du module : compare l'état d'UN enregistrement de planning (un
    seul collège, voir groupPlanningByAudience pour la fusion des deux)
-   avant/après une modification, et envoie un signal pour chaque
-   conseiller concerné. `before`/`after` valent null pour une création
+   avant/après une modification, et MET EN FILE D'ATTENTE un signal pour
+   chaque conseiller concerné (voir planningNotifyQueue, DEFAULT_STATE) —
+   rien n'est envoyé tout de suite, voir flushPlanningNotifyQueue, geste
+   explicite demandé par l'utilisateur (décembre 2026) pour qu'un
+   enchaînement de modifications ne déclenche pas une rafale de
+   notifications. `before`/`after` valent null pour une création
    (before=null) ou une suppression (after=null). Portée volontairement
    limitée aux audiences À VENIR (une audience passée ne concerne plus
    personne) et à l'ajout/retrait d'une désignation (pas au changement de
@@ -3364,32 +3393,107 @@ function notifyPlanningEntryChange(sectionCode, cph, before, after, selfMemberId
     var beforeIds = planningEntryRealMemberIds(before, selfMemberId);
     var afterIds = planningEntryRealMemberIds(after, selfMemberId);
     if(!after){
-      beforeIds.forEach(function(id){ sendPlanningNotifyPing(sectionCode, cph, id, "deleted", type, date); });
+      beforeIds.forEach(function(id){ queuePlanningNotifyEntry(sectionCode, cph, id, "deleted", type, date); });
       return;
     }
     var added = afterIds.filter(function(id){ return beforeIds.indexOf(id)===-1; });
     var removed = beforeIds.filter(function(id){ return afterIds.indexOf(id)===-1; });
-    added.forEach(function(id){ sendPlanningNotifyPing(sectionCode, cph, id, "added", type, date); });
-    removed.forEach(function(id){ sendPlanningNotifyPing(sectionCode, cph, id, "removed", type, date); });
+    added.forEach(function(id){ queuePlanningNotifyEntry(sectionCode, cph, id, "added", type, date); });
+    removed.forEach(function(id){ queuePlanningNotifyEntry(sectionCode, cph, id, "removed", type, date); });
   }catch(e){
-    if(window.console && console.warn) console.warn("Notification de changement de planning non envoyée :", e);
+    if(window.console && console.warn) console.warn("Notification de changement de planning non mise en attente :", e);
   }
 }
 
-/* Envoi effectif vers le Worker externe — jamais attendu (pas de
-   "return"), jamais remonté à l'utilisateur en cas d'échec (réseau
+/* "removed" et "deleted" signifient tous les deux, du point de vue du
+   destinataire, "je ne suis plus désigné(e)" : voir
+   planningNotifyEventsCancel ci-dessous, qui les traite comme
+   équivalents pour annuler un "added" antérieur du même brouillon. */
+function planningNotifyEventIsGone(ev){ return ev==="removed" || ev==="deleted"; }
+
+/* Ajoute une entrée à la file d'attente locale (state.planningNotifyQueue),
+   avec une consolidation simple par conseiller+type+date d'audience : si
+   la même audience a déjà un signal "added" en attente et qu'elle en
+   reçoit un "removed"/"deleted" (ou l'inverse), les deux s'annulent — le
+   conseiller n'a, au final, jamais vu son planning réellement changer
+   pour cette audience précise depuis le début du brouillon en cours,
+   inutile de le notifier. Sinon, remplace l'entrée existante par la
+   nouvelle (le cas, rare, de deux événements identiques qui se
+   succèdent). */
+function queuePlanningNotifyEntry(sectionCode, cph, memberId, event, type, date){
+  var q = state.planningNotifyQueue;
+  var idx = -1;
+  for(var i=0; i<q.length; i++){
+    var it = q[i];
+    if(it.sectionCode===sectionCode && it.memberId===memberId && it.type===type && it.date===date){ idx = i; break; }
+  }
+  if(idx===-1){
+    q.push({ sectionCode:sectionCode, cph:cph||"", memberId:memberId, event:event, type:type||"", date:date||"" });
+  } else {
+    var existing = q[idx].event;
+    var cancels = (existing==="added" && planningNotifyEventIsGone(event)) || (planningNotifyEventIsGone(existing) && event==="added");
+    if(cancels){ q.splice(idx, 1); }
+    else { q[idx].cph = cph||q[idx].cph; q[idx].event = event; }
+  }
+  saveState();
+}
+
+/* Nombre d'entrées en attente d'envoi — utilisé par le bandeau affiché
+   sur les écrans de planning (voir renderers.planning/adminAudiences). */
+function planningNotifyQueueCount(){ return (state.planningNotifyQueue||[]).length; }
+
+/* Vide le brouillon sans rien envoyer (bouton "Ignorer" du bandeau) —
+   demande explicite d'un geste volontaire, jamais automatique, pour ne
+   jamais perdre silencieusement des notifications en attente. */
+function discardPlanningNotifyQueue(){
+  state.planningNotifyQueue = [];
+  saveState();
+}
+
+/* Envoie réellement les notifications en attente — UNE SEULE requête par
+   conseiller concerné, même s'il apparaît plusieurs fois dans le
+   brouillon (plusieurs audiences touchées), pour qu'il ne reçoive qu'une
+   seule notification résumant tous ses changements plutôt qu'une rafale.
+   Toujours best-effort par entrée (une requête qui échoue n'empêche pas
+   les autres), jamais bloquant pour l'écran. Vide la file dans tous les
+   cas une fois l'envoi tenté (y compris en cas d'échec réseau partiel :
+   on ne veut pas réessayer indéfiniment des notifications déjà
+   partiellement obsolètes ; voir note dans le README du Worker). */
+function flushPlanningNotifyQueue(){
+  var q = state.planningNotifyQueue||[];
+  if(!q.length) return Promise.resolve();
+  var byMember = {};
+  var order = [];
+  q.forEach(function(it){
+    var key = it.sectionCode+"|"+it.memberId;
+    if(!byMember[key]){ byMember[key] = { sectionCode:it.sectionCode, cph:it.cph, memberId:it.memberId, events:[] }; order.push(key); }
+    byMember[key].events.push({ event:it.event, type:it.type, date:it.date });
+    if(it.cph) byMember[key].cph = it.cph;
+  });
+  var sends = order.map(function(key){ return sendPlanningNotifyBatch(byMember[key]); });
+  state.planningNotifyQueue = [];
+  saveState();
+  return Promise.all(sends).catch(function(){});
+}
+
+/* Envoi effectif vers le Worker externe — jamais attendu par l'appelant
+   (voir flushPlanningNotifyQueue, qui vide la file sans attendre ces
+   promesses), jamais remonté à l'utilisateur en cas d'échec (réseau
    absent, Worker injoignable...) : une notification manquée n'empêche
-   jamais l'enregistrement du planning, et la bannière/l'écran
-   restent de toute façon la source de vérité. */
-function sendPlanningNotifyPing(sectionCode, cph, memberId, event, type, date){
-  if(!PLANNING_PUSH_WORKER_URL) return;
+   jamais l'enregistrement du planning, et la bannière/l'écran restent de
+   toute façon la source de vérité. `events` : tableau {event,type,date},
+   un seul élément pour une modification isolée, plusieurs pour un
+   brouillon groupé — voir buildPayload côté Worker (cph-push-worker/),
+   qui construit un titre/texte adapté dans les deux cas. */
+function sendPlanningNotifyBatch(entry){
+  if(!PLANNING_PUSH_WORKER_URL) return Promise.resolve();
   try{
-    fetch(PLANNING_PUSH_WORKER_URL, {
+    return fetch(PLANNING_PUSH_WORKER_URL, {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ sectionCode: sectionCode, cph: cph||"", memberId: memberId, event: event, type: type||"", date: date||"" })
+      body: JSON.stringify({ sectionCode: entry.sectionCode, cph: entry.cph||"", memberId: entry.memberId, events: entry.events })
     }).catch(function(){});
-  }catch(e){}
+  }catch(e){ return Promise.resolve(); }
 }
 
 /* Propose la restauration d'une sauvegarde personnelle trouvée (voir
@@ -6291,6 +6395,43 @@ function adminSectionSaveReminder(){
   return h("div", {class:"footnote", style:"margin-top:16px"}, "Vos modifications sont envoyées automatiquement à la section quelques secondes après chaque changement. Vous pouvez aussi revenir à l'écran précédent et toucher « Enregistrer et synchroniser » pour forcer l'envoi immédiatement.");
 }
 
+/* Bandeau "notifications de planning en attente" (voir planningNotifyQueue,
+   notifyPlanningEntryChange, flushPlanningNotifyQueue) — affiché en haut
+   des écrans de planning (« Outil de planification » pour
+   président/vice-président, « Planning de la section » pour
+   l'administrateur) dès qu'au moins une modification n'a pas encore été
+   notifiée. Demande explicite de l'utilisateur (décembre 2026) : enchaîner
+   plusieurs modifications ne doit pas déclencher une rafale de
+   notifications — c'est en touchant « Envoyer les notifications » ici
+   qu'elles partent réellement, groupées en une seule par conseiller
+   concerné. `screenName` : pour réafficher le bon écran après l'action
+   (Ignorer/Envoyer). Retourne null si rien n'est en attente, ou si les
+   alertes de planning ne sont de toute façon pas configurées — jamais
+   affiché pour rien. */
+function planningNotifyQueueBanner(screenName){
+  if(!planningPushConfigured()) return null;
+  var n = planningNotifyQueueCount();
+  if(!n) return null;
+  var row = h("div", {class:"btn-row", style:"margin-top:10px; flex-wrap:wrap;"});
+  row.appendChild(h("button", {class:"sheet-btn small ghost", onclick:function(){
+    discardPlanningNotifyQueue();
+    render(screenName);
+  }}, "Ignorer"));
+  row.appendChild(h("button", {class:"sheet-btn small accent", onclick:function(){
+    var count = n;
+    flushPlanningNotifyQueue();
+    toast(count>1 ? "Notifications envoyées." : "Notification envoyée.");
+    render(screenName);
+  }}, "Envoyer "+(n>1 ? "les "+n+" notifications" : "la notification")));
+  return h("div", {class:"banner blue", style:"flex-direction:column; align-items:stretch;"},
+    h("div", null,
+      h("b", null, n+(n>1 ? " modifications de planning " : " modification de planning ")+"en attente de notification"),
+      " — les conseillers concernés ne seront prévenus qu'au moment où vous choisirez d'envoyer, regroupées en une seule notification chacun."
+    ),
+    row
+  );
+}
+
 /* Écran d'atterrissage d'une section administrée : trois cartes (demande
    explicite de l'utilisateur, plutôt que la longue page unique
    précédente qui empilait annuaire, planning puis paramètres) — voir
@@ -6967,6 +7108,9 @@ renderers["sysadmin-section-planning"] = function(root){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des données de la section…")));
     return;
   }
+
+  var notifyBanner = planningNotifyQueueBanner("sysadmin-section-planning");
+  if(notifyBanner) root.appendChild(notifyBanner);
 
   if(adminWideLayout()){
     renderAdminPlanningWide(root, {
@@ -14489,6 +14633,9 @@ renderers["mes-redactions"] = function(root){
 renderers["planification"] = function(root){
   root.appendChild(h("p", {class:"lede"}, "Programmez les BJ, BCO et BCO MEE de la section et répartissez présidences et assesseurs — les propositions se classent selon la charge déjà enregistrée de chaque conseiller."));
 
+  var planificationNotifyBanner = planningNotifyQueueBanner("planification");
+  if(planificationNotifyBanner) root.appendChild(planificationNotifyBanner);
+
   /* Refonte de la liste (décembre 2026, demande explicite de l'utilisateur :
      « l'outil de planification n'est pas très pratique ») — le sélecteur de
      mois (navigation ←/→, un mois affiché à la fois) cède la place à une
@@ -17241,6 +17388,7 @@ renderers.settings = function(root){
           });
         }));
         remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "Prévient quand une audience à venir où vous êtes désigné(e) est ajoutée, quand vous en êtes retiré(e), ou quand elle est supprimée — pas pour un simple changement d’horaire. Sur iPhone, l’application doit d’abord avoir été ajoutée à l’écran d’accueil."));
+        remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:4px"}, "Sur Android, si la notification n’arrive que lorsque vous rouvrez Chrome : certains téléphones (Samsung, Xiaomi, Huawei…) limitent Chrome en arrière-plan par souci de batterie. Dans Paramètres → Batterie → Gestion de la batterie des applications, cherchez Chrome et choisissez « Sans restriction » (ou « Ne pas optimiser »)."));
       }
     }
   }
