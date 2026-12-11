@@ -7,7 +7,7 @@
    Pensez à incrémenter CACHE_NAME à chaque nouvelle version envoyée aux
    testeurs : cela force la suppression de l'ancien cache et le
    téléchargement de la nouvelle version au prochain lancement. */
-var CACHE_NAME = "cph-toolbox-v24";
+var CACHE_NAME = "cph-toolbox-v25";
 var CORE_ASSETS = [
   "./",
   "./index.html",
@@ -70,6 +70,46 @@ self.addEventListener("fetch", function(event){
         }
         return res;
       }).catch(function(){ return cached; });
+    })
+  );
+});
+
+/* Notifications de changement de planning (décembre 2026) — voir
+   index.html, module NOTIFICATIONS DE CHANGEMENT DE PLANNING, et le
+   service externe cph-push-worker/ qui envoie ces notifications. Ce
+   gestionnaire n'a aucune décision à prendre : le service externe a déjà
+   choisi le titre, le texte, l'étiquette de regroupement (tag — permet
+   de remplacer une notification obsolète par une plus récente plutôt que
+   d'empiler les deux) et l'URL à ouvrir ; il ne reste qu'à les afficher.
+   N'ajoute AUCUNE donnée personnelle ni dépendance au cache ci-dessus :
+   module entièrement indépendant du reste de ce fichier. */
+self.addEventListener("push", function(event){
+  var data = {};
+  try{ data = event.data ? event.data.json() : {}; }catch(e){ /* payload illisible, notification générique */ }
+  var title = data.title || "Mon Assistant CPH";
+  var options = {
+    body: data.body || "",
+    tag: data.tag || "cph-toolbox",
+    icon: "./icons/icon-192.png",
+    badge: "./icons/icon-192.png",
+    data: { url: data.url || "./" }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+/* Un clic sur la notification ramène au premier plan un onglet déjà
+   ouvert de l'application s'il y en a un, plutôt que d'en ouvrir un
+   nouveau systématiquement — cohérent avec le comportement d'une PWA
+   installée. */
+self.addEventListener("notificationclick", function(event){
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || "./";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(list){
+      for(var i=0; i<list.length; i++){
+        if("focus" in list[i]) return list[i].focus();
+      }
+      if(self.clients.openWindow) return self.clients.openWindow(url);
     })
   );
 });
