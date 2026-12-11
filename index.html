@@ -3250,8 +3250,8 @@ function pullVacationStatsAggregate(sectionCode){
    totalement inerte (planningPushSupported()/planningPushConfigured()
    renvoient false, le réglage affiche "Pas encore configuré") — aucune
    régression possible sur le reste de l'application. */
-var PLANNING_PUSH_VAPID_PUBLIC_KEY = "";
-var PLANNING_PUSH_WORKER_URL = "";
+var PLANNING_PUSH_VAPID_PUBLIC_KEY = "BDAAMXhaWmqGxuv-pXUEWuWucUsmjZPuEUwm5uK-6m6I78a1-NCbOBbusQ0q8-Qbdlb9oxS_HmBW4zEqoqzVCH4";
+var PLANNING_PUSH_WORKER_URL = "https://cph-planning-notify.cph-beziers.workers.dev/notify";
 
 function urlBase64ToUint8Array(base64String){
   var padding = "=".repeat((4 - base64String.length % 4) % 4);
