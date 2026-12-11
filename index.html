@@ -1625,6 +1625,17 @@ var DEFAULT_STATE = {
        avec autorisation explicite du navigateur), pour les rédactions
        qui arrivent à échéance ou sont en retard. */
     redactionReminders:false,
+    /* Alertes de changement de planning (voir module NOTIFICATIONS DE
+       CHANGEMENT DE PLANNING plus bas, décembre 2026, demande explicite
+       de l'utilisateur) — contrairement à ritaReminders/redactionReminders
+       ci-dessus (qui ne se déclenchent qu'à l'ouverture de l'app), celle-ci
+       s'appuie sur un abonnement Web Push véritable (PushManager), capable
+       d'arriver même application fermée. Ce booléen ne reflète que
+       l'INTENTION de l'utilisateur (reflété côté Réglages) ; l'abonnement
+       réel (navigator.serviceWorker...pushManager) est un objet séparé,
+       propre au navigateur, qu'ensurePlanningPushSubscription() recrée au
+       besoin si jamais perdu. */
+    planningPushEnabled:false,
     /* Signature manuscrite (tracée au doigt/souris dans Réglages),
        enregistrée en PNG data-URL. Vide = aucune signature enregistrée.
        Apposée automatiquement, en complément de la mention de validation
@@ -1962,6 +1973,7 @@ function migrate(parsed){
       s.profile.ensapUrl = typeof p.ensapUrl==="string" ? p.ensapUrl : DEFAULT_STATE.profile.ensapUrl;
       s.profile.ritaReminders = p.ritaReminders===true;
       s.profile.redactionReminders = p.redactionReminders===true;
+      s.profile.planningPushEnabled = p.planningPushEnabled===true;
       s.profile.signature = (typeof p.signature==="string" && /^data:image\/png;base64,/.test(p.signature) && p.signature.length<400000) ? p.signature : "";
       s.profile.memberId = (typeof p.memberId==="string" && p.memberId) ? p.memberId : null;
     }
@@ -2818,6 +2830,11 @@ function markSyncDone(){
   state.sync.lastSyncedSnapshot = JSON.stringify(syncPayloadFromState());
   saveState();
   pingMyPresence();
+  /* Voir module NOTIFICATIONS DE CHANGEMENT DE PLANNING : chaque
+     synchronisation réussie est une occasion peu coûteuse de vérifier que
+     l'abonnement Web Push (s'il est activé) est toujours bien en place,
+     sans avoir besoin d'un hook de démarrage séparé. */
+  ensurePlanningPushSubscription();
 }
 
 /* Signale, pour le nouvel écran administrateur « Dernières connexions »
@@ -2941,6 +2958,10 @@ function personalBackupPayload(){
   return {
     v: 1,
     theme: state.theme,
+    /* planningPushEnabled n'est volontairement PAS repris ici : c'est un
+       abonnement Web Push propre à CET appareil/navigateur (voir module
+       NOTIFICATIONS DE CHANGEMENT DE PLANNING) — le restaurer sur un autre
+       appareil activerait un réglage sans abonnement réel derrière. */
     profile: { ritaReminders: state.profile.ritaReminders, redactionReminders: state.profile.redactionReminders },
     vacations: state.vacations,
     bj: state.bj,
@@ -3179,6 +3200,196 @@ function pullVacationStatsAggregate(sectionCode){
       return agg;
     });
   });
+}
+
+/* =================================================================
+   NOTIFICATIONS DE CHANGEMENT DE PLANNING (Web Push) — décembre 2026
+   ------------------------------------------------------------------
+   Demande explicite de l'utilisateur : « Le plus important c'est que les
+   conseillers reçoivent une notification car leur planning à venir a
+   changé » — et, après discussion sur les options possibles, le choix
+   retenu est une VRAIE notification push (arrive même application
+   fermée, téléphone verrouillé), pas seulement un rappel à l'ouverture
+   de l'app comme ritaReminders/redactionReminders ci-dessus.
+
+   Pourquoi ce n'est pas une Cloud Function Firebase : le planning est
+   entièrement chiffré avant d'arriver sur Firestore (voir module
+   SYNCHRONISATION CHIFFRÉE plus haut) — aucun service côté serveur ne
+   peut donc "voir" qu'une audience a changé pour quelqu'un. Et le
+   commentaire en tête de firestore.rules est explicite : ce projet a
+   délibérément choisi de ne jamais dépendre d'une Cloud Function, pour
+   rester sur l'offre Firebase gratuite sans carte bancaire. Déployer une
+   Cloud Function (donc le forfait payant "Blaze") pour cette seule
+   fonctionnalité serait revenir sur ce choix.
+
+   Architecture retenue à la place (voir échange avec l'utilisateur) :
+   Web Push standard (RFC 8291/8292, PushManager côté navigateur), géré
+   par un petit service EXTERNE à Firebase — un Cloudflare Worker, dont le
+   forfait gratuit ne demande pas non plus de carte bancaire — qui ne
+   fait qu'une chose : recevoir un signal en clair (section, conseiller,
+   type d'événement, date d'audience — jamais de nom, jamais le contenu
+   du planning) et envoyer la notification correspondante à l'abonné
+   concerné. C'est l'appareil qui ENREGISTRE la modification (président,
+   vice-président ou administrateur — le seul à avoir, à cet instant,
+   le planning déchiffré en mémoire) qui calcule ce qui a changé et
+   envoie ce signal ; voir notifyPlanningEntryChange plus bas, appelée
+   depuis openPlanningForm/openAdminAudienceForm.
+
+   Côté Firestore (voir pushSubscriptions/{sectionCode} dans
+   firestore.rules, même schéma que "presence") : un abonnement Web Push
+   (endpoint + clés publiques p256dh/auth) par conseiller ayant activé le
+   réglage « Alertes planning » dans Réglages — jamais chiffré, puisqu'il
+   ne s'agit que d'une adresse de livraison technique, pas d'une donnée
+   personnelle. Le Worker externe le lit avec le même "get" public que le
+   reste (protégé par le code de section, jamais listable).
+
+   PLANNING_PUSH_VAPID_PUBLIC_KEY et PLANNING_PUSH_WORKER_URL restent
+   volontairement vides tant que le Worker n'a pas été déployé et la
+   paire de clés VAPID générée (voir cloudflare-worker/ fourni à part,
+   hors de ce dépôt) : tant qu'ils le sont, toute la fonctionnalité reste
+   totalement inerte (planningPushSupported()/planningPushConfigured()
+   renvoient false, le réglage affiche "Pas encore configuré") — aucune
+   régression possible sur le reste de l'application. */
+var PLANNING_PUSH_VAPID_PUBLIC_KEY = "";
+var PLANNING_PUSH_WORKER_URL = "";
+
+function urlBase64ToUint8Array(base64String){
+  var padding = "=".repeat((4 - base64String.length % 4) % 4);
+  var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  var rawData = atob(base64);
+  var outputArray = new Uint8Array(rawData.length);
+  for(var i=0; i<rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+function planningPushSupported(){
+  try{
+    return "serviceWorker" in navigator && "PushManager" in window && typeof Notification !== "undefined";
+  }catch(e){ return false; }
+}
+function planningPushConfigured(){
+  return !!(PLANNING_PUSH_VAPID_PUBLIC_KEY && PLANNING_PUSH_WORKER_URL);
+}
+
+/* Active l'abonnement sur CET appareil : autorisation déjà accordée par
+   l'appelant (voir renderers.settings, même principe que
+   redactionReminders — la demande de permission doit suivre un geste de
+   l'utilisateur, exigence du navigateur, notamment sur iPhone). Rejette
+   si la section n'est pas synchronisée ou si aucune fiche n'est choisie :
+   sans l'un ou l'autre, il n'y a ni destinataire ni document où écrire
+   l'abonnement. */
+function enablePlanningPushAlerts(){
+  if(!planningPushSupported() || !planningPushConfigured()) return Promise.reject(new Error("push-unavailable"));
+  if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId) return Promise.reject(new Error("no-sync-context"));
+  var sectionCode = state.sync.sectionCode, memberId = state.profile.memberId;
+  return navigator.serviceWorker.ready.then(function(registration){
+    return registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(PLANNING_PUSH_VAPID_PUBLIC_KEY)
+    });
+  }).then(function(subscription){
+    return window.__fbFirestore.setPushSubscriptionEntry(sectionCode, memberId, subscription.toJSON());
+  });
+}
+
+/* Best-effort : jamais bloquant, jamais d'erreur remontée à
+   l'utilisateur — au pire, l'abonnement expire naturellement côté
+   navigateur/Firestore reste inchangé (prochaine tentative au prochain
+   chargement de l'app). */
+function disablePlanningPushAlerts(){
+  var sectionCode = state.sync && state.sync.sectionCode, memberId = state.profile.memberId;
+  return Promise.resolve().then(function(){
+    if(!planningPushSupported() || !("serviceWorker" in navigator)) return;
+    return navigator.serviceWorker.getRegistration().then(function(registration){
+      if(!registration) return;
+      return registration.pushManager.getSubscription().then(function(subscription){
+        if(subscription) return subscription.unsubscribe();
+      });
+    });
+  }).catch(function(){}).then(function(){
+    if(sectionCode && memberId) return window.__fbFirestore.deletePushSubscriptionEntry(sectionCode, memberId).catch(function(){});
+  });
+}
+
+/* Appelée une fois au démarrage de l'application (voir plus bas) : si le
+   réglage est activé mais qu'aucun abonnement actif n'existe plus côté
+   navigateur (changement d'appareil, abonnement expiré...), tente de le
+   recréer silencieusement — sans jamais redemander l'autorisation (qui
+   exigerait un geste de l'utilisateur) : si elle n'est plus accordée,
+   abandonne simplement sans rien afficher. */
+function ensurePlanningPushSubscription(){
+  if(!state.profile.planningPushEnabled) return;
+  if(!planningPushSupported() || !planningPushConfigured()) return;
+  if(typeof Notification==="undefined" || Notification.permission!=="granted") return;
+  if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId) return;
+  enablePlanningPushAlerts().catch(function(err){
+    if(window.console && console.warn) console.warn("Abonnement aux alertes de planning non renouvelé :", err);
+  });
+}
+
+/* Identifiants RÉELS (memberId de sectionMembers) concernés par un
+   enregistrement de planning — résout "__self__" (voir OTHER_SECTION_ID
+   et roleSelect dans openPlanningForm) vers l'identité de l'appareil qui
+   enregistre, et ignore OTHER_SECTION_ID (ne désigne personne en
+   particulier, rien à notifier). */
+function planningEntryRealMemberIds(entry, selfMemberId){
+  if(!entry) return [];
+  var ids = [];
+  if(entry.president) ids.push(entry.president);
+  (entry.assesseurs||[]).forEach(function(id){ if(id) ids.push(id); });
+  return ids
+    .map(function(id){ return id==="__self__" ? selfMemberId : id; })
+    .filter(function(id){ return id && id!==OTHER_SECTION_ID; });
+}
+
+/* Cœur du module : compare l'état d'UN enregistrement de planning (un
+   seul collège, voir groupPlanningByAudience pour la fusion des deux)
+   avant/après une modification, et envoie un signal pour chaque
+   conseiller concerné. `before`/`after` valent null pour une création
+   (before=null) ou une suppression (after=null). Portée volontairement
+   limitée aux audiences À VENIR (une audience passée ne concerne plus
+   personne) et à l'ajout/retrait d'une désignation (pas au changement de
+   date/heure d'une audience déjà désignée : voir échange avec
+   l'utilisateur, qui n'a retenu que "nouvelle audience", "retiré d'une
+   audience" et "audience supprimée"). Toujours best-effort (try/catch
+   englobant) : ne doit jamais faire échouer l'enregistrement du planning
+   lui-même, qui reste la seule opération réellement importante ici. */
+function notifyPlanningEntryChange(sectionCode, cph, before, after, selfMemberId){
+  try{
+    if(!planningPushConfigured()) return;
+    if(!sectionCode) return;
+    var date = (after && after.date) || (before && before.date);
+    if(!date || date < todayISO()) return;
+    var type = (after && after.type) || (before && before.type);
+    var beforeIds = planningEntryRealMemberIds(before, selfMemberId);
+    var afterIds = planningEntryRealMemberIds(after, selfMemberId);
+    if(!after){
+      beforeIds.forEach(function(id){ sendPlanningNotifyPing(sectionCode, cph, id, "deleted", type, date); });
+      return;
+    }
+    var added = afterIds.filter(function(id){ return beforeIds.indexOf(id)===-1; });
+    var removed = beforeIds.filter(function(id){ return afterIds.indexOf(id)===-1; });
+    added.forEach(function(id){ sendPlanningNotifyPing(sectionCode, cph, id, "added", type, date); });
+    removed.forEach(function(id){ sendPlanningNotifyPing(sectionCode, cph, id, "removed", type, date); });
+  }catch(e){
+    if(window.console && console.warn) console.warn("Notification de changement de planning non envoyée :", e);
+  }
+}
+
+/* Envoi effectif vers le Worker externe — jamais attendu (pas de
+   "return"), jamais remonté à l'utilisateur en cas d'échec (réseau
+   absent, Worker injoignable...) : une notification manquée n'empêche
+   jamais l'enregistrement du planning, et la bannière/l'écran
+   restent de toute façon la source de vérité. */
+function sendPlanningNotifyPing(sectionCode, cph, memberId, event, type, date){
+  if(!PLANNING_PUSH_WORKER_URL) return;
+  try{
+    fetch(PLANNING_PUSH_WORKER_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ sectionCode: sectionCode, cph: cph||"", memberId: memberId, event: event, type: type||"", date: date||"" })
+    }).catch(function(){});
+  }catch(e){}
 }
 
 /* Propose la restauration d'une sauvegarde personnelle trouvée (voir
@@ -13063,6 +13274,7 @@ function openPlanningForm(existing, defaultType, prefill){
     } else {
       state.planning.push(entry);
     }
+    notifyPlanningEntryChange(state.sync && state.sync.sectionCode, state.profile.cph, isEdit ? existing : null, entry, state.profile.memberId);
     saveState(); closeSheet();
     planningViewType = entry.type;
     planningViewMonth = monthKey(entry.date);
@@ -13078,6 +13290,7 @@ function openPlanningForm(existing, defaultType, prefill){
   if(isEdit){
     actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
       state.planning = state.planning.filter(function(p){ return p.id!==draft.id; });
+      notifyPlanningEntryChange(state.sync && state.sync.sectionCode, state.profile.cph, draft, null, state.profile.memberId);
       saveState(); closeSheet(); render("planification"); scheduleSectionAutoPush(); toast("Date supprimée.");
     }}, "Supprimer cette date"));
   }
@@ -15105,6 +15318,7 @@ function openAdminAudienceForm(group){
       } else {
         adminBuffer.planning.push(entry);
       }
+      notifyPlanningEntryChange(adminBuffer.sectionCode, adminBuffer.cph, existing || null, entry, null);
     });
 
     closeSheet();
@@ -15117,6 +15331,10 @@ function openAdminAudienceForm(group){
     actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
       var idsToRemove = COLLEGES.map(function(c){ return ids[c]; });
       adminBuffer.planning = adminBuffer.planning.filter(function(p){ return idsToRemove.indexOf(p.id)===-1; });
+      COLLEGES.forEach(function(col){
+        var existing = group.byCollege[col];
+        if(existing) notifyPlanningEntryChange(adminBuffer.sectionCode, adminBuffer.cph, existing, null, null);
+      });
       closeSheet(); render("sysadmin-section-planning"); scheduleAdminAutoPush(); toast("Audience supprimée.");
     }}, "Supprimer cette audience"));
   }
@@ -16402,71 +16620,33 @@ renderers["liens-utiles"] = function(root){
     return settings.defaultTimes[t.id] && (settings.defaultTimes[t.id].debut || settings.defaultTimes[t.id].fin);
   });
 
-  /* Contrairement aux blocs ci-dessous (liens de section, horaires), la
-     section "Outils" qui suit est statique — toujours affichée, sans
-     condition de configuration — donc l'écran n'est plus jamais
-     complètement vide : on ne retourne plus en l'absence de liens ou
-     d'horaires configurés, seul le message "Aucune information…"
-     disparaît une fois qu'au moins un lien, un horaire ou un outil
-     existe (ce qui est désormais toujours vrai). */
+  /* Contrairement aux blocs qui suivent (liens de section, horaires), la
+     section "Outils" est statique — toujours affichée, sans condition de
+     configuration — donc l'écran n'est plus jamais complètement vide : on
+     ne retourne plus en l'absence de liens ou d'horaires configurés, seul
+     le message "Aucune information…" disparaît une fois qu'au moins un
+     lien, un horaire ou un outil existe (ce qui est désormais toujours
+     vrai). */
   if(!visible.length && !timeRows.length){
     root.appendChild(h("div", {class:"banner"},
       h("span", null, "Aucune information n’est encore configurée pour votre section — en attendant, retrouvez ci-dessous les outils disponibles.")
     ));
   }
 
-  root.appendChild(h("p", {class:"lede"}, "Accès rapide aux ressources et horaires utiles à votre section."));
+  root.appendChild(h("p", {class:"lede"}, "Accès rapide aux outils, ressources et horaires utiles à votre section."));
 
-  if(visible.length){
-    var panel = h("div", {class:"panel"});
-    visible.forEach(function(l){
-      panel.appendChild(h("a", {href:l.url, target:"_blank", rel:"noopener", class:"row-click link-row"},
-        h("div", {class:"ic"}, icon(l.icon)),
-        h("div", {class:"rc-main"},
-          h("div", {class:"rc-title"}, l.label),
-          h("div", {class:"rc-sub"}, l.sub)
-        ),
-        icon("ic-chev", "chev")
-      ));
-    });
-    root.appendChild(panel);
-    if(visible.length < links.length){
-      root.appendChild(h("div", {class:"footnote"}, "D’autres liens apparaîtront ici automatiquement dès qu’ils seront configurés pour votre section."));
-    }
-  }
-
-  if(timeRows.length){
-    root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Horaires par défaut"));
-    var timesPanel = h("div", {class:"panel"});
-    timeRows.forEach(function(t){
-      var dt = settings.defaultTimes[t.id];
-      timesPanel.appendChild(h("div", {class:"info-row"},
-        h("div", {class:"info-label"}, t.label),
-        h("div", {class:"info-value"}, [dt.debut, dt.fin].filter(Boolean).map(function(v){ return v.replace(":","h"); }).join(" – ") || "—")
-      ));
-    });
-    root.appendChild(timesPanel);
-  }
-
-  /* Le bloc "Contacts" (greffier de section, président(e)/vice-président(e)
-     de section et de CPH, fiches institutionnelles) a été retiré d'ici — il
-     faisait doublon avec « Contacts utiles » de l'écran Annuaire du CPH
-     (voir renderers["annuaire-cph"]), qui reste désormais la seule source
-     pour ces informations (voir échange avec l'utilisateur : « les contacts
-     utiles sont dans Annuaire, on va donc les supprimer de "liens
-     utiles" »). Ce bloc-là n'a par ailleurs plus besoin de l'annuaire
-     partagé du CPH pour s'afficher (voir le commentaire dans
-     renderers["annuaire-cph"]), donc rien n'est perdu pour un CPH qui n'a
-     pas encore activé cette fonctionnalité. */
-
-  /* Section "Outils" : à la différence des blocs ci-dessus, ce ne sont pas
+  /* Ordre de l'écran (demande explicite de l'utilisateur, décembre 2026 :
+     « je veux d'abord les outils, puis les liens, puis les horaires ») :
+     Outils en tête (toujours présents), puis Liens de section (si
+     configurés), puis Horaires par défaut (si configurés). Section
+     "Outils" : à la différence des deux blocs qui suivent, ce ne sont pas
      des liens externes configurés par section mais des outils intégrés à
      l'application elle-même — toujours disponibles, quel que soit le CPH
      ou la section. Démarre toujours une évaluation vierge (voir
      resetFauteDirigeantState()) : aucune donnée saisie sur l'écran de
      l'outil n'est conservée d'un passage à l'autre (voir le commentaire
      au-dessus de FAUTE_DIRIGEANT_QUESTIONS). */
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Outils"));
+  root.appendChild(h("div", {class:"section-title"}, "Outils"));
   var toolsPanel = h("div", {class:"panel"});
   /* "Présider un BJ" (demande explicite de l'utilisateur, décembre 2026) :
      déplacé ici depuis "Mes activités" sur l'accueil, en tête de la
@@ -16539,7 +16719,51 @@ renderers["liens-utiles"] = function(root){
     h("span", {class:"badge amber", style:"flex:none"}, "Bientôt")
   ));
   root.appendChild(toolsPanel);
+
+  if(visible.length){
+    root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Liens"));
+    var panel = h("div", {class:"panel"});
+    visible.forEach(function(l){
+      panel.appendChild(h("a", {href:l.url, target:"_blank", rel:"noopener", class:"row-click link-row"},
+        h("div", {class:"ic"}, icon(l.icon)),
+        h("div", {class:"rc-main"},
+          h("div", {class:"rc-title"}, l.label),
+          h("div", {class:"rc-sub"}, l.sub)
+        ),
+        icon("ic-chev", "chev")
+      ));
+    });
+    root.appendChild(panel);
+    if(visible.length < links.length){
+      root.appendChild(h("div", {class:"footnote"}, "D’autres liens apparaîtront ici automatiquement dès qu’ils seront configurés pour votre section."));
+    }
+  }
+
+  if(timeRows.length){
+    root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Horaires par défaut"));
+    var timesPanel = h("div", {class:"panel"});
+    timeRows.forEach(function(t){
+      var dt = settings.defaultTimes[t.id];
+      timesPanel.appendChild(h("div", {class:"info-row"},
+        h("div", {class:"info-label"}, t.label),
+        h("div", {class:"info-value"}, [dt.debut, dt.fin].filter(Boolean).map(function(v){ return v.replace(":","h"); }).join(" – ") || "—")
+      ));
+    });
+    root.appendChild(timesPanel);
+  }
+
+  /* Le bloc "Contacts" (greffier de section, président(e)/vice-président(e)
+     de section et de CPH, fiches institutionnelles) a été retiré d'ici — il
+     faisait doublon avec « Contacts utiles » de l'écran Annuaire du CPH
+     (voir renderers["annuaire-cph"]), qui reste désormais la seule source
+     pour ces informations (voir échange avec l'utilisateur : « les contacts
+     utiles sont dans Annuaire, on va donc les supprimer de "liens
+     utiles" »). Ce bloc-là n'a par ailleurs plus besoin de l'annuaire
+     partagé du CPH pour s'afficher (voir le commentaire dans
+     renderers["annuaire-cph"]), donc rien n'est perdu pour un CPH qui n'a
+     pas encore activé cette fonctionnalité. */
 };
+
 
 renderers["admin-cph"] = function(root){
   /* Élargi (décembre 2026) pour correspondre exactement à la condition déjà
@@ -16976,6 +17200,49 @@ renderers.settings = function(root){
       });
     }));
     remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "Une notification s’affiche à l’ouverture de l’application si une rédaction arrive à échéance sous 7 jours ou est en retard — en plus de la bannière déjà visible sur l’accueil."));
+
+    /* Alertes de changement de planning (voir module NOTIFICATIONS DE
+       CHANGEMENT DE PLANNING, décembre 2026, demande explicite de
+       l'utilisateur) — contrairement au rappel ci-dessus, une vraie
+       notification push, qui peut arriver même application fermée.
+       Nécessite une section synchronisée ET une fiche choisie (seul
+       moyen de savoir où enregistrer l'abonnement et à qui l'adresser) ;
+       reste invisible/inerte tant que planningPushConfigured() ne l'est
+       pas (Worker pas encore déployé — voir ce module), pour ne jamais
+       laisser un réglage activable sans effet réel. */
+    if(planningPushSupported() && planningPushConfigured()){
+      if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId){
+        remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:14px"}, "Les alertes de changement de planning demandent d’abord d’activer la synchronisation de votre section et de choisir votre fiche (voir « Synchronisation » ci-dessus)."));
+      } else {
+        remindersPanel.appendChild(boolField("M’alerter si mon planning à venir change (bêta)", p.planningPushEnabled, function(v){
+          if(!v){
+            p.planningPushEnabled = false; saveState(); render("settings");
+            disablePlanningPushAlerts();
+            return;
+          }
+          if(Notification.permission==="denied"){
+            toast("Les notifications sont bloquées pour cette application dans les réglages du navigateur.");
+            return;
+          }
+          function doSubscribe(){
+            enablePlanningPushAlerts().then(function(){
+              p.planningPushEnabled = true; saveState(); render("settings");
+              toast("Alertes activées : vous serez notifié(e) si une audience à venir vous concernant est ajoutée, retirée ou annulée.");
+            }).catch(function(err){
+              if(window.console && console.warn) console.warn("Activation des alertes de planning impossible :", err);
+              toast("Impossible d’activer les alertes pour l’instant (connexion ?).");
+              render("settings");
+            });
+          }
+          if(Notification.permission==="granted"){ doSubscribe(); return; }
+          Notification.requestPermission().then(function(perm){
+            if(perm!=="granted"){ toast("Autorisation refusée."); render("settings"); return; }
+            doSubscribe();
+          });
+        }));
+        remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "Prévient quand une audience à venir où vous êtes désigné(e) est ajoutée, quand vous en êtes retiré(e), ou quand elle est supprimée — pas pour un simple changement d’horaire. Sur iPhone, l’application doit d’abord avoir été ajoutée à l’écran d’accueil."));
+      }
+    }
   }
   root.appendChild(remindersPanel);
 
@@ -17403,6 +17670,21 @@ render(navStack[navStack.length-1]);
       var patch = {};
       patch[memberId] = { iv: envelope.iv, ciphertext: envelope.ciphertext, updatedAt: serverTimestamp() };
       return setDoc(doc(db, "vacationStats", sectionCode), { members: patch }, { merge: true });
+    },
+    /* ABONNEMENTS AUX NOTIFICATIONS DE PLANNING (voir module dédié dans le
+       script classique, et firestore.rules) — même schéma que "presence"
+       ci-dessus, mais ici le contenu (endpoint + clés publiques du Web
+       Push standard) n'a pas besoin d'être chiffré : ce n'est qu'une
+       adresse de livraison technique, jamais une donnée personnelle. */
+    setPushSubscriptionEntry: function(sectionCode, memberId, subscriptionJSON){
+      var patch = {};
+      patch[memberId] = { subscription: subscriptionJSON, updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "pushSubscriptions", sectionCode), { members: patch }, { merge: true });
+    },
+    deletePushSubscriptionEntry: function(sectionCode, memberId){
+      var patch = {};
+      patch[memberId] = { subscription: null, updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "pushSubscriptions", sectionCode), { members: patch }, { merge: true });
     }
   };
 
