@@ -1722,6 +1722,23 @@ var DEFAULT_STATE = {
      applySyncPayloadToState : synchronisé exactement comme sectionMembers
      et planning, jamais disponible sans synchronisation Firebase active. */
   deliberations:[],
+  /* Journal des échanges/remplacements validés en LIBRE-SERVICE entre
+     conseillers (voir performExchange/performReplacement) — demande
+     explicite de l'utilisateur, décembre 2026 : « Peut-on tracer dans les
+     stats le nombre d'échanges effectués directement entre conseillers ? »
+     Une entrée par opération (jamais par audience modifiée — un vrai
+     échange touche deux audiences mais compte pour UN échange) :
+     {date (jour où l'échange a été validé, pas la date de l'audience),
+     kind:"exchange"|"replacement", college}. Jamais de nom, jamais
+     l'identifiant des deux conseillers concernés — seul le nombre et sa
+     répartition par collège/nature intéressent les statistiques, jamais
+     qui a échangé avec qui. Synchronisé exactement comme sectionMembers,
+     planning et deliberations (voir syncPayloadFromState/
+     applySyncPayloadToState ET tous les points de l'espace administrateur
+     qui relisent/réécrivent ce même quatuor de champs — un oubli ici
+     écraserait silencieusement le journal au prochain envoi, comme pour
+     deliberations, voir son propre commentaire). */
+  exchangeLog:[],
   /* Vestige de l'ancien parcours guidé « Outil de planification » (partage
      JSON entre président et vice-président, envoi au greffe, diffusion à
      la section), remplacé par un simple téléchargement JPEG du planning
@@ -2111,6 +2128,7 @@ function migrate(parsed){
       }).filter(function(pl){ return pl.date; });
     }
     s.deliberations = sanitizeDeliberationsArray(parsed.deliberations);
+    s.exchangeLog = sanitizeExchangeLogArray(parsed.exchangeLog);
     s.planningFlowStep = (typeof parsed.planningFlowStep==="number" && parsed.planningFlowStep>=0 && parsed.planningFlowStep<=4) ? Math.floor(parsed.planningFlowStep) : 0;
     if(parsed.myPlanning && typeof parsed.myPlanning==="object"){
       var mp = parsed.myPlanning;
@@ -2733,7 +2751,22 @@ function defaultSectionSettings(){
        principe que contacts.presidentCph/vicePresidentCph plus haut : une
        seule vraie liste pour tout le CPH, jamais une copie par section
        divergente. */
-    cphGreffiers: []
+    cphGreffiers: [],
+    /* Département (code INSEE à 2/3 caractères, ex. "34", "971") sur lequel
+       surveiller la vigilance météo rouge de Météo-France — demande
+       explicite de l'utilisateur (décembre 2026) : « je veux bien [qu'un
+       service d'alerte météo rouge] alerte par notification les P et VP du
+       conseil et l'administrateur, et par notification de prévention tous
+       les conseillers ». UN SEUL département par CPH (toutes les sections
+       d'un même CPH couvrent le même territoire) : propagé IDENTIQUE à
+       toutes les sections du CPH à chaque modification (voir
+       propagateWeatherDepartmentToAllSections), même principe que
+       contacts.presidentCph/cphGreffiers ci-dessus — réservé à
+       l'administrateur (voir renderers["sysadmin-section-settings"]).
+       Vide tant que l'administrateur n'a pas activé la surveillance pour ce
+       CPH : la vérification météo (voir cph-push-worker, module VIGILANCE
+       MÉTÉO) ignore alors ce CPH. */
+    weatherDepartment: ""
   };
 }
 /* Normalisation défensive (même esprit que migrate()) : reconstruit
@@ -2793,6 +2826,9 @@ function sanitizeSectionSettings(raw){
       };
     });
   }
+  if(typeof raw.weatherDepartment==="string" && /^(2[AB]|\d{2,3})$/.test(raw.weatherDepartment.trim().toUpperCase())){
+    out.weatherDepartment = raw.weatherDepartment.trim().toUpperCase();
+  }
   return out;
 }
 /* Ce que la synchronisation transmet : l'annuaire des conseillers, le
@@ -2808,7 +2844,7 @@ function sanitizeSectionSettings(raw){
    pushSectionSyncPayload, aucune fusion champ-par-champ possible sur un
    contenu chiffré en bloc). */
 function syncPayloadFromState(){
-  return { sectionMembers: state.sectionMembers, planning: state.planning, sectionSettings: state.sectionSettings, deliberations: state.deliberations };
+  return { sectionMembers: state.sectionMembers, planning: state.planning, sectionSettings: state.sectionSettings, deliberations: state.deliberations, exchangeLog: state.exchangeLog };
 }
 /* Détection du retrait d'accès (voir échange avec l'utilisateur : « lorsqu'un
    utilisateur est supprimé... il ne faut plus qu'il puisse accéder à la
@@ -2838,12 +2874,14 @@ function applySyncPayloadToState(payload){
     state.sectionSettings = defaultSectionSettings();
     state.myPlanning = clone(DEFAULT_STATE.myPlanning);
     state.deliberations = [];
+    state.exchangeLog = [];
     return;
   }
   state.sectionMembers = incomingMembers;
   state.planning = (payload && Array.isArray(payload.planning)) ? payload.planning : [];
   state.sectionSettings = sanitizeSectionSettings(payload && payload.sectionSettings);
   state.deliberations = sanitizeDeliberationsArray(payload && payload.deliberations);
+  state.exchangeLog = sanitizeExchangeLogArray(payload && payload.exchangeLog);
   /* Fonction en section et fonction au niveau du CPH : relues ici depuis
      l'annuaire tout juste synchronisé, à CHAQUE synchronisation réussie,
      plutôt qu'une seule fois au moment de "Changer mon identité" (voir
@@ -4272,7 +4310,7 @@ function openAdminCreateSectionSheet(cph, section){
         entry.pinHash = hash;
         adminMemberPins[entry.id] = pin;
         var code = generateSectionCode();
-        return pushSectionSyncPayload(code, cph, section, {sectionMembers:[entry], planning:[], deliberations:[]}).then(function(){
+        return pushSectionSyncPayload(code, cph, section, {sectionMembers:[entry], planning:[], deliberations:[], exchangeLog:[]}).then(function(){
           return registerSectionInAdminRegistry(adminSessionCode, cph, section, code);
         }).then(function(){
           var pinUpdate = {}; pinUpdate[entry.id] = pin;
@@ -4334,7 +4372,7 @@ function openAdminIndexSectionSheet(cph, section){
 
 function openAdminSection(cph, section, sectionCode){
   clearAdminAutoPush(); // n'importe quel envoi automatique programmé concernait l'ancienne section ouverte, le cas échéant
-  adminBuffer = {cph:cph, section:section, sectionCode:sectionCode, sectionMembers:[], planning:[], sectionSettings:defaultSectionSettings(), deliberations:[], presence:{}, loaded:false};
+  adminBuffer = {cph:cph, section:section, sectionCode:sectionCode, sectionMembers:[], planning:[], sectionSettings:defaultSectionSettings(), deliberations:[], exchangeLog:[], presence:{}, loaded:false};
   /* adminMemberPins n'est volontairement PAS remis à zéro ici : ouvrir une
      section fraîchement créée (openAdminSectionCreatedSheet -> "Continuer")
      appelle aussi cette fonction, et le code du président généré à
@@ -4380,6 +4418,9 @@ function refreshAdminBuffer(){
          section — pushSectionSyncPayload remplaçant le document entier,
          jamais une fusion champ par champ (voir syncPayloadFromState). */
       adminBuffer.deliberations = sanitizeDeliberationsArray(result.payload && result.payload.deliberations);
+      /* Même logique, même risque que deliberations juste au-dessus : voir
+         le commentaire sur state.exchangeLog (DEFAULT_STATE). */
+      adminBuffer.exchangeLog = sanitizeExchangeLogArray(result.payload && result.payload.exchangeLog);
     }
     adminBuffer.presence = (presenceDoc && presenceDoc.members) || {};
     adminBuffer.loaded = true;
@@ -4394,7 +4435,7 @@ function pushAdminBuffer(){
   if(!adminBuffer) return Promise.reject(new Error("no-admin-buffer"));
   return pushSectionSyncPayload(adminBuffer.sectionCode, adminBuffer.cph, adminBuffer.section, {
     sectionMembers: adminBuffer.sectionMembers, planning: adminBuffer.planning, sectionSettings: adminBuffer.sectionSettings,
-    deliberations: adminBuffer.deliberations
+    deliberations: adminBuffer.deliberations, exchangeLog: adminBuffer.exchangeLog
   });
 }
 
@@ -5734,6 +5775,8 @@ var SCREEN_TITLES = {
   "section-stats":"Statistiques de la section",
   "sysadmin-section-stats":"Statistiques de la section",
   "cph-section-stats":"Statistiques par section",
+  "cph-overview-stats":"Vue d’ensemble du conseil",
+  "sysadmin-global-stats":"Vue globale (plusieurs CPH)",
   "cph-sections-presidents":"Sections et présidents"
 };
 /* Écrans du parcours d'accueil : ni bouton retour ni icône Réglages tant
@@ -5868,7 +5911,8 @@ var ADMIN_WIDE_SCREENS = [
   "sysadmin-panel", "sysadmin-section", "sysadmin-section-members", "sysadmin-section-planning",
   "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
   "sysadmin-deliberations", "sysadmin-referes-planning", "sysadmin-section-stats",
-  "cph-sections-presidents", "cph-section-stats", "cph-vacation-stats", "idcc-section"
+  "cph-sections-presidents", "cph-section-stats", "cph-vacation-stats", "idcc-section",
+  "cph-overview-stats", "sysadmin-global-stats"
 ];
 var adminWideMql = window.matchMedia ? window.matchMedia(ADMIN_WIDE_QUERY) : null;
 function isAdminWideScreen(screenId){ return !!ADMIN_WIDE_SCREENS && ADMIN_WIDE_SCREENS.indexOf(screenId)!==-1; }
@@ -7587,8 +7631,9 @@ function activateCphDirectory(){
         var settings = sanitizeSectionSettings(payload.sectionSettings);
         settings.cphDirectoryCode = code;
         var deliberations = Array.isArray(payload.deliberations) ? payload.deliberations : [];
+        var exchangeLog = Array.isArray(payload.exchangeLog) ? payload.exchangeLog : [];
         return pushSectionSyncPayload(sectionCode, cph, sectionName, {
-          sectionMembers: members, planning: planning, sectionSettings: settings, deliberations: deliberations
+          sectionMembers: members, planning: planning, sectionSettings: settings, deliberations: deliberations, exchangeLog: exchangeLog
         }).then(function(){
           return publishCphDirectoryEntry(cph, sectionName, code, members);
         });
@@ -7679,6 +7724,21 @@ renderers["sysadmin-section-settings"] = function(root){
     dirPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "« Republier » est utile après l'ajout d'une nouvelle section au CPH, ou pour forcer une mise à jour immédiate — les synchronisations normales de chaque section la maintiennent de toute façon à jour automatiquement."));
   }
   colB.appendChild(dirPanel);
+
+  /* Alerte météo rouge — voir module VIGILANCE MÉTÉO (openWeatherDepartmentForm
+     et le grand commentaire au-dessus) : un seul réglage, le département,
+     partagé par toutes les sections du CPH comme cphDirectoryCode ci-dessus. */
+  colB.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Alerte météo rouge"));
+  var wxPanel = h("div", {class:"panel"});
+  wxPanel.appendChild(h("div", {class:"row-click", tabindex:"0", onclick:openWeatherDepartmentForm,
+      onkeydown:function(e){ if(e.key==="Enter") openWeatherDepartmentForm(); }},
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Département surveillé"),
+      h("div", {class:"rc-sub"}, s.weatherDepartment ? ("Département "+s.weatherDepartment+" — surveillance active") : "Pas encore activé pour ce CPH")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  colB.appendChild(wxPanel);
 
   root.appendChild(adminSectionSaveReminder());
 };
@@ -8011,6 +8071,7 @@ function openAdminSectionContactForm(key, label, pickable, prefill){
     adminBuffer.sectionSettings.contacts[key] = contactValue;
     closeSheet(); render("sysadmin-section-settings"); scheduleAdminAutoPush();
     if(isCphRoleKey){
+      updateCphOfficersEntry(adminBuffer.cph, key, contactValue);
       toast("Informations enregistrées — propagation aux autres sections…");
       propagateCphContactToAllSections(key, adminBuffer.cph, contactValue, function(ok){
         toast(ok ? ("Propagé à "+ok+(ok>1?" autres sections.":" autre section.")) : "Informations enregistrées (aucune autre section à mettre à jour).");
@@ -8024,6 +8085,7 @@ function openAdminSectionContactForm(key, label, pickable, prefill){
     adminBuffer.sectionSettings.contacts[key] = blank;
     closeSheet(); render("sysadmin-section-settings"); scheduleAdminAutoPush();
     if(isCphRoleKey){
+      updateCphOfficersEntry(adminBuffer.cph, key, blank);
       toast("Informations effacées — propagation aux autres sections…");
       propagateCphContactToAllSections(key, adminBuffer.cph, blank, function(ok){
         toast(ok ? ("Effacé sur "+ok+(ok>1?" autres sections.":" autre section.")) : "Informations effacées.");
@@ -8145,8 +8207,9 @@ function propagateSectionSettingsPatchToAllSections(cph, patchSettings, onDone){
         var settings = sanitizeSectionSettings(payload.sectionSettings);
         patchSettings(settings);
         var deliberations = Array.isArray(payload.deliberations) ? payload.deliberations : [];
+        var exchangeLog = Array.isArray(payload.exchangeLog) ? payload.exchangeLog : [];
         return pushSectionSyncPayload(sectionCode, cph, sectionName, {
-          sectionMembers: members, planning: planning, sectionSettings: settings, deliberations: deliberations
+          sectionMembers: members, planning: planning, sectionSettings: settings, deliberations: deliberations, exchangeLog: exchangeLog
         });
       }).then(function(){
         okCount++; settle();
@@ -8163,6 +8226,126 @@ function propagateCphContactToAllSections(key, cph, contactValue, onDone){
    ci-dessous. */
 function propagateCphGreffiersToAllSections(cph, greffiersValue, onDone){
   propagateSectionSettingsPatchToAllSections(cph, function(settings){ settings.cphGreffiers = greffiersValue; }, onDone);
+}
+/* Même principe, pour le département surveillé (voir defaultSectionSettings,
+   weatherDepartment) — module VIGILANCE MÉTÉO plus bas. */
+function propagateWeatherDepartmentToAllSections(cph, departmentValue, onDone){
+  propagateSectionSettingsPatchToAllSections(cph, function(settings){ settings.weatherDepartment = departmentValue; }, onDone);
+}
+
+/* =================================================================
+   VIGILANCE MÉTÉO — ENREGISTREMENT EN CLAIR POUR LE SERVICE EXTERNE
+   (décembre 2026)
+   ------------------------------------------------------------------
+   Demande explicite de l'utilisateur : « un service d'alerte météo rouge
+   [...] alerte par notification les P et VP du conseil ainsi que l'admin
+   [message détaillé], et par notification de prévention tous les
+   conseillers [message fixe] ». Le service qui vérifie périodiquement la
+   vigilance Météo-France est, comme pour les notifications de planning,
+   un Worker Cloudflare externe à Firebase (voir cph-push-worker, module
+   VIGILANCE MÉTÉO) — jamais une Cloud Function. Ce Worker tourne SEUL,
+   sans personne pour taper le code administrateur : il a donc besoin de
+   retrouver, par lui-même et à partir d'un simple code de département,
+   la liste des CPH à surveiller, PUIS le code de section réel de chacune
+   de leurs 5 sections (déjà possible : le Worker reçoit le code
+   administrateur en secret d'environnement, voir le Worker lui-même, et
+   peut donc déchiffrer le registre existant — registry/{cph}__{section},
+   voir registerSectionInAdminRegistry — exactement comme le ferait un
+   administrateur humain). Deux PETITES collections supplémentaires, EN
+   CLAIR (jamais de nom, jamais de coordonnée, jamais de code de SECTION —
+   seulement des noms de CPH et des memberId déjà opaques), permettent de
+   fermer la boucle sans jamais exposer un code de section à un
+   emplacement devinable (voir l'échange avec l'utilisateur sur ce risque
+   précis — un code de section EST la clé de déchiffrement complète de la
+   section, contrairement à un memberId ou un nom de CPH, qui ne révèlent
+   rien à eux seuls) :
+
+   - weatherWatch/{department} — {cphs: {cphId: {cph, updatedAt}}} :
+     quels CPH (identifiant déterministe slugifyForRegistry(cph), comme le
+     registre) ont activé la surveillance pour CE département. Écrit par
+     updateWeatherWatchRegistration ci-dessous, à chaque modification de
+     sectionSettings.weatherDepartment (voir openWeatherDepartmentForm) —
+     un seul CPH par admin à la fois, ajouté au nouveau département et
+     retiré de l'ancien.
+   - cphOfficers/{cphId} — {presidentRefSection, presidentRefMemberId,
+     vicePresidentRefSection, vicePresidentRefMemberId} : SI (et seulement
+     si) contacts.presidentCph/vicePresidentCph a été rattaché à un
+     conseiller précis (voir openAdminSectionContactForm, refMemberId),
+     cette référence est dupliquée ici en clair — exactement la même
+     information, avec la même sensibilité, que admin/config
+     (adminRefCph/adminRefSection/adminRefMemberId), déjà un document
+     public lisible par tout appareil (voir getAdminConfig). Écrit par
+     updateCphOfficersEntry ci-dessous, à chaque modification de l'une de
+     ces deux fiches.
+
+   Le Worker, lui, n'a besoin d'AUCUNE de ces deux collections pour
+   l'administrateur lui-même (déjà disponible via admin/config, qui existe
+   indépendamment de ce module) : seul cphOfficers est nouveau pour la
+   présidence du CPH, weatherWatch est nouveau pour savoir quels CPH
+   vérifier du tout. */
+function updateCphOfficersEntry(cph, key, contactValue){
+  if(!syncAvailable() || (key!=="presidentCph" && key!=="vicePresidentCph")) return Promise.resolve();
+  var cphId = slugifyForRegistry(cph);
+  var patch = {};
+  if(key==="presidentCph"){
+    patch.presidentRefSection = contactValue.refMemberId ? (contactValue.refSection||"") : "";
+    patch.presidentRefMemberId = contactValue.refMemberId || "";
+  } else {
+    patch.vicePresidentRefSection = contactValue.refMemberId ? (contactValue.refSection||"") : "";
+    patch.vicePresidentRefMemberId = contactValue.refMemberId || "";
+  }
+  return window.__fbFirestore.setCphOfficersDoc(cphId, patch).catch(function(){});
+}
+function updateWeatherWatchRegistration(cph, oldDepartment, newDepartment){
+  if(!syncAvailable()) return Promise.resolve();
+  var cphId = slugifyForRegistry(cph);
+  var chain = Promise.resolve();
+  if(oldDepartment && oldDepartment!==newDepartment){
+    chain = chain.then(function(){ return window.__fbFirestore.removeWeatherWatchCph(oldDepartment, cphId).catch(function(){}); });
+  }
+  if(newDepartment){
+    chain = chain.then(function(){ return window.__fbFirestore.setWeatherWatchCph(newDepartment, cphId, cph).catch(function(){}); });
+  }
+  return chain;
+}
+/* Formulaire minimal (un seul champ) — même esprit que « Code annuaire du
+   CPH » juste au-dessus dans renderers["sysadmin-section-settings"], mais
+   pour le département plutôt qu'un code généré. Propage la valeur aux
+   autres sections du CPH (sectionSettings.weatherDepartment, chiffré comme
+   le reste) ET met à jour le registre en clair weatherWatch (voir le
+   grand commentaire ci-dessus) — deux écritures indépendantes, toutes
+   deux best-effort, jamais bloquantes pour l'écran. */
+function openWeatherDepartmentForm(){
+  var current = adminBuffer.sectionSettings.weatherDepartment;
+  var body = h("div", null);
+  body.appendChild(h("p", {class:"lede", style:"margin-top:0"},
+    "Dès qu'une vigilance rouge Météo-France touche ce département, le président/vice-président du conseil et l'administrateur reçoivent une notification détaillée, et tous les conseillers de "+adminBuffer.cph+" reçoivent une notification de prévention. Code à 2 ou 3 caractères (ex. 34, 2A, 971)."
+  ));
+  body.appendChild(h("label", {class:"field-label"}, "Département"));
+  var input = h("input", {type:"text", value:current, placeholder:"Ex. 34", maxlength:"3", style:"text-transform:uppercase; max-width:120px"});
+  body.appendChild(input);
+  var actions = h("div", {style:"margin-top:18px"});
+  function applyChange(newVal){
+    var oldVal = adminBuffer.sectionSettings.weatherDepartment;
+    adminBuffer.sectionSettings.weatherDepartment = newVal;
+    closeSheet(); render("sysadmin-section-settings"); scheduleAdminAutoPush();
+    updateWeatherWatchRegistration(adminBuffer.cph, oldVal, newVal);
+    toast((newVal ? "Surveillance activée" : "Surveillance désactivée")+" — propagation aux autres sections…");
+    propagateWeatherDepartmentToAllSections(adminBuffer.cph, newVal, function(ok){
+      toast(ok ? ("Propagé à "+ok+(ok>1?" autres sections.":" autre section.")) : "Enregistré.");
+    });
+  }
+  actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
+    var val = input.value.trim().toUpperCase();
+    if(val && !/^(2[AB]|\d{2,3})$/.test(val)){ toast("Format de département non reconnu (ex. 34, 2A, 971)."); return; }
+    applyChange(val);
+  }}, "Enregistrer"));
+  if(current){
+    actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){ applyChange(""); }}, "Désactiver la surveillance"));
+  }
+  actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
+  body.appendChild(actions);
+  openSheet("Département surveillé", body);
 }
 
 /* Résout, pour une liste de NOMS de section, leur code de section RÉEL —
@@ -8939,6 +9122,21 @@ function sanitizeDeliberationsArray(raw){
   return Array.isArray(raw) ? raw.map(sanitizeDeliberationEntry).filter(Boolean) : [];
 }
 
+/* Journal des échanges/remplacements en libre-service (voir
+   state.exchangeLog/DEFAULT_STATE et notifySectionLeadersOfExchange) —
+   même usage double que sanitizeDeliberationsArray : migrate() (état
+   local persistant) ET applySyncPayloadToState (donnée reçue de
+   Firestore, jamais digne de confiance par défaut). */
+function sanitizeExchangeLogArray(raw){
+  if(!Array.isArray(raw)) return [];
+  return raw.filter(function(it){
+    return it && typeof it==="object" && typeof it.date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(it.date)
+      && (it.kind==="exchange" || it.kind==="replacement");
+  }).map(function(it){
+    return { date: it.date, kind: it.kind, college: COLLEGES.indexOf(it.college)!==-1 ? it.college : "" };
+  });
+}
+
 function planningRecordById(id){
   if(!id) return null;
   return (state.planning||[]).filter(function(p){ return p.id===id; })[0] || null;
@@ -9372,10 +9570,24 @@ function statsPlural(n, sing, plur){ return n+" "+(n>1 ? (plur||sing+"s") : sing
    omis/undefined ailleurs — voir le commentaire ci-dessus sur ce choix.
    `vacationByNature` : durées moyennes de vacation déjà agrégées (voir
    pullVacationStatsAggregate), {} si rien n'est encore disponible. */
-function computeSectionStatsRich(members, planningList, deliberations, presence, year, vacationByNature){
-  members = members||[]; planningList = planningList||[]; deliberations = deliberations||[];
+function computeSectionStatsRich(members, planningList, deliberations, exchangeLog, presence, year, vacationByNature){
+  members = members||[]; planningList = planningList||[]; deliberations = deliberations||[]; exchangeLog = exchangeLog||[];
   var today = todayISO();
   var planYear = planningList.filter(function(p){ return p.date && p.date.slice(0,4)===year; });
+
+  /* Échanges/remplacements validés en libre-service entre conseillers
+     (voir state.exchangeLog/performExchange/performReplacement) —
+     demande explicite de l'utilisateur, décembre 2026 : « Peut-on tracer
+     dans les stats le nombre d'échanges effectués directement entre
+     conseillers ? ». Compté par ANNÉE DE L'OPÉRATION (le jour où
+     l'échange a été validé), pas par date d'audience — une entrée par
+     opération, jamais par audience modifiée. */
+  var exchYear = exchangeLog.filter(function(e){ return e && e.date && e.date.slice(0,4)===year; });
+  var exch = { total: exchYear.length,
+    exchange: exchYear.filter(function(e){ return e.kind==="exchange"; }).length,
+    replacement: exchYear.filter(function(e){ return e.kind==="replacement"; }).length,
+    salarie: exchYear.filter(function(e){ return e.college==="Salarié"; }).length,
+    employeur: exchYear.filter(function(e){ return e.college==="Employeur"; }).length };
 
   /* Audiences de l'année (les deux collèges réunis). */
   var groups = groupPlanningByAudience(planYear).map(function(g){
@@ -9502,6 +9714,7 @@ function computeSectionStatsRich(members, planningList, deliberations, presence,
     rows: rows, byCollege: byCollege, otherRows: otherRows, avgAll: avgAll, idle: idle,
     syndicats: syndicats,
     delib: { total: delibs.length, buckets: buckets, remis: remis.length, remisDated: remisDated.length, remisOnTime: remisOnTime, redacteurs: redacteurs },
+    exch: exch,
     usage: usage,
     vacationByNature: vacationByNature || {},
     collegeCount: COLLEGES.map(function(c){ return { college:c, n: rows.filter(function(r){ return r.member.college===c; }).length }; })
@@ -9760,6 +9973,21 @@ function renderSectionStatsBodyRich(root, s, opts){
   }
   grid.appendChild(presCard);
 
+  /* Échanges/remplacements validés en libre-service entre conseillers
+     (voir computeSectionStatsRich/state.exchangeLog) — demande explicite
+     de l'utilisateur, décembre 2026. Comptés par année de l'opération,
+     comme le reste de cette carte (s.year), jamais par date d'audience. */
+  var exchCard = stCard("Échanges entre conseillers "+s.year, "Échanges et remplacements validés en libre-service, directement entre conseillers (hors planning modifié par la présidence ou l’administrateur).");
+  if(s.exch.total){
+    exchCard.appendChild(h("div", {class:"st-kpis st-kpis-2"},
+      stKpi(String(s.exch.exchange), "Échanges", "audiences échangées entre deux conseillers"),
+      stKpi(String(s.exch.replacement), "Remplacements", "sans contrepartie")));
+    exchCard.appendChild(h("p", {class:"st-line"}, "Collège salarié : "+statsPlural(s.exch.salarie, "opération", "opérations")+" · Collège employeur : "+statsPlural(s.exch.employeur, "opération", "opérations")+"."));
+  } else {
+    exchCard.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucun échange ni remplacement validé en "+s.year+"."));
+  }
+  grid.appendChild(exchCard);
+
   /* Délibérés et rédactions — à ce jour. */
   var delCard = stCard("Délibérés et rédactions", "À ce jour, tous dossiers confondus ("+s.delib.total+").");
   delCard.appendChild(deliberationCountsStatRow(s.delib.buckets));
@@ -9852,7 +10080,7 @@ renderers["section-stats"] = function(root){
 
   var years = statsYearsAvailable(state.planning);
   if(years.indexOf(sectionStatsYear)===-1) sectionStatsYear = years[0];
-  var s = computeSectionStatsRich(state.sectionMembers, state.planning, state.deliberations, null, sectionStatsYear, vacationByNature);
+  var s = computeSectionStatsRich(state.sectionMembers, state.planning, state.deliberations, state.exchangeLog, null, sectionStatsYear, vacationByNature);
   renderSectionStatsBodyRich(root, s, {
     years: years,
     onYearChange: function(y){ sectionStatsYear = y; render("section-stats"); },
@@ -9889,7 +10117,7 @@ renderers["sysadmin-section-stats"] = function(root){
   var view = awViewState("stats", {year: currentYearStr()});
   var years = statsYearsAvailable(adminBuffer.planning);
   if(years.indexOf(view.year)===-1) view.year = years[0];
-  var s = computeSectionStatsRich(adminBuffer.sectionMembers, adminBuffer.planning, adminBuffer.deliberations, adminBuffer.presence, view.year, vacationByNature);
+  var s = computeSectionStatsRich(adminBuffer.sectionMembers, adminBuffer.planning, adminBuffer.deliberations, adminBuffer.exchangeLog, adminBuffer.presence, view.year, vacationByNature);
   renderSectionStatsBodyRich(root, s, {
     years: years,
     onYearChange: function(y){ view.year = y; render("sysadmin-section-stats"); },
@@ -9958,7 +10186,7 @@ renderers["cph-section-stats"] = function(root){
     var sec = cphSectionStatsState.section;
     cphSectionStatsState = { loading:true, cph:cph, section:sec, data:null, year:null };
     lookupAdminRegistry(adminSessionCode, cph, sec).then(function(sectionCode){
-      if(!sectionCode) return { sectionMembers:[], planning:[], deliberations:[], vacationByNature:{} };
+      if(!sectionCode) return { sectionMembers:[], planning:[], deliberations:[], exchangeLog:[], vacationByNature:{} };
       return Promise.all([
         pullSectionSync(sectionCode),
         pullVacationStatsAggregate(sectionCode).catch(function(){ return {}; })
@@ -9968,6 +10196,7 @@ renderers["cph-section-stats"] = function(root){
           sectionMembers: (pull && pull.payload && pull.payload.sectionMembers) || [],
           planning: (pull && pull.payload && pull.payload.planning) || [],
           deliberations: (pull && pull.payload && pull.payload.deliberations) || [],
+          exchangeLog: (pull && pull.payload && pull.payload.exchangeLog) || [],
           vacationByNature: vac || {}
         };
       });
@@ -9975,7 +10204,7 @@ renderers["cph-section-stats"] = function(root){
       cphSectionStatsState = { loading:false, cph:cph, section:sec, data:data, year:null };
       render("cph-section-stats");
     }).catch(function(){
-      cphSectionStatsState = { loading:false, cph:cph, section:sec, data:{ sectionMembers:[], planning:[], deliberations:[], vacationByNature:{} }, year:null };
+      cphSectionStatsState = { loading:false, cph:cph, section:sec, data:{ sectionMembers:[], planning:[], deliberations:[], exchangeLog:[], vacationByNature:{} }, year:null };
       toast("Impossible de récupérer cette section pour le moment (connexion ?).");
       render("cph-section-stats");
     });
@@ -9986,10 +10215,245 @@ renderers["cph-section-stats"] = function(root){
   root.appendChild(h("div", {class:"hero", style:"padding:0 0 10px"}, h("h1", {style:"font-size:1.3rem"}, cphSectionStatsState.section)));
   var years = statsYearsAvailable(cphSectionStatsState.data.planning);
   if(!cphSectionStatsState.year || years.indexOf(cphSectionStatsState.year)===-1) cphSectionStatsState.year = years[0];
-  var s = computeSectionStatsRich(cphSectionStatsState.data.sectionMembers, cphSectionStatsState.data.planning, cphSectionStatsState.data.deliberations, null, cphSectionStatsState.year, cphSectionStatsState.data.vacationByNature);
+  var s = computeSectionStatsRich(cphSectionStatsState.data.sectionMembers, cphSectionStatsState.data.planning, cphSectionStatsState.data.deliberations, cphSectionStatsState.data.exchangeLog, null, cphSectionStatsState.year, cphSectionStatsState.data.vacationByNature);
   renderSectionStatsBodyRich(root, s, {
     years: years,
     onYearChange: function(y){ cphSectionStatsState.year = y; render("cph-section-stats"); }
+  });
+};
+
+/* Petit sheet réutilisable « choisir un CPH » (même sélecteur que
+   renderers["sysadmin-panel"]/openDesignateAdminSheet : la liste
+   CPH_REGIONS groupée par cour d'appel + champ libre CPH_AUTRE) —
+   utilisé par cph-overview-stats (changer de CPH, administrateur
+   uniquement) et par sysadmin-global-stats (ajouter un CPH à la liste
+   « vue globale »), plutôt que de dupliquer ce même sélecteur deux fois
+   de plus. `current` pré-sélectionne un CPH déjà connu ; `onPick(cph)`
+   n'est appelé qu'avec une valeur non vide. */
+function openPickCphSheet(title, current, onPick){
+  var body = h("div", null);
+  var cphAutreIn = h("input", {type:"text", style:"margin-top:8px; display:none", placeholder:"Nom exact du CPH tel que saisi par le président"});
+  var isKnown = CPH_ALL.indexOf(current)!==-1;
+  var cphSel = h("select", {onchange:function(){ cphAutreIn.style.display = cphSel.value===CPH_AUTRE ? "" : "none"; }},
+    h("option", {value:""}, "— Sélectionner —"),
+    CPH_REGIONS.map(function(region){
+      return h("optgroup", {label:"Cour d’appel de "+region[0]},
+        region[1].map(function(ville){ return h("option", {value:ville, selected: ville===current ? "selected" : null}, ville); }));
+    }),
+    h("option", {value:CPH_AUTRE, selected: (current && !isKnown) ? "selected" : null}, "Autre / non listé"));
+  if(current && !isKnown) cphAutreIn.style.display = "";
+  if(current && !isKnown) cphAutreIn.value = current;
+  body.appendChild(h("label", {class:"field-label"}, "CPH"));
+  body.appendChild(cphSel);
+  body.appendChild(cphAutreIn);
+  body.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:function(){
+    var cph = cphSel.value===CPH_AUTRE ? cphAutreIn.value.trim() : cphSel.value;
+    if(!cph){ toast("Choisissez un CPH."); return; }
+    closeSheet();
+    onPick(cph);
+  }}, "Valider"));
+  body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler"));
+  openSheet(title, body);
+}
+
+/* =================================================================
+   ÉCRAN — VUE D'ENSEMBLE DU CONSEIL (toutes sections d'un même CPH —
+   voir loadCphSectionsForFullStats/combineCphSectionsForFullStats plus
+   haut). Demande explicite de l'utilisateur, décembre 2026 : « Il
+   faudrait que le P et VP du conseil puisse aussi consulter une page de
+   stats pour l'ensemble du conseil [...] L'admin lui peut consulter les
+   stats [...] par conseil ». Président(e)/vice-président(e) de CPH :
+   toujours LEUR PROPRE CPH (state.profile.cph), pas de sélecteur.
+   Administrateur désigné : CPH choisi (cphOverviewStatsState.cph,
+   « Changer de CPH »), par défaut le sien — seul ce rôle a par ailleurs
+   accès à n'importe quel CPH (voir renderers["sysadmin-panel"]). Même
+   code-gate (adminSessionCode) que cph-section-stats : il faut la clé
+   à 8 chiffres pour déchiffrer des sections qui ne sont pas la sienne.
+   `presence` omis (aucune section étrangère ne fournit ses connexions
+   nominatives ici), ni onIncomplete/onLateRedactions (rien de propre à
+   « éditer » depuis une vue agrégée multi-sections). */
+var cphOverviewStatsState = { loading:false, cph:null, data:null, year:null };
+renderers["cph-overview-stats"] = function(root){
+  if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du CPH, ou à l’administrateur désigné.")));
+    return;
+  }
+  var isAdmin = isDesignatedAdmin();
+  var cph = cphOverviewStatsState.cph || state.profile.cph || "Béziers";
+
+  if(!adminSessionCode){
+    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc le code administrateur à 8 chiffres, seule clé permettant de déchiffrer les autres sections."));
+    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
+      openAdminCodeGateSheet(function(){ cphOverviewStatsState = { loading:false, cph:cph, data:null, year:null }; render("cph-overview-stats"); });
+    }}, "Entrer le code administrateur"));
+    return;
+  }
+
+  root.appendChild(h("p", {class:"lede"}, "Toutes les sections du CPH de "+cph+" confondues — exactement les mêmes statistiques que pour une section, agrégées."));
+  if(isAdmin){
+    root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
+      openPickCphSheet("Changer de CPH", cph, function(newCph){
+        cphOverviewStatsState = { loading:false, cph:newCph, data:null, year:null };
+        render("cph-overview-stats");
+      });
+    }}, "Changer de CPH (actuellement "+cph+")"));
+  }
+
+  if(cphOverviewStatsState.loading){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
+    return;
+  }
+
+  if(!cphOverviewStatsState.data || cphOverviewStatsState.cph!==cph){
+    cphOverviewStatsState = { loading:true, cph:cph, data:null, year:null };
+    loadCphSectionsForFullStats(cph).then(function(data){
+      cphOverviewStatsState = { loading:false, cph:cph, data:data, year:null };
+      render("cph-overview-stats");
+    }).catch(function(){
+      cphOverviewStatsState = { loading:false, cph:cph, data:{ sectionsFound:[], sectionMembers:[], planning:[], deliberations:[], exchangeLog:[], vacationByNature:{} }, year:null };
+      toast("Impossible de récupérer les sections pour le moment (connexion ?).");
+      render("cph-overview-stats");
+    });
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
+    return;
+  }
+
+  var data = cphOverviewStatsState.data;
+  var missingNames = SECTIONS.filter(function(s){ return data.sectionsFound.indexOf(s)===-1; });
+  if(!data.sectionsFound.length){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune section du CPH de "+cph+" n’a encore de données enregistrées.")));
+    return;
+  }
+  if(missingNames.length){
+    root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"},
+      "Section"+(data.sectionsFound.length>1?"s":"")+" trouvée"+(data.sectionsFound.length>1?"s":"")+" : "+data.sectionsFound.join(", ")+". Pas encore de données pour : "+missingNames.join(", ")+"."
+    ));
+  }
+
+  var years = statsYearsAvailable(data.planning);
+  if(!cphOverviewStatsState.year || years.indexOf(cphOverviewStatsState.year)===-1) cphOverviewStatsState.year = years[0];
+  var s = computeSectionStatsRich(data.sectionMembers, data.planning, data.deliberations, data.exchangeLog, null, cphOverviewStatsState.year, data.vacationByNature);
+  renderSectionStatsBodyRich(root, s, {
+    years: years,
+    onYearChange: function(y){ cphOverviewStatsState.year = y; render("cph-overview-stats"); }
+  });
+};
+
+/* =================================================================
+   ÉCRAN — VUE GLOBALE (PLUSIEURS CPH) — administrateur désigné
+   uniquement (décembre 2026)
+   ------------------------------------------------------------------
+   Demande explicite de l'utilisateur : « L'admin lui peut consulter les
+   stats par section, par conseil ou au global. » Contrairement aux deux
+   niveaux précédents (une section, ou toutes les sections d'UN CPH
+   connu d'avance par son nom), « au global » n'a par construction aucun
+   moyen de découvrir tout seul la liste des CPH existants : le registre
+   (registryIdFor(cph, section), voir ci-dessus) est délibérément NON
+   énumérable (allow list: if false dans les règles Firestore), par
+   choix de confidentialité fait dès l'origine de l'application — il
+   faut déjà connaître le nom exact d'un CPH pour en récupérer une
+   section, jamais l'inverse.
+   Clarifié avec l'utilisateur (décembre 2026) : le périmètre « global »
+   est donc une LISTE DE CPH QUE L'ADMINISTRATEUR CONSTITUE LUI-MÊME,
+   gardée uniquement sur son propre appareil (localStorage, jamais
+   synchronisée — voir ADMIN_GLOBAL_CPHS_KEY : une commodité de
+   navigation personnelle à cet administrateur-ci, pas une donnée de
+   l'application, jamais vue par personne d'autre). */
+var ADMIN_GLOBAL_CPHS_KEY = "cph_admin_global_cphs_v1";
+function loadAdminGlobalCphs(){
+  try{
+    var raw = JSON.parse(localStorage.getItem(ADMIN_GLOBAL_CPHS_KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter(function(c){ return typeof c==="string" && c.trim(); }) : [];
+  }catch(e){ return []; }
+}
+function saveAdminGlobalCphs(list){
+  try{ localStorage.setItem(ADMIN_GLOBAL_CPHS_KEY, JSON.stringify(list)); }catch(e){}
+}
+var sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null };
+renderers["sysadmin-global-stats"] = function(root){
+  if(!isDesignatedAdmin()){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé à l’administrateur désigné.")));
+    return;
+  }
+  if(!adminSessionCode){
+    root.appendChild(h("div", {class:"init-empty"},
+      h("p", null, "Session administrateur expirée."),
+      h("button", {class:"btn", style:"margin-top:14px", onclick:function(){
+        openAdminCodeGateSheet(function(){ render("sysadmin-global-stats"); });
+      }}, "Revalider le code")
+    ));
+    return;
+  }
+
+  root.appendChild(h("p", {class:"lede"}, "Agrège les sections de plusieurs CPH à la fois — vous seul(e) constituez cette liste sur cet appareil, l’application ne peut pas découvrir d’elle-même tous les CPH existants."));
+
+  var cphs = loadAdminGlobalCphs();
+  root.appendChild(h("div", {class:"section-title"}, "CPH inclus dans la vue globale"));
+  var listPanel = h("div", {class:"panel"});
+  if(!cphs.length){
+    listPanel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucun CPH ajouté pour l’instant."));
+  } else {
+    cphs.forEach(function(cph){
+      listPanel.appendChild(h("div", {class:"info-row"},
+        h("div", {class:"info-label"}, cph),
+        h("button", {class:"sheet-btn ghost small", onclick:function(){
+          saveAdminGlobalCphs(cphs.filter(function(c){ return c!==cph; }));
+          sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null };
+          render("sysadmin-global-stats");
+        }}, "Retirer")
+      ));
+    });
+  }
+  root.appendChild(listPanel);
+  root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
+    openPickCphSheet("Ajouter un CPH", null, function(cph){
+      if(cphs.indexOf(cph)===-1){
+        saveAdminGlobalCphs(cphs.concat([cph]));
+        sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null };
+        render("sysadmin-global-stats");
+      } else {
+        toast("Ce CPH est déjà dans la liste.");
+      }
+    });
+  }}, "Ajouter un CPH"));
+
+  if(!cphs.length) return;
+
+  if(sysadminGlobalStatsState.loading){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des "+cphs.length+" CPH…")));
+    return;
+  }
+
+  var cphsKey = cphs.slice().sort().join("|");
+  var stateKey = sysadminGlobalStatsState.cphs ? sysadminGlobalStatsState.cphs.slice().sort().join("|") : null;
+  if(!sysadminGlobalStatsState.data || stateKey!==cphsKey){
+    sysadminGlobalStatsState = { loading:true, cphs:cphs, data:null, year:null };
+    loadMultipleCphSectionsForFullStats(cphs).then(function(data){
+      sysadminGlobalStatsState = { loading:false, cphs:cphs, data:data, year:null };
+      render("sysadmin-global-stats");
+    }).catch(function(){
+      sysadminGlobalStatsState = { loading:false, cphs:cphs, data:{ sectionsFound:[], sectionMembers:[], planning:[], deliberations:[], exchangeLog:[], vacationByNature:{} }, year:null };
+      toast("Impossible de récupérer ces CPH pour le moment (connexion ?).");
+      render("sysadmin-global-stats");
+    });
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des "+cphs.length+" CPH…")));
+    return;
+  }
+
+  var data = sysadminGlobalStatsState.data;
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Statistiques globales"));
+  if(!data.sectionsFound.length){
+    root.appendChild(h("p", {class:"lede"}, "Aucune section trouvée pour les CPH listés ci-dessus."));
+    return;
+  }
+  root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"}, "Sections combinées : "+data.sectionsFound.join(", ")+"."));
+
+  var years = statsYearsAvailable(data.planning);
+  if(!sysadminGlobalStatsState.year || years.indexOf(sysadminGlobalStatsState.year)===-1) sysadminGlobalStatsState.year = years[0];
+  var s = computeSectionStatsRich(data.sectionMembers, data.planning, data.deliberations, data.exchangeLog, null, sysadminGlobalStatsState.year, data.vacationByNature);
+  renderSectionStatsBodyRich(root, s, {
+    years: years,
+    onYearChange: function(y){ sysadminGlobalStatsState.year = y; render("sysadmin-global-stats"); }
   });
 };
 
@@ -10198,6 +10662,104 @@ function loadCphSectionsForVacationStats(cph){
       });
     }).catch(function(){ return null; });
   })).then(function(results){ return results.filter(Boolean); });
+}
+
+/* =================================================================
+   VUE D'ENSEMBLE DU CONSEIL — AGRÉGAT TOUTES SECTIONS D'UN MÊME CPH
+   (décembre 2026)
+   ------------------------------------------------------------------
+   Demande explicite de l'utilisateur : « Il faudrait que le P et VP du
+   conseil puisse aussi consulter une page de stats pour l'ensemble du
+   conseil ou par section. [...] L'admin lui peut consulter les stats
+   par section, par conseil ou au global. » « Par section » existait
+   déjà (cph-section-stats, un détail à la fois, jamais de moyenne entre
+   sections — voir le commentaire au-dessus de ce renderer). Il manquait
+   un véritable agrégat « toutes sections confondues » réutilisant
+   EXACTEMENT le même socle (computeSectionStatsRich/
+   renderSectionStatsBodyRich) qu'une section seule, plutôt que les 3
+   écrans CPH existants (cph-syndicat-stats/cph-deliberations-stats/
+   cph-vacation-stats) qui restent des vues partielles spécialisées.
+
+   Combine membres/planning/délibérés/échanges des 5 sections d'UN
+   CPH (même principe de concaténation sans collision d'identifiants
+   que cphAudiencesBySyndicatForCollege — uid() unique dans toute
+   l'application), plus les durées de vacation agrégées section par
+   section (même fusion que renderers["cph-vacation-stats"]). Fonction
+   séparée des 4 loaders ci-dessus (plutôt que de les réutiliser et
+   fusionner après coup) pour ne faire qu'un seul passage sur les 5
+   sections, chacune avec son propre pullSectionSync + pullVacationStatsAggregate.
+   Séparée en deux : loadRawCphSectionsForFullStats (une section à la
+   fois, non combinée) et loadCphSectionsForFullStats (combinée pour UN
+   CPH) — voir plus bas loadMultipleCphSectionsForFullStats, qui combine
+   PLUSIEURS CPH en réutilisant la version brute (sysadmin-global-stats,
+   « au global », décembre 2026). */
+function loadRawCphSectionsForFullStats(cph){
+  return Promise.all(SECTIONS.map(function(section){
+    return lookupAdminRegistry(adminSessionCode, cph, section).then(function(sectionCode){
+      if(!sectionCode) return null;
+      return Promise.all([
+        pullSectionSync(sectionCode),
+        pullVacationStatsAggregate(sectionCode).catch(function(){ return {}; })
+      ]).then(function(results){
+        var pull = results[0], vac = results[1];
+        return {
+          section: section,
+          members: (pull && pull.payload && pull.payload.sectionMembers) || [],
+          planning: (pull && pull.payload && pull.payload.planning) || [],
+          deliberations: (pull && pull.payload && pull.payload.deliberations) || [],
+          exchangeLog: (pull && pull.payload && pull.payload.exchangeLog) || [],
+          byNature: vac || {}
+        };
+      });
+    }).catch(function(){ return null; });
+  })).then(function(results){ return results.filter(Boolean); });
+}
+function loadCphSectionsForFullStats(cph){
+  return loadRawCphSectionsForFullStats(cph).then(function(raw){ return combineCphSectionsForFullStats(raw); });
+}
+/* Fusionne une liste de sections déjà chargées (loadRawCphSectionsForFullStats,
+   une ou plusieurs fois — voir loadMultipleCphSectionsForFullStats, qui
+   combine PLUSIEURS CPH en concaténant plusieurs appels) en un seul jeu
+   de données prêt pour computeSectionStatsRich. */
+function combineCphSectionsForFullStats(sectionsData){
+  var members = [], planning = [], deliberations = [], exchangeLog = [];
+  var byNature = {};
+  var foundNames = [];
+  sectionsData.forEach(function(sd){
+    members = members.concat(sd.members||[]);
+    planning = planning.concat(sd.planning||[]);
+    deliberations = deliberations.concat(sd.deliberations||[]);
+    exchangeLog = exchangeLog.concat(sd.exchangeLog||[]);
+    foundNames.push(sd.section);
+    Object.keys(sd.byNature||{}).forEach(function(nat){
+      if(!byNature[nat]) byNature[nat] = {total:0, count:0};
+      byNature[nat].total += sd.byNature[nat].total||0;
+      byNature[nat].count += sd.byNature[nat].count||0;
+    });
+  });
+  return {
+    sectionsFound: foundNames,
+    sectionMembers: members, planning: planning, deliberations: deliberations,
+    exchangeLog: exchangeLog, vacationByNature: byNature
+  };
+}
+/* « Au global » (sysadmin-global-stats, administrateur désigné
+   uniquement) : combine PLUSIEURS CPH à la fois — voir le commentaire
+   au-dessus de renderers["sysadmin-global-stats"] pour l'origine de la
+   liste `cphList` (ajoutée manuellement par l'administrateur, aucun
+   registre listable n'existant par conception — voir
+   ADMIN_GLOBAL_CPHS_KEY plus bas). Chaque section porte le nom du CPH
+   d'origine pour rester identifiable une fois toutes les sections de
+   tous les CPH mélangées. */
+function loadMultipleCphSectionsForFullStats(cphList){
+  return Promise.all((cphList||[]).map(function(cph){
+    return loadRawCphSectionsForFullStats(cph).then(function(raw){
+      return raw.map(function(sd){ return Object.assign({}, sd, {section: sd.section+" — "+cph}); });
+    });
+  })).then(function(perCph){
+    var flat = perCph.reduce(function(acc, arr){ return acc.concat(arr); }, []);
+    return combineCphSectionsForFullStats(flat);
+  });
 }
 
 function computeMyActivityStats(){
@@ -14260,6 +14822,7 @@ function performExchange(myEntry, meMember, candidateEntry, candidateMember){
     {type:myEntry.type, date:myEntry.date},
     {type:candidateEntry.type, date:candidateEntry.date}
   ]);
+  state.exchangeLog.push({ date: todayISO(), kind:"exchange", college: meMember.college||"" });
   saveState();
   closeSheet();
   toast("Échange enregistré — envoi à la section en cours…");
@@ -14303,6 +14866,7 @@ function performReplacement(myEntry, meMember, candidateMember){
   notifySectionLeadersOfExchange(state.sync.sectionCode, cph, meMember.college, [meMember.id, candidateMember.id], [
     {type:myEntry.type, date:myEntry.date}
   ]);
+  state.exchangeLog.push({ date: todayISO(), kind:"replacement", college: meMember.college||"" });
   saveState();
   closeSheet();
   toast("Remplacement enregistré — envoi à la section en cours…");
@@ -17629,6 +18193,32 @@ renderers["admin-cph"] = function(root){
     ),
     icon("ic-chev", "chev")
   ));
+  /* « Vue d'ensemble du conseil » (toutes sections confondues d'UN CPH —
+     voir renderers["cph-overview-stats"]) : demande explicite de
+     l'utilisateur, décembre 2026 — « le P et VP du conseil puisse aussi
+     consulter une page de stats pour l'ensemble du conseil ». Visible ici
+     pour exactement le même public que les 4 entrées ci-dessus (la garde
+     de cet écran lui-même, isCphOfficer || isDesignatedAdmin, reprend
+     celle de admin-cph). */
+  statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ cphOverviewStatsState = { loading:false, cph:null, data:null, year:null }; go("cph-overview-stats"); }},
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Vue d’ensemble du conseil"),
+      h("div", {class:"rc-sub"}, "Toutes les sections du CPH agrégées en une seule vue (audiences, syndicats, délibérés, échanges, vacations)")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  /* « Vue globale, plusieurs CPH » — réservée à l'administrateur désigné
+     (voir renderers["sysadmin-global-stats"] : aucun équivalent pour le
+     P/VP du conseil, qui n'a par nature qu'un seul CPH). */
+  if(isDesignatedAdmin()){
+    statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null }; go("sysadmin-global-stats"); }},
+      h("div", {class:"rc-main"},
+        h("div", {class:"rc-title"}, "Vue globale (plusieurs CPH)"),
+        h("div", {class:"rc-sub"}, "Agrège les sections de plusieurs CPH que vous choisissez")
+      ),
+      icon("ic-chev", "chev")
+    ));
+  }
   root.appendChild(statsPanel);
 
   /* Rendu actif (décembre 2026, demande explicite de l'utilisateur) : cette
@@ -18249,7 +18839,7 @@ render(navStack[navStack.length-1]);
      ===================================================================== -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
   /* Ces valeurs ne sont pas secrètes malgré le nom "apiKey" : Firebase les
      conçoit pour être visibles publiquement dans le code d'une
@@ -18487,6 +19077,45 @@ render(navStack[navStack.length-1]);
       var patch = {};
       patch[memberId] = { subscription: null, updatedAt: serverTimestamp() };
       return setDoc(doc(db, "pushSubscriptions", sectionCode), { members: patch }, { merge: true });
+    },
+    /* VIGILANCE MÉTÉO (voir module dédié dans le script classique, et
+       firestore.rules) — deux petites collections en clair, lues par le
+       Worker externe qui vérifie périodiquement Météo-France. Jamais de
+       code de section ici (voir le grand commentaire côté script classique
+       sur ce choix précis) : seulement des noms de CPH et des memberId déjà
+       opaques, comme admin/config. */
+    getCphOfficersDoc: function(cphId){
+      return getDoc(doc(db, "cphOfficers", cphId)).then(function(snap){
+        if(!snap.exists()) return null;
+        var data = snap.data();
+        return {
+          presidentRefSection: data.presidentRefSection || "", presidentRefMemberId: data.presidentRefMemberId || "",
+          vicePresidentRefSection: data.vicePresidentRefSection || "", vicePresidentRefMemberId: data.vicePresidentRefMemberId || ""
+        };
+      });
+    },
+    setCphOfficersDoc: function(cphId, data){
+      var payload = Object.assign({}, data, { updatedAt: serverTimestamp() });
+      return setDoc(doc(db, "cphOfficers", cphId), payload, { merge: true });
+    },
+    getWeatherWatchDoc: function(department){
+      return getDoc(doc(db, "weatherWatch", department)).then(function(snap){
+        if(!snap.exists()) return null;
+        var data = snap.data();
+        var cphs = {};
+        Object.keys(data.cphs||{}).forEach(function(id){ cphs[id] = { cph: (data.cphs[id]||{}).cph || "" }; });
+        return { cphs: cphs };
+      });
+    },
+    setWeatherWatchCph: function(department, cphId, cphName){
+      var patch = {};
+      patch[cphId] = { cph: cphName||"", updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "weatherWatch", department), { cphs: patch }, { merge: true });
+    },
+    removeWeatherWatchCph: function(department, cphId){
+      var patch = {};
+      patch[cphId] = deleteField();
+      return setDoc(doc(db, "weatherWatch", department), { cphs: patch }, { merge: true });
     }
   };
 
