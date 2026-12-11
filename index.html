@@ -1483,10 +1483,10 @@ var PCA_PROCEDURES = [
     title:"Alerte météo",
     intro:"Un épisode météorologique (vigilance orange/rouge, inondation, neige…) risque d’empêcher la tenue normale d’une ou plusieurs audiences, ou le déplacement des conseillers, parties et avocats.",
     steps:[
-      {id:"am-1", title:"Vérifier la position officielle de la juridiction", desc:"Se rapprocher du greffe et de la présidence du tribunal judiciaire : c’est l’autorité du tribunal qui décide, le cas échéant, de la fermeture ou du maintien des audiences."},
+      {id:"am-1", title:"Vérifier la position officielle de la juridiction", desc:"C’est le tribunal judiciaire qui décide de l’éventuelle fermeture du Palais."},
       {id:"am-2", title:"Identifier les audiences concernées", desc:"Repérer dans le planning toutes les audiences prévues pendant la période d’alerte, tous collèges confondus."},
       {id:"am-3", title:"Décider : maintien, report ou aménagement", desc:"Selon la position retenue avec le greffe, décider pour chaque audience si elle est maintenue, reportée, ou tenue dans des conditions aménagées (effectif réduit, horaires modifiés)."},
-      {id:"am-4", title:"Prévenir les conseillers concernés", desc:"Informer sans délai les conseillers des audiences impactées — par téléphone si l’urgence le justifie, en plus d’une mise à jour du planning."},
+      {id:"am-4", title:"Gérer les conseillers", desc:"Utiliser l’outil « Gérer les conseillers » ci-dessous pour savoir, selon la zone de résidence renseignée pour chaque conseiller, à qui il faut ordonner de ne pas se déplacer et qui peut être mobilisé — puis les prévenir sans délai, par téléphone si l’urgence le justifie, en plus d’une mise à jour du planning."},
       {id:"am-5", title:"Mettre à jour le planning", desc:"Reporter ou annuler les audiences concernées dans l’outil de planification — les conseillers désignés en sont automatiquement notifiés si les alertes de planning sont activées."},
       {id:"am-6", title:"Informer les parties et auxiliaires de justice", desc:"Selon l’organisation du greffe, s’assurer que les parties convoquées et le barreau sont informés d’un report éventuel."}
     ]
@@ -3558,6 +3558,57 @@ function sendPlanningNotifyBatch(entry){
   }catch(e){ return Promise.resolve(); }
 }
 
+/* Notifie la présidence de section lorsqu'un ÉCHANGE ENTRE CONSEILLERS
+   (en libre-service, voir performExchange/performReplacement plus bas)
+   vient d'être validé — demande explicite de l'utilisateur, décembre
+   2026 : « Je voudrais qu'une notification arrive sur les téléphones des
+   P et VP de section lorsque des conseillers ont validé un échange entre
+   eux. La notification arrive sur le P ou VP du collège concerné. »
+   Différent de notifyPlanningEntryChange ci-dessus (qui notifie le
+   conseiller dont la désignation change) : ici, c'est la présidence de
+   SECTION qui est informée qu'un échange a eu lieu, pas les deux
+   conseillers concernés (qui le savent déjà, voir exclusion ci-dessous).
+   Envoyé immédiatement, SANS passer par planningNotifyQueue/le bandeau
+   "Envoyer" : ce brouillon groupé est réservé aux modifications en série
+   de l'admin/président(e)/vice-président(e) sur SON PROPRE appareil (voir
+   commentaire du module plus haut) — ici c'est un conseiller ordinaire
+   qui vient de valider, en un seul geste, un échange qui le concerne lui
+   et un seul autre conseiller : rien à regrouper, rien à laisser en
+   attente.
+   `college` : toujours celui de meMember (== celui des deux entrées de
+   planning concernées, le pool de candidats d'openExchangeCandidatesSheet
+   étant filtré au même collège que soi — jamais d'échange inter-collège).
+   Ne notifie que le ou les membres ayant actuellement le rôle président
+   ou vice-président DANS CE COLLÈGE (jamais celui de l'autre collège,
+   non concerné), à l'exclusion des deux conseillers qui viennent de faire
+   l'échange eux-mêmes (`excludeIds`), même si l'un d'eux est par ailleurs
+   président(e)/VP — il connaît déjà le changement qu'il vient de valider.
+   `entries` : un objet {type,date} par audience réellement modifiée (une
+   seule pour un simple remplacement, deux pour un vrai échange) — jamais
+   de nom, jamais d'autre détail, même fuite minimale acceptée que pour
+   notifyPlanningEntryChange (voir commentaire du module). Toujours
+   best-effort (try/catch englobant, envoi via sendPlanningNotifyBatch qui
+   est lui-même fire-and-forget) : ne doit jamais faire échouer l'échange
+   lui-même. */
+function notifySectionLeadersOfExchange(sectionCode, cph, college, excludeIds, entries){
+  try{
+    if(!planningPushConfigured()) return;
+    if(!sectionCode || !entries || !entries.length) return;
+    var leaders = (state.sectionMembers||[]).filter(function(m){
+      return (m.sectionRole==="president" || m.sectionRole==="vice-president")
+        && (m.college||"")===(college||"")
+        && (excludeIds||[]).indexOf(m.id)===-1;
+    });
+    if(!leaders.length) return;
+    var events = entries.map(function(e){ return {event:"exchange", type:e.type||"", date:e.date||""}; });
+    leaders.forEach(function(m){
+      sendPlanningNotifyBatch({ sectionCode:sectionCode, cph:cph||"", memberId:m.id, events:events });
+    });
+  }catch(e){
+    if(window.console && console.warn) console.warn("Notification de la présidence de section (échange) non envoyée :", e);
+  }
+}
+
 /* Propose la restauration d'une sauvegarde personnelle trouvée (voir
    selectMember/openPickMyMemberSheet) — jamais silencieuse, toujours une
    confirmation explicite, même principe que le reste de la
@@ -4391,9 +4442,58 @@ function clearAdminAutoPush(){
    l'administrateur), et sans appel à saveState() : l'envoi vers
    Firestore reste un geste explicite (« Enregistrer et synchroniser »,
    voir renderers["sysadmin-section"]). */
+/* Tags du champ "Zone / météo" (voir module PCA - URGENCES, outil
+   "Gérer les conseillers") — demande explicite de l'utilisateur,
+   décembre 2026 : « nous avons un tableau en ce sens pour les
+   évènements climatiques et inondations », puis affiné en cases à cocher
+   cumulables (un conseiller peut être à la fois sensible inondations ET
+   distance, par exemple). Absence de case cochée = aucune sensibilité
+   connue = mobilisable sans restriction particulière ; au moins une case
+   cochée = à prévenir de ne pas se déplacer, pour la ou les raisons
+   cochées. Partagé entre openAdminMemberForm et openSectionMemberForm :
+   contrairement à "Fonction en section" (réservée à l'administrateur),
+   ce tag est éditable par les deux — aucune restriction équivalente
+   demandée par l'utilisateur ici, et le président/vice-président de
+   section connaît généralement aussi bien que l'administrateur la
+   situation des conseillers de sa section.
+   pcaMemberZoneTags() lit toujours un tableau de clés et assure la
+   rétrocompatibilité avec l'ancien champ zoneMeteo à valeur unique
+   (chaîne) introduit dans une version antérieure : "eloignee" →
+   ["distance"], "inondable" → ["inondations"], "proche"/"" → []. */
+var PCA_ZONE_TAGS = [
+  {key:"inondations", label:"Sensible inondations"},
+  {key:"vent", label:"Sensible vent"},
+  {key:"distance", label:"Sensible distance"}
+];
+function pcaMemberZoneTags(m){
+  var z = m && m.zoneMeteo;
+  if(Array.isArray(z)) return z.filter(function(k){ return PCA_ZONE_TAGS.some(function(o){ return o.key===k; }); });
+  if(z==="eloignee") return ["distance"];
+  if(z==="inondable") return ["inondations"];
+  return [];
+}
+function pcaZoneTagLabel(key){
+  var opt = PCA_ZONE_TAGS.filter(function(o){ return o.key===key; })[0];
+  return opt ? opt.label : key;
+}
+function zoneMeteoField(selectedTags){
+  var tags = selectedTags || [];
+  var wrap = h("div", {style:"display:flex; flex-direction:column; gap:8px; margin:6px 0 2px;"});
+  var checkboxes = PCA_ZONE_TAGS.map(function(opt){
+    var cb = h("input", {type:"checkbox", checked: tags.indexOf(opt.key)!==-1 ? "checked" : null});
+    cb.dataset.tagKey = opt.key;
+    wrap.appendChild(h("label", {style:"display:flex; align-items:center; gap:8px; font-size:.92rem; cursor:pointer;"}, cb, opt.label));
+    return cb;
+  });
+  wrap.getValue = function(){
+    return checkboxes.filter(function(cb){ return cb.checked; }).map(function(cb){ return cb.dataset.tagKey; });
+  };
+  return wrap;
+}
+
 function openAdminMemberForm(existing){
   var isEdit = !!existing;
-  var draft = existing ? Object.assign({}, existing) : {id:uid(), nom:"", prenom:"", college:"", syndicat:"", email:"", tel:""};
+  var draft = existing ? Object.assign({}, existing) : {id:uid(), nom:"", prenom:"", college:"", syndicat:"", email:"", tel:"", zoneMeteo:[]};
 
   var form = h("div", null);
   form.appendChild(h("label", {class:"field-label"}, "Nom"));
@@ -4427,6 +4527,11 @@ function openAdminMemberForm(existing){
   var telIn = h("input", {type:"tel", value:draft.tel, autocomplete:"tel"});
   bindTelFormatting(telIn);
   form.appendChild(telIn);
+
+  form.appendChild(h("label", {class:"field-label"}, "Zone / météo"));
+  var zoneMeteoSel = zoneMeteoField(pcaMemberZoneTags(draft));
+  form.appendChild(zoneMeteoSel);
+  form.appendChild(h("div", {class:"footnote"}, "Utilisé par « PCA - Urgences » (Gérer les conseillers) pour savoir, en cas d’alerte météo, qui prévenir de ne pas se déplacer et qui peut être mobilisé."));
 
   /* Étiquette réservée à l'administrateur (voir échange avec
      l'utilisateur : « ces tags ne sont pas modifiables en dehors de
@@ -4497,7 +4602,8 @@ function openAdminMemberForm(existing){
       syndicat: syndField.getValue() || "",
       email:emailIn.value.trim(), tel:telIn.value.trim(),
       pinHash: draft.pinHash || null,
-      sectionRole: newRole
+      sectionRole: newRole,
+      zoneMeteo: zoneMeteoSel.getValue()
     };
     function commit(){
       if(newRole==="president" || newRole==="vice-president"){
@@ -12459,7 +12565,7 @@ function createSyndicatField(getCollege, initialValue){
    fiche modifiée, sans jamais l'effacer ni la modifier. */
 function openSectionMemberForm(existing){
   var isEdit = !!existing;
-  var draft = existing ? Object.assign({}, existing) : { id:uid(), nom:"", prenom:"", college:"", syndicat:"", email:"", tel:"", sectionRole:null };
+  var draft = existing ? Object.assign({}, existing) : { id:uid(), nom:"", prenom:"", college:"", syndicat:"", email:"", tel:"", sectionRole:null, zoneMeteo:[] };
 
   var form = h("div", null);
   form.appendChild(h("label", {class:"field-label"}, "Nom"));
@@ -12494,6 +12600,11 @@ function openSectionMemberForm(existing){
   bindTelFormatting(telIn);
   form.appendChild(telIn);
 
+  form.appendChild(h("label", {class:"field-label"}, "Zone / météo"));
+  var zoneMeteoSel = zoneMeteoField(pcaMemberZoneTags(draft));
+  form.appendChild(zoneMeteoSel);
+  form.appendChild(h("div", {class:"footnote"}, "Utilisé par « PCA - Urgences » (Gérer les conseillers) pour savoir, en cas d'alerte météo, qui prévenir de ne pas se déplacer et qui peut être mobilisé."));
+
   var actions = h("div", {style:"margin-top:18px"});
   actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
     var nom = nomIn.value.trim(), prenom = prenomIn.value.trim();
@@ -12503,7 +12614,8 @@ function openSectionMemberForm(existing){
       syndicat: syndField.getValue() || "",
       email:emailIn.value.trim(), tel:telIn.value.trim(),
       pinHash: draft.pinHash || null,
-      sectionRole: draft.sectionRole || null
+      sectionRole: draft.sectionRole || null,
+      zoneMeteo: zoneMeteoSel.getValue()
     };
     if(isEdit){
       state.sectionMembers = state.sectionMembers.map(function(m){ return m.id===entry.id ? entry : m; });
@@ -14142,11 +14254,15 @@ function performExchange(myEntry, meMember, candidateEntry, candidateMember){
   }
   swapIn(myEntry, meMember.id, candidateMember.id);
   swapIn(candidateEntry, candidateMember.id, meMember.id);
+  var cph = cphLabel(state.profile) || state.profile.cph || "";
+  var section = state.profile.section || "";
+  notifySectionLeadersOfExchange(state.sync.sectionCode, cph, meMember.college, [meMember.id, candidateMember.id], [
+    {type:myEntry.type, date:myEntry.date},
+    {type:candidateEntry.type, date:candidateEntry.date}
+  ]);
   saveState();
   closeSheet();
   toast("Échange enregistré — envoi à la section en cours…");
-  var cph = cphLabel(state.profile) || state.profile.cph || "";
-  var section = state.profile.section || "";
   pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
     markSyncDone();
     toast("Échange enregistré et envoyé à la section.");
@@ -14182,11 +14298,14 @@ function performReplacement(myEntry, meMember, candidateMember){
   if(state.sync.revoked) return; // écran de blocage géré par render() — ne devrait jamais être atteignable ici
   if(myEntry.president===meMember.id) myEntry.president = candidateMember.id;
   myEntry.assesseurs = (myEntry.assesseurs||[]).map(function(id){ return id===meMember.id ? candidateMember.id : id; });
+  var cph = cphLabel(state.profile) || state.profile.cph || "";
+  var section = state.profile.section || "";
+  notifySectionLeadersOfExchange(state.sync.sectionCode, cph, meMember.college, [meMember.id, candidateMember.id], [
+    {type:myEntry.type, date:myEntry.date}
+  ]);
   saveState();
   closeSheet();
   toast("Remplacement enregistré — envoi à la section en cours…");
-  var cph = cphLabel(state.profile) || state.profile.cph || "";
-  var section = state.profile.section || "";
   pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
     markSyncDone();
     toast("Remplacement enregistré et envoyé à la section.");
@@ -14459,6 +14578,73 @@ renderers["sysadmin-pca-contacts"] = function(root){
 };
 
 /* =================================================================
+   PCA - URGENCES : GÉRER LES CONSEILLERS (étape "am-4" de la procédure
+   Alerte météo)
+   Classe les conseillers de la section selon les tags "zoneMeteo" cochés
+   dans leur fiche (voir PCA_ZONE_TAGS/zoneMeteoField/pcaMemberZoneTags,
+   ajoutés aux formulaires openAdminMemberForm et openSectionMemberForm)
+   en deux groupes : à ne pas déplacer (au moins un tag coché — un
+   conseiller peut cumuler plusieurs raisons, affichées chacune comme un
+   badge) et mobilisables (aucun tag coché) — avec liens tel:/mailto:
+   directs, comme pour les contacts d'urgence. Écran en lecture seule :
+   les tags se modifient uniquement dans la fiche du conseiller. */
+function pcaMemberContactRow(m, badges){
+  var digits = (m.tel||"").replace(/\D/g, "");
+  return h("div", {style:"padding:10px 0; border-bottom:1px solid var(--divider)"},
+    h("div", {style:"display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;"},
+      h("div", {style:"font-weight:600"}, memberDisplayName(m)+collegeSuffix(m.college)),
+      (badges && badges.length) ? h("div", {style:"display:flex; gap:6px; flex-wrap:wrap;"},
+        badges.map(function(b){ return h("div", {class:b.cls}, b.label); })
+      ) : null
+    ),
+    h("div", {class:"info-list"},
+      h("div", {class:"info-row"},
+        h("div", {class:"info-label"}, "Téléphone"),
+        m.tel ? h("a", {href:"tel:"+digits, class:"info-value"}, formatTelFR(m.tel)) : h("div", {class:"info-value"}, "—")),
+      h("div", {class:"info-row"},
+        h("div", {class:"info-label"}, "Email"),
+        m.email ? h("a", {href:"mailto:"+m.email, class:"info-value"}, m.email) : h("div", {class:"info-value"}, "—"))
+    )
+  );
+}
+function openPcaManageMembers(isAdmin){
+  var members = (isAdmin ? adminBuffer.sectionMembers : state.sectionMembers).slice()
+    .sort(function(a,b){ return memberSortCompare(a,b); });
+  var body = h("div", null);
+  body.appendChild(h("p", {class:"lede"}, "Classement selon les sensibilités cochées dans la fiche de chaque conseiller."));
+
+  if(!members.length){
+    body.appendChild(h("div", {class:"banner"}, "Aucun conseiller enregistré dans cette section."));
+    body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer"));
+    openSheet("Gérer les conseillers", body);
+    return;
+  }
+
+  var withTags = members.filter(function(m){ return pcaMemberZoneTags(m).length>0; });
+  var withoutTags = members.filter(function(m){ return pcaMemberZoneTags(m).length===0; });
+  var groups = [
+    { label:"À ne pas déplacer", members: withTags,
+      badgeFor:function(m){ return pcaMemberZoneTags(m).map(function(key){ return {cls:"badge red", label:pcaZoneTagLabel(key)}; }); } },
+    { label:"Mobilisables", members: withoutTags, badgeFor:function(){ return []; } }
+  ];
+
+  groups.forEach(function(g){
+    body.appendChild(h("div", {class:"section-title", style:"margin-top:14px"}, g.label+" ("+g.members.length+")"));
+    if(!g.members.length){
+      body.appendChild(h("p", {class:"footnote"}, "Aucun conseiller dans ce groupe."));
+      return;
+    }
+    var panel = h("div", {class:"panel"});
+    g.members.forEach(function(m){ panel.appendChild(pcaMemberContactRow(m, g.badgeFor(m))); });
+    body.appendChild(panel);
+  });
+
+  body.appendChild(h("p", {class:"footnote", style:"margin-top:10px"}, "Les sensibilités se cochent dans la fiche de chaque conseiller, champ « Zone / météo »."));
+  body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer"));
+  openSheet("Gérer les conseillers", body);
+}
+
+/* =================================================================
    PCA - URGENCES : PROCÉDURES (checklists de référence)
    Même logique visuelle que "Prise de fonction" (step-card/step-head/
    step-body) mais en liste simple, pas de phases — voir PCA_PROCEDURES
@@ -14469,8 +14655,10 @@ renderers["sysadmin-pca-contacts"] = function(root){
    openPcaProcedure ci-dessous, même principe que cphSectionStatsState
    et autres écrans paramétrés par une variable de module). */
 var pcaProcedureOpenId = null;
-function openPcaProcedure(id){
+var pcaProcedureOpenIsAdmin = false;
+function openPcaProcedure(id, isAdmin){
   pcaProcedureOpenId = id;
+  pcaProcedureOpenIsAdmin = !!isAdmin;
   go("pca-procedure");
 }
 function updatePcaProcedureProgress(procedure){
@@ -14517,6 +14705,9 @@ renderers["pca-procedure"] = function(root){
       updatePcaProcedureProgress(procedure);
     });
     var body = h("div", {class:"step-body"}, h("p", null, item.desc));
+    if(item.id==="am-4"){
+      body.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:8px", onclick:function(e){ e.stopPropagation(); openPcaManageMembers(pcaProcedureOpenIsAdmin); }}, "Ouvrir « Gérer les conseillers »"));
+    }
     var head = h("div", {class:"step-head", onclick:function(){ card.classList.toggle("open"); }},
       checkbox,
       h("h3", null, item.title),
@@ -14545,6 +14736,14 @@ function pcaToolsPanel(isAdmin, contactsScreen){
     ),
     icon("ic-chev", "chev")
   ));
+  panel.appendChild(h("div", {class:"row-click", onclick:function(){ openPcaManageMembers(isAdmin); }},
+    h("div", {class:"ic"}, icon("ic-users")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Gérer les conseillers"),
+      h("div", {class:"rc-sub"}, "Alerte météo — qui ne pas déplacer, qui mobiliser, selon la zone de résidence")
+    ),
+    icon("ic-chev", "chev")
+  ));
   panel.appendChild(h("div", {class:"row-click", onclick:function(){ go(contactsScreen); }},
     h("div", {class:"ic"}, icon("ic-building")),
     h("div", {class:"rc-main"},
@@ -14555,12 +14754,12 @@ function pcaToolsPanel(isAdmin, contactsScreen){
   ));
   return panel;
 }
-function pcaProceduresPanel(){
+function pcaProceduresPanel(isAdmin){
   var panel = h("div", {class:"panel"});
   PCA_PROCEDURES.forEach(function(procedure){
     var gs = state.pcaChecklists[procedure.id];
     var done = gs ? gs.checked.length : 0;
-    panel.appendChild(h("div", {class:"row-click", onclick:function(){ openPcaProcedure(procedure.id); }},
+    panel.appendChild(h("div", {class:"row-click", onclick:function(){ openPcaProcedure(procedure.id, isAdmin); }},
       h("div", {class:"rc-main"},
         h("div", {class:"rc-title"}, procedure.title),
         h("div", {class:"rc-sub"}, done+" / "+procedure.steps.length+" étapes réalisées")
@@ -14579,7 +14778,7 @@ renderers["pca-urgences"] = function(root){
   root.appendChild(h("div", {class:"section-title"}, "Outils"));
   root.appendChild(pcaToolsPanel(false, "pca-contacts"));
   root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Procédures"));
-  root.appendChild(pcaProceduresPanel());
+  root.appendChild(pcaProceduresPanel(false));
 };
 renderers["sysadmin-pca"] = function(root){
   if(!requireAdminBuffer(root)) return;
@@ -14591,7 +14790,7 @@ renderers["sysadmin-pca"] = function(root){
   root.appendChild(h("div", {class:"section-title"}, "Outils"));
   root.appendChild(pcaToolsPanel(true, "sysadmin-pca-contacts"));
   root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Procédures"));
-  root.appendChild(pcaProceduresPanel());
+  root.appendChild(pcaProceduresPanel(true));
 };
 
 /* Étape 1 de la demande d'échange manuelle (sans synchronisation) : marche
