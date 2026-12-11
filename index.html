@@ -11818,12 +11818,38 @@ function makeTimeField(labelText, initialHHMM, onChange){
       de SECTION — n'importe quel CPH, cette fois, contrairement au
       plafond mensuel ci-dessus qui reste réservé à Béziers — ne peuvent
       déclarer plus de 5 heures de nature "Administration" sur une même
-      ANNÉE civile, celle de la date de la vacation. Une personne qui
-      cumule les deux rôles (président(e) de section ET du Conseil de
-      Béziers) est soumise aux deux plafonds indépendamment ; le premier
-      dépassé bloque l'enregistrement. */
+      ANNÉE civile, celle de la date de la vacation.
+   4. Cumul des deux rôles (correction, décembre 2026 — demande explicite
+      de l'utilisateur : « il faut prévoir le cas où la personne est à la
+      fois P VP de section et de conseil. Dans ce cas, les deux plafonds
+      se cumulent »). Avant cette correction, une personne qui cumule les
+      deux rôles (président(e) de section ET du Conseil de Béziers) était
+      soumise aux deux plafonds INDÉPENDAMMENT (le premier dépassé
+      bloquait) — ce qui, en pratique, revenait à la limiter au plus
+      petit des deux (5h/an) et annulait presque totalement le bénéfice
+      du plafond mensuel, bien plus généreux, auquel son rôle de Conseil
+      lui donne par ailleurs droit. Désormais, pour cette personne
+      précisément (les deux conditions réunies — voir
+      administrationMonthlyCapAppliesToProfile ET
+      administrationYearlyCapAppliesToProfile toutes deux vraies), le
+      plafond ANNUEL devient la SOMME des deux : 39h×12 (équivalent
+      annuel du plafond mensuel) + 5h (plafond annuel de section) =
+      473h/an (voir administrationYearlyCapMinutesForProfile) — le
+      contrôle MENSUEL à 39h continue, lui, de s'appliquer exactement
+      comme avant, mois par mois, en parallèle. Le bandeau d'alerte
+      annuel précise explicitement, dans ce cas, qu'il s'agit du cumul
+      des deux plafonds (P/VP de section ET du Conseil). Pour une
+      personne qui n'a qu'un seul des deux rôles, rien ne change :
+      seul le plafond qui la concerne s'applique, à sa valeur d'origine. */
 var ADMINISTRATION_MONTHLY_CAP_MINUTES = 39*60; // 2340 — 39h/mois, P/VP du Conseil de Béziers
 var ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION = 5*60; // 300 — 5h/an, P/VP de section (tout CPH)
+/* Cumul des deux rôles (voir point 4 du commentaire ci-dessus) : pour qui
+   a BOTH les deux rôles, le plafond annuel devient la somme de
+   l'équivalent annuel du plafond mensuel (39h×12) et du plafond annuel de
+   section (5h) — 473h/an — plutôt que les 5h/an seuls qui s'appliqueraient
+   à un président(e)/vice-président(e) de section qui n'est pas aussi au
+   Conseil de Béziers. */
+var ADMINISTRATION_YEARLY_CAP_MINUTES_COMBINED = ADMINISTRATION_MONTHLY_CAP_MINUTES*12 + ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION; // 28380 — 473h/an
 function peutSaisirAdministration(profile){
   return isCphOfficer(profile.cphRole) || profile.sectionRole==="president" || profile.sectionRole==="vice-president";
 }
@@ -11832,6 +11858,13 @@ function administrationMonthlyCapAppliesToProfile(profile){
 }
 function administrationYearlyCapAppliesToProfile(profile){
   return profile.sectionRole==="president" || profile.sectionRole==="vice-president";
+}
+/* Valeur du plafond annuel réellement applicable à CE profil : combinée
+   (473h/an) si les deux rôles sont cumulés, sinon la valeur d'origine
+   (5h/an, section seule) — n'est appelée que là où
+   administrationYearlyCapAppliesToProfile vaut déjà true. */
+function administrationYearlyCapMinutesForProfile(profile){
+  return administrationMonthlyCapAppliesToProfile(profile) ? ADMINISTRATION_YEARLY_CAP_MINUTES_COMBINED : ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION;
 }
 /* Total déjà déclaré pour la nature "Administration", sur le mois civil
    `monthKeyStr` ("AAAA-MM", voir monthKey) — `excludeId` permet de ne
@@ -11931,18 +11964,26 @@ function openVacationForm(existing){
        ci-dessus) — même principe que le plafond mensuel ci-dessus, sur
        l'année civile plutôt que le mois. Les deux bandeaux peuvent
        coexister pour qui cumule les deux rôles (président(e) de section
-       ET du Conseil de Béziers). */
+       ET du Conseil de Béziers) ; dans ce cas, le plafond annuel affiché
+       ici est le plafond COMBINÉ de 473h (voir
+       administrationYearlyCapMinutesForProfile ci-dessus, et le point 4
+       du grand commentaire en tête de ce module). */
     if(n.id==="administration" && administrationYearlyCapAppliesToProfile(state.profile)){
       var capYearLive = (dateInput.value || todayISO()).slice(0,4);
       var alreadyYearLive = administrationMinutesLoggedInYear(capYearLive, isEdit ? draft.id : null);
       var newYearTotalLive = alreadyYearLive + (total||0);
-      if(total!=null && newYearTotalLive>ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION){
-        var remainingYearLive = Math.max(0, ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION-alreadyYearLive);
+      var yearCapLive = administrationYearlyCapMinutesForProfile(state.profile);
+      var isCombinedLive = administrationMonthlyCapAppliesToProfile(state.profile);
+      var yearCapLabelLive = isCombinedLive
+        ? "473h/an (cumul des plafonds président(e)/vice-président(e) de section ET du Conseil de Béziers)"
+        : "5h/an pour les président(e)s et vice-président(e)s de section";
+      if(total!=null && newYearTotalLive>yearCapLive){
+        var remainingYearLive = Math.max(0, yearCapLive-alreadyYearLive);
         natureAlertBox.appendChild(h("div", {class:"banner red"}, h("b", null, "⛔ "),
-          "Plafond annuel atteint : "+minutesLabel(alreadyYearLive)+" déjà déclarées pour « Administration » en "+capYearLive+" — maximum 5h/an pour les président(e)s et vice-président(e)s de section. Il vous reste "+minutesLabel(remainingYearLive)+" disponibles cette année."));
+          "Plafond annuel atteint : "+minutesLabel(alreadyYearLive)+" déjà déclarées pour « Administration » en "+capYearLive+" — maximum "+yearCapLabelLive+". Il vous reste "+minutesLabel(remainingYearLive)+" disponibles cette année."));
       } else {
         natureAlertBox.appendChild(h("div", {class:"banner"},
-          minutesLabel(alreadyYearLive)+" déjà déclarées pour « Administration » en "+capYearLive+", sur un plafond de 5h/an."));
+          minutesLabel(alreadyYearLive)+" déjà déclarées pour « Administration » en "+capYearLive+", sur un plafond de "+yearCapLabelLive+"."));
       }
     }
   }
@@ -12137,9 +12178,13 @@ function openVacationForm(existing){
       var entryYear = (dateInput.value || todayISO()).slice(0,4);
       var alreadyLoggedYear = administrationMinutesLoggedInYear(entryYear, isEdit ? draft.id : null);
       var yearNewTotal = alreadyLoggedYear + (e-s);
-      if(yearNewTotal > ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION){
-        var yearRemaining = Math.max(0, ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION - alreadyLoggedYear);
-        toast("Plafond annuel atteint : "+minutesLabel(alreadyLoggedYear)+" déjà déclarées pour « Administration » en "+entryYear+" — maximum 5h/an pour les président(e)s et vice-président(e)s de section. Il vous reste "+minutesLabel(yearRemaining)+" disponibles cette année.");
+      var yearCap = administrationYearlyCapMinutesForProfile(state.profile);
+      var yearCapLabel = administrationMonthlyCapAppliesToProfile(state.profile)
+        ? "473h/an (cumul des plafonds président(e)/vice-président(e) de section ET du Conseil de Béziers)"
+        : "5h/an pour les président(e)s et vice-président(e)s de section";
+      if(yearNewTotal > yearCap){
+        var yearRemaining = Math.max(0, yearCap - alreadyLoggedYear);
+        toast("Plafond annuel atteint : "+minutesLabel(alreadyLoggedYear)+" déjà déclarées pour « Administration » en "+entryYear+" — maximum "+yearCapLabel+". Il vous reste "+minutesLabel(yearRemaining)+" disponibles cette année.");
         actEndF.focus();
         return;
       }
