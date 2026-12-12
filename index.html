@@ -3362,8 +3362,9 @@ function pullVacationStatsAggregate(sectionCode){
 
    Côté Firestore (voir pushSubscriptions/{sectionCode} dans
    firestore.rules, même schéma que "presence") : un abonnement Web Push
-   (endpoint + clés publiques p256dh/auth) par conseiller ayant activé le
-   réglage « Alertes planning » dans Réglages — jamais chiffré, puisqu'il
+   (endpoint + clés publiques p256dh/auth) par APPAREIL de chaque
+   conseiller ayant activé le réglage « Recevoir les notifications qui me
+   concernent » dans Réglages (voir PLUSIEURS APPAREILS PAR CONSEILLER) — jamais chiffré, puisqu'il
    ne s'agit que d'une adresse de livraison technique, pas d'une donnée
    personnelle. Le Worker externe le lit avec le même "get" public que le
    reste (protégé par le code de section, jamais listable).
@@ -3413,8 +3414,42 @@ function enablePlanningPushAlerts(){
       applicationServerKey: urlBase64ToUint8Array(PLANNING_PUSH_VAPID_PUBLIC_KEY)
     });
   }).then(function(subscription){
-    return window.__fbFirestore.setPushSubscriptionEntry(sectionCode, memberId, subscription.toJSON());
+    var json = subscription.toJSON();
+    return pushDeviceKeyFor(json.endpoint).then(function(deviceKey){
+      return window.__fbFirestore.setPushDeviceEntry(sectionCode, memberId, deviceKey, json);
+    }).then(function(){
+      return clearLegacyPushEntryIfThisDevice(sectionCode, memberId, json.endpoint);
+    });
   });
+}
+
+/* PLUSIEURS APPAREILS PAR CONSEILLER (décembre 2026, demande explicite de
+   l'utilisateur) — jusqu'ici, pushSubscriptions/{section}.members.{fiche}
+   ne gardait qu'UN abonnement (champ « subscription ») : le dernier
+   appareil ouvert remplaçait le précédent, si bien qu'un conseiller
+   utilisant téléphone ET PC ne recevait plus rien sur son téléphone dès
+   qu'il ouvrait l'application sur son PC. Désormais chaque appareil a sa
+   propre entrée, « devices.{clé} », la clé étant une empreinte de
+   l'adresse d'abonnement (rien à stocker localement, rien à restaurer à
+   tort sur un autre appareil). Le Worker lit les deux formats sans
+   doublon ; l'ancien champ n'est vidé que s'il désigne CET appareil
+   (clearLegacyPushEntryIfThisDevice), pour ne jamais couper un autre
+   appareil pas encore passé à cette version. Aucune règle Firestore à
+   changer : tout reste dans la carte « members ». */
+function pushDeviceKeyFor(endpoint){
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(endpoint||""))).then(function(buf){
+    var bytes = new Uint8Array(buf), hex = "";
+    for(var i=0;i<8;i++) hex += bytes[i].toString(16).padStart(2,"0");
+    return "d"+hex;
+  });
+}
+function clearLegacyPushEntryIfThisDevice(sectionCode, memberId, endpoint){
+  return window.__fbFirestore.getPushMemberEntry(sectionCode, memberId).then(function(entry){
+    var legacy = entry && entry.subscription;
+    if(legacy && legacy.endpoint && legacy.endpoint===endpoint){
+      return window.__fbFirestore.deletePushSubscriptionEntry(sectionCode, memberId);
+    }
+  }).catch(function(){ /* best-effort : le Worker dédoublonne de toute façon */ });
 }
 
 /* Best-effort : jamais bloquant, jamais d'erreur remontée à
@@ -3423,16 +3458,29 @@ function enablePlanningPushAlerts(){
    chargement de l'app). */
 function disablePlanningPushAlerts(){
   var sectionCode = state.sync && state.sync.sectionCode, memberId = state.profile.memberId;
+  var endpoint = null;
   return Promise.resolve().then(function(){
     if(!planningPushSupported() || !("serviceWorker" in navigator)) return;
     return navigator.serviceWorker.getRegistration().then(function(registration){
       if(!registration) return;
       return registration.pushManager.getSubscription().then(function(subscription){
-        if(subscription) return subscription.unsubscribe();
+        if(!subscription) return;
+        endpoint = subscription.endpoint;
+        return subscription.unsubscribe();
       });
     });
   }).catch(function(){}).then(function(){
-    if(sectionCode && memberId) return window.__fbFirestore.deletePushSubscriptionEntry(sectionCode, memberId).catch(function(){});
+    /* Ne retire que CET appareil : les autres appareils du même
+       conseiller continuent de recevoir. Sans abonnement local retrouvé,
+       on ne sait pas quelle entrée est la nôtre — on ne touche à rien ;
+       une adresse désabonnée est de toute façon retirée par le Worker au
+       premier envoi refusé (404/410). */
+    if(!sectionCode || !memberId || !endpoint) return;
+    return pushDeviceKeyFor(endpoint).then(function(deviceKey){
+      return window.__fbFirestore.deletePushDeviceEntry(sectionCode, memberId, deviceKey);
+    }).then(function(){
+      return clearLegacyPushEntryIfThisDevice(sectionCode, memberId, endpoint);
+    }).catch(function(){});
   });
 }
 
@@ -19122,6 +19170,30 @@ render(navStack[navStack.length-1]);
       var patch = {};
       patch[memberId] = { subscription: null, updatedAt: serverTimestamp() };
       return setDoc(doc(db, "pushSubscriptions", sectionCode), { members: patch }, { merge: true });
+    },
+    /* Un abonnement par appareil (voir PLUSIEURS APPAREILS PAR CONSEILLER
+       dans le script classique) : merge:true fusionne en profondeur, donc
+       n'écrit/ne retire que l'entrée de CET appareil. */
+    setPushDeviceEntry: function(sectionCode, memberId, deviceKey, subscriptionJSON){
+      var devices = {};
+      devices[deviceKey] = { subscription: subscriptionJSON, updatedAt: serverTimestamp() };
+      var patch = {};
+      patch[memberId] = { devices: devices, updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "pushSubscriptions", sectionCode), { members: patch }, { merge: true });
+    },
+    deletePushDeviceEntry: function(sectionCode, memberId, deviceKey){
+      var devices = {};
+      devices[deviceKey] = deleteField();
+      var patch = {};
+      patch[memberId] = { devices: devices, updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "pushSubscriptions", sectionCode), { members: patch }, { merge: true });
+    },
+    getPushMemberEntry: function(sectionCode, memberId){
+      return getDoc(doc(db, "pushSubscriptions", sectionCode)).then(function(snap){
+        if(!snap.exists()) return null;
+        var members = snap.data().members || {};
+        return members[memberId] || null;
+      });
     },
     /* VIGILANCE MÉTÉO (voir module dédié dans le script classique, et
        firestore.rules) — deux petites collections en clair, lues par le
