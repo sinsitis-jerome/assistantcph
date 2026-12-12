@@ -18648,9 +18648,9 @@ renderers.settings = function(root){
        laisser un réglage activable sans effet réel. */
     if(planningPushSupported() && planningPushConfigured()){
       if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId){
-        remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:14px"}, "Les alertes de changement de planning demandent d’abord d’activer la synchronisation de votre section et de choisir votre fiche (voir « Synchronisation » ci-dessus)."));
+        remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:14px"}, "Les notifications demandent d’abord d’activer la synchronisation de votre section et de choisir votre fiche (voir « Synchronisation » ci-dessus)."));
       } else {
-        remindersPanel.appendChild(boolField("M’alerter si mon planning à venir change (bêta)", p.planningPushEnabled, function(v){
+        remindersPanel.appendChild(boolField("Recevoir les notifications qui me concernent", p.planningPushEnabled, function(v){
           if(!v){
             p.planningPushEnabled = false; saveState(); render("settings");
             disablePlanningPushAlerts();
@@ -18663,10 +18663,10 @@ renderers.settings = function(root){
           function doSubscribe(){
             enablePlanningPushAlerts().then(function(){
               p.planningPushEnabled = true; saveState(); render("settings");
-              toast("Alertes activées : vous serez notifié(e) si une audience à venir vous concernant est ajoutée, retirée ou annulée.");
+              toast("Notifications activées : changements de votre planning à venir et vigilance météo rouge.");
             }).catch(function(err){
               if(window.console && console.warn) console.warn("Activation des alertes de planning impossible :", err);
-              toast("Impossible d’activer les alertes pour l’instant (connexion ?).");
+              toast("Impossible d’activer les notifications pour l’instant (connexion ?).");
               render("settings");
             });
           }
@@ -18676,7 +18676,7 @@ renderers.settings = function(root){
             doSubscribe();
           });
         }));
-        remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "Prévient quand une audience à venir où vous êtes désigné(e) est ajoutée, quand vous en êtes retiré(e), ou quand elle est supprimée — pas pour un simple changement d’horaire. Sur iPhone, l’application doit d’abord avoir été ajoutée à l’écran d’accueil."));
+        remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "Vous prévient quand une audience à venir où vous êtes désigné(e) est ajoutée, quand vous en êtes retiré(e) ou quand elle est supprimée (pas pour un simple changement d’horaire), ainsi qu’en cas de vigilance météo rouge sur le département de votre CPH, si cette surveillance y est activée. Sur iPhone, l’application doit d’abord avoir été ajoutée à l’écran d’accueil."));
         remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:4px"}, "Sur Android, si la notification n’arrive que lorsque vous rouvrez Chrome : certains téléphones (Samsung, Xiaomi, Huawei…) limitent Chrome en arrière-plan par souci de batterie. Dans Paramètres → Batterie → Gestion de la batterie des applications, cherchez Chrome et choisissez « Sans restriction » (ou « Ne pas optimiser »)."));
       }
     }
