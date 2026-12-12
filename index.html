@@ -1486,7 +1486,7 @@ var PCA_PROCEDURES = [
       {id:"am-1", title:"Vérifier la position officielle de la juridiction", desc:"C’est le tribunal judiciaire qui décide de l’éventuelle fermeture du Palais."},
       {id:"am-2", title:"Identifier les audiences concernées", desc:"Repérer dans le planning toutes les audiences prévues pendant la période d’alerte, tous collèges confondus."},
       {id:"am-3", title:"Décider : maintien, report ou aménagement", desc:"Selon la position retenue avec le greffe, décider pour chaque audience si elle est maintenue, reportée, ou tenue dans des conditions aménagées (effectif réduit, horaires modifiés)."},
-      {id:"am-4", title:"Gérer les conseillers", desc:"Utiliser l’outil « Gérer les conseillers » ci-dessous pour savoir, selon la zone de résidence renseignée pour chaque conseiller, à qui il faut ordonner de ne pas se déplacer et qui peut être mobilisé — puis les prévenir sans délai, par téléphone si l’urgence le justifie, en plus d’une mise à jour du planning."},
+      {id:"am-4", title:"Gérer les conseillers", desc:"La présidence du Conseil utilise l’outil « PCA météo » (Administrer mon CPH) : il liste, audience par audience, les conseillers à garder chez eux selon le phénomène et propose des remplaçants disponibles."},
       {id:"am-5", title:"Mettre à jour le planning", desc:"Reporter ou annuler les audiences concernées dans l’outil de planification — les conseillers désignés en sont automatiquement notifiés si les alertes de planning sont activées."},
       {id:"am-6", title:"Informer les parties et auxiliaires de justice", desc:"Selon l’organisation du greffe, s’assurer que les parties convoquées et le barreau sont informés d’un report éventuel."}
     ]
@@ -1799,6 +1799,15 @@ var DEFAULT_STATE = {
      (chacun suit sa propre progression sur une checklist de référence,
      pas un travail partagé). */
   pcaChecklists:{},
+  /* PCA MÉTÉO (voir ce module) : copie locale des réponses de CE
+     conseiller à son questionnaire (seule la présidence peut relire la
+     version déposée), état du questionnaire (posé/reporté), journal local
+     des actions de la présidence (remplacements, consignes de ne pas se
+     déplacer) et seuil de distance retenu. */
+  pcaMyAnswers:null,
+  pcaQuestionnaire:{ done:false, postponedUntil:null },
+  pcaLog:[],
+  pcaSettings:{ thresholdKm:25 },
   /* Synchronisation chiffrée entre les acteurs d'une même section (voir
      module SYNC-CRYPTO plus bas) : sectionCode est le jeton partagé.
      lastSyncAt trace la dernière synchronisation réussie (envoi ou
@@ -2228,6 +2237,16 @@ function migrate(parsed){
           s.pcaChecklists[k] = { checked: Array.isArray(entry.checked) ? entry.checked.map(String) : [] };
         }
       });
+    }
+    if(parsed.pcaMyAnswers && typeof parsed.pcaMyAnswers==="object") s.pcaMyAnswers = pcaSanitizeAnswers(parsed.pcaMyAnswers);
+    if(parsed.pcaQuestionnaire && typeof parsed.pcaQuestionnaire==="object"){
+      s.pcaQuestionnaire = { done: parsed.pcaQuestionnaire.done===true,
+        postponedUntil: typeof parsed.pcaQuestionnaire.postponedUntil==="string" ? parsed.pcaQuestionnaire.postponedUntil : null };
+    }
+    if(Array.isArray(parsed.pcaLog)) s.pcaLog = parsed.pcaLog.filter(function(l){ return l && typeof l==="object" && typeof l.kind==="string"; }).slice(-300);
+    if(parsed.pcaSettings && typeof parsed.pcaSettings==="object"){
+      var thr = Math.round(Number(parsed.pcaSettings.thresholdKm));
+      if(isFinite(thr) && thr>0 && thr<=500) s.pcaSettings.thresholdKm = thr;
     }
     if(parsed.sync && typeof parsed.sync==="object"){
       s.sync.sectionCode = typeof parsed.sync.sectionCode==="string" ? parsed.sync.sectionCode : "";
@@ -2960,6 +2979,9 @@ function markSyncDone(){
      l'abonnement Web Push (s'il est activé) est toujours bien en place,
      sans avoir besoin d'un hook de démarrage séparé. */
   ensurePlanningPushSubscription();
+  /* PCA MÉTÉO : questionnaire « Vos déplacements en cas d'alerte météo
+     rouge », posé une seule fois (voir maybePromptPcaQuestionnaire). */
+  maybePromptPcaQuestionnaire();
 }
 
 /* Signale, pour le nouvel écran administrateur « Dernières connexions »
@@ -4617,10 +4639,17 @@ function openAdminMemberForm(existing){
   bindTelFormatting(telIn);
   form.appendChild(telIn);
 
-  form.appendChild(h("label", {class:"field-label"}, "Zone / météo"));
-  var zoneMeteoSel = zoneMeteoField(pcaMemberZoneTags(draft));
-  form.appendChild(zoneMeteoSel);
-  form.appendChild(h("div", {class:"footnote"}, "Utilisé par « PCA - Urgences » (Gérer les conseillers) pour savoir, en cas d’alerte météo, qui prévenir de ne pas se déplacer et qui peut être mobilisé."));
+  /* Fiche déplacements en cas d'alerte météo rouge (voir module PCA
+     MÉTÉO) : remplace les anciennes cases « Zone / météo », retirées à la
+     demande de l'utilisateur. Chargée et déchiffrée à l'ouverture,
+     enregistrée (scellée) avec le reste de la fiche. Les anciennes cases
+     déjà cochées restent conservées telles quelles dans la fiche
+     (zoneMeteo), sans être affichées : l'outil PCA météo s'en sert en
+     secours tant que la fiche déplacements n'est pas remplie. */
+  form.appendChild(h("div", {class:"section-title", style:"margin-top:22px"}, "Déplacements en cas d’alerte météo rouge"));
+  var pcaBox = h("div", null);
+  form.appendChild(pcaBox);
+  var pcaEditor = adminPcaMemberEditor(pcaBox, adminBuffer.cph, adminBuffer.sectionCode, draft.id);
 
   /* Étiquette réservée à l'administrateur (voir échange avec
      l'utilisateur : « ces tags ne sont pas modifiables en dehors de
@@ -4692,8 +4721,9 @@ function openAdminMemberForm(existing){
       email:emailIn.value.trim(), tel:telIn.value.trim(),
       pinHash: draft.pinHash || null,
       sectionRole: newRole,
-      zoneMeteo: zoneMeteoSel.getValue()
+      zoneMeteo: pcaMemberZoneTags(draft)
     };
+    pcaEditor.save();
     function commit(){
       if(newRole==="president" || newRole==="vice-president"){
         adminBuffer.sectionMembers = adminBuffer.sectionMembers.map(function(m){
@@ -5804,6 +5834,7 @@ var SCREEN_TITLES = {
   "planification":"Outil de planification", "mon-planning":"Mon planning",
   "prise-fonction":"Prise de fonction",
   "pca-urgences":"PCA - Urgences", "pca-contacts":"Contacts d’urgence", "pca-procedure":"Procédure",
+  "cph-pca-meteo":"PCA météo", "cph-pca-fiches":"Fiches déplacements",
   "sysadmin-pca":"PCA - Urgences", "sysadmin-pca-contacts":"Contacts d’urgence",
   "sysadmin-panel":"Espace administrateur", "sysadmin-section":"Section administrée",
   "sysadmin-section-members":"Liste de la section", "sysadmin-section-planning":"Planning de la section",
@@ -13255,10 +13286,11 @@ function openSectionMemberForm(existing){
   bindTelFormatting(telIn);
   form.appendChild(telIn);
 
-  form.appendChild(h("label", {class:"field-label"}, "Zone / météo"));
-  var zoneMeteoSel = zoneMeteoField(pcaMemberZoneTags(draft));
-  form.appendChild(zoneMeteoSel);
-  form.appendChild(h("div", {class:"footnote"}, "Utilisé par « PCA - Urgences » (Gérer les conseillers) pour savoir, en cas d'alerte météo, qui prévenir de ne pas se déplacer et qui peut être mobilisé."));
+  /* Anciennes cases « Zone / météo » retirées (demande de l'utilisateur) :
+     remplacées par la fiche déplacements, réservée à la présidence du
+     Conseil et à l'administrateur (voir module PCA MÉTÉO) — jamais
+     visible de la présidence de section. Les cases déjà cochées restent
+     conservées telles quelles (zoneMeteo), sans être affichées. */
 
   var actions = h("div", {style:"margin-top:18px"});
   actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
@@ -13270,7 +13302,7 @@ function openSectionMemberForm(existing){
       email:emailIn.value.trim(), tel:telIn.value.trim(),
       pinHash: draft.pinHash || null,
       sectionRole: draft.sectionRole || null,
-      zoneMeteo: zoneMeteoSel.getValue()
+      zoneMeteo: pcaMemberZoneTags(draft)
     };
     if(isEdit){
       state.sectionMembers = state.sectionMembers.map(function(m){ return m.id===entry.id ? entry : m; });
@@ -15393,14 +15425,10 @@ function pcaToolsPanel(isAdmin, contactsScreen){
     ),
     icon("ic-chev", "chev")
   ));
-  panel.appendChild(h("div", {class:"row-click", onclick:function(){ openPcaManageMembers(isAdmin); }},
-    h("div", {class:"ic"}, icon("ic-users")),
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Gérer les conseillers"),
-      h("div", {class:"rc-sub"}, "Alerte météo — qui ne pas déplacer, qui mobiliser, selon la zone de résidence")
-    ),
-    icon("ic-chev", "chev")
-  ));
+  /* « Gérer les conseillers » (alerte météo) retiré : remplacé par l'outil
+     « PCA météo » de la présidence du Conseil (Administrer mon CPH), qui
+     travaille sur toutes les sections et les référés à la fois.
+     openPcaManageMembers reste défini mais n'est plus proposé. */
   panel.appendChild(h("div", {class:"row-click", onclick:function(){ go(contactsScreen); }},
     h("div", {class:"ic"}, icon("ic-building")),
     h("div", {class:"rc-main"},
@@ -15449,6 +15477,1271 @@ renderers["sysadmin-pca"] = function(root){
   root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Procédures"));
   root.appendChild(pcaProceduresPanel(true));
 };
+
+/* =================================================================
+   PCA MÉTÉO — OUTIL DE LA PRÉSIDENCE DU CONSEIL (décembre 2026)
+   ------------------------------------------------------------------
+   Demande explicite de l'utilisateur : « que le P, VP du conseil ou
+   admin puisse entrer sur les fiches individuelles des informations
+   permettant de lister ensuite automatiquement les conseillers
+   mobilisables lors d'un PCA météo alerte rouge en fonction de la nature
+   de l'alerte [...] lorsque le P ou VP activerait l'outil PCA
+   correspondant, il aurait tout de suite un visuel des conseillers à
+   faire rester chez eux et ceux disponibles pour les remplacer. »
+   Décisions de l'utilisateur (voir claude/outil-pca-meteo-conception-
+   2026-12.md) : saisie possible par la présidence du Conseil et
+   l'administrateur, ET questionnaire posé automatiquement à chaque
+   conseiller à la première ouverture ; remplaçants pris dans toutes les
+   sections (même collège), sauf aux référés (référistes seulement) ;
+   seuls les conseillers PROGRAMMÉS les jours de l'alerte sont concernés ;
+   phénomènes météo uniquement. Le mot « PCA » n'apparaît jamais côté
+   conseiller (« alerte météo rouge »), il n'est connu que des experts.
+   Remplace l'ancien outil « Gérer les conseillers » de PCA - Urgences
+   (section) ; les cases « Zone / météo » déjà cochées sur les fiches
+   restent lues en secours tant qu'un conseiller n'a pas de fiche
+   déplacements.
+
+   CONFIDENTIALITÉ — « fiches déplacements » lisibles par la seule
+   présidence du Conseil et l'administrateur, mais remplies par chaque
+   conseiller, qui ne connaît pas le code administrateur. D'où un
+   chiffrement ASYMÉTRIQUE (WebCrypto, aucune dépendance) :
+   - pcaKeys/{cph} : une paire de clés ECDH P-256 par CPH, créée par la
+     présidence/l'administrateur à l'activation. Clé PUBLIQUE en clair ;
+     clé PRIVÉE chiffrée (AES-GCM) avec une clé dérivée (HKDF) du code
+     administrateur — jamais en clair. Les règles Firestore interdisent de
+     changer la clé publique une fois créée (seul le rechiffrement de la
+     clé privée, après un changement de code administrateur, reste
+     possible : voir pcaRewrapKeyDoc).
+   - pcaProfiles/{code de section} : une entrée par fiche (memberId),
+     « scellée » avec la clé publique (ECDH éphémère + HKDF + AES-GCM) :
+     n'importe quel conseiller peut DÉPOSER la sienne, personne d'autre que
+     le détenteur de la clé privée ne peut la LIRE — pas même son auteur
+     (d'où state.pcaMyAnswers, copie locale de ses propres réponses).
+     Document par section (même schéma que presence/pushSubscriptions) :
+     identifiant non devinable sans le code de section.
+   Aucune adresse, aucun motif de santé : seulement des critères dérivés
+   (distance, cases du trajet, accord de principe, dispense sans motif).
+   ================================================================= */
+
+var PCA_WRAP_INFO = "cph-toolbox-pca-wrap-v1";
+var PCA_ENTRY_INFO = "cph-toolbox-pca-entry-v1";
+var PCA_DEFAULT_THRESHOLD_KM = 25;
+/* Une vigilance rouge mémorisée par le Worker est rafraîchie toutes les
+   15 minutes tant qu'elle dure (voir cph-push-worker, weather.js) : au-delà
+   de 2 heures sans rafraîchissement, elle est terminée. */
+var PCA_ALERT_FRESH_MS = 2*60*60*1000;
+
+var PCA_PHENOMENA = [
+  {id:"vent", label:"Vent violent", mf:"1"},
+  {id:"pluie", label:"Pluie-inondation", mf:"2"},
+  {id:"orages", label:"Orages", mf:"3"},
+  {id:"crues", label:"Crues", mf:"4"},
+  {id:"neige", label:"Neige-verglas", mf:"5"},
+  {id:"canicule", label:"Canicule", mf:"6"},
+  {id:"froid", label:"Grand froid", mf:"7"},
+  {id:"avalanches", label:"Avalanches", mf:"8"},
+  {id:"submersion", label:"Vagues-submersion", mf:"9"}
+];
+/* Critère de la fiche → phénomènes pour lesquels il rend le conseiller
+   « à garder chez lui ». La distance (seuil réglable) vaut pour tous. */
+var PCA_RULES = [
+  {key:"arbres", label:"Routes bordées d’arbres sur le trajet", phen:["vent","orages"]},
+  {key:"inondable", label:"Zones inondables sur le trajet", phen:["pluie","crues","orages"]},
+  {key:"littoral", label:"Route littorale ou zone basse sur le trajet", phen:["submersion"]},
+  {key:"relief", label:"Relief ou verglas sur le trajet", phen:["neige","avalanches"]},
+  {key:"deuxRoues", label:"Déplacement en deux-roues", phen:["vent","orages","neige"]},
+  {key:"dispense", label:"Dispense déclarée", phen:["canicule","froid"]}
+];
+var PCA_TRANSPORTS = [
+  {id:"voiture", label:"Voiture"}, {id:"transports", label:"Transports en commun"},
+  {id:"deux-roues", label:"Deux-roues"}, {id:"pied", label:"À pied"}
+];
+var PCA_TRAJET_QUESTIONS = [
+  {key:"arbres", label:"des routes bordées d’arbres (platanes) ?"},
+  {key:"inondable", label:"des zones inondables, gués ou routes submersibles ?"},
+  {key:"littoral", label:"une route littorale ou une zone basse ?"},
+  {key:"relief", label:"un col, du relief ou une route exposée au verglas ?"}
+];
+function pcaPhenomenonLabel(id){
+  var p = PCA_PHENOMENA.filter(function(x){ return x.id===id; })[0];
+  return p ? p.label : id;
+}
+function pcaCphId(cph){ return slugifyForRegistry(cph); }
+
+/* ---------------- Chiffrement ---------------- */
+
+function pcaDeriveWrapKey(adminCode){
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(String(adminCode)), "HKDF", false, ["deriveKey"]).then(function(ikm){
+    return crypto.subtle.deriveKey(
+      {name:"HKDF", hash:"SHA-256", salt:new Uint8Array(0), info:new TextEncoder().encode(PCA_WRAP_INFO)},
+      ikm, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]
+    );
+  });
+}
+function pcaAesEncrypt(key, bytes){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, bytes).then(function(ct){
+    return { iv: syncBytesToBase64Url(iv), ciphertext: syncBytesToBase64Url(new Uint8Array(ct)) };
+  });
+}
+function pcaAesDecrypt(key, env){
+  return crypto.subtle.decrypt({name:"AES-GCM", iv:syncBase64UrlToBytes(env.iv)}, key, syncBase64UrlToBytes(env.ciphertext))
+    .then(function(pt){ return new Uint8Array(pt); });
+}
+/* Nouvelle paire de clés pour un CPH : renvoie le document à publier
+   (clé publique + clé privée chiffrée) et la clé privée, déjà prête. */
+function pcaCreateKeyDoc(adminCode){
+  return crypto.subtle.generateKey({name:"ECDH", namedCurve:"P-256"}, true, ["deriveBits"]).then(function(kp){
+    return Promise.all([
+      crypto.subtle.exportKey("raw", kp.publicKey),
+      crypto.subtle.exportKey("jwk", kp.privateKey),
+      pcaDeriveWrapKey(adminCode)
+    ]).then(function(r){
+      return pcaAesEncrypt(r[2], new TextEncoder().encode(JSON.stringify(r[1]))).then(function(wrapped){
+        return {
+          doc: { publicKey: syncBytesToBase64Url(new Uint8Array(r[0])), iv: wrapped.iv, ciphertext: wrapped.ciphertext },
+          privateKey: kp.privateKey
+        };
+      });
+    });
+  });
+}
+function pcaUnwrapPrivateKey(adminCode, keyDoc){
+  return pcaDeriveWrapKey(adminCode).then(function(k){ return pcaAesDecrypt(k, keyDoc); }).then(function(bytes){
+    var jwk = JSON.parse(new TextDecoder().decode(bytes));
+    return crypto.subtle.importKey("jwk", jwk, {name:"ECDH", namedCurve:"P-256"}, false, ["deriveBits"]);
+  });
+}
+/* Après un changement de code administrateur : la clé privée, chiffrée
+   avec l'ANCIEN code, est rechiffrée avec le nouveau. La clé publique ne
+   change pas : les fiches déjà déposées restent lisibles. */
+function pcaRewrapKeyDoc(oldCode, newCode, keyDoc){
+  return pcaDeriveWrapKey(oldCode).then(function(k){ return pcaAesDecrypt(k, keyDoc); }).then(function(bytes){
+    return pcaDeriveWrapKey(newCode).then(function(k2){ return pcaAesEncrypt(k2, bytes); });
+  }).then(function(wrapped){
+    return { publicKey: keyDoc.publicKey, iv: wrapped.iv, ciphertext: wrapped.ciphertext };
+  });
+}
+function pcaEntryAesKey(sharedBits, epkBytes, usage){
+  return crypto.subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveKey"]).then(function(ikm){
+    return crypto.subtle.deriveKey(
+      {name:"HKDF", hash:"SHA-256", salt:epkBytes, info:new TextEncoder().encode(PCA_ENTRY_INFO)},
+      ikm, {name:"AES-GCM", length:256}, false, [usage]
+    );
+  });
+}
+/* Scelle un objet avec la clé publique du CPH : seule la clé privée
+   correspondante pourra l'ouvrir. */
+function pcaSealEntry(publicKeyB64, obj){
+  return crypto.subtle.importKey("raw", syncBase64UrlToBytes(publicKeyB64), {name:"ECDH", namedCurve:"P-256"}, false, []).then(function(recipient){
+    return crypto.subtle.generateKey({name:"ECDH", namedCurve:"P-256"}, true, ["deriveBits"]).then(function(eph){
+      return Promise.all([
+        crypto.subtle.deriveBits({name:"ECDH", public:recipient}, eph.privateKey, 256),
+        crypto.subtle.exportKey("raw", eph.publicKey)
+      ]);
+    });
+  }).then(function(r){
+    var epk = new Uint8Array(r[1]);
+    return pcaEntryAesKey(r[0], epk, "encrypt").then(function(key){
+      return pcaAesEncrypt(key, new TextEncoder().encode(JSON.stringify(obj)));
+    }).then(function(env){
+      return { epk: syncBytesToBase64Url(epk), iv: env.iv, ciphertext: env.ciphertext };
+    });
+  });
+}
+function pcaOpenEntry(privateKey, entry){
+  var epk = syncBase64UrlToBytes(entry.epk);
+  return crypto.subtle.importKey("raw", epk, {name:"ECDH", namedCurve:"P-256"}, false, []).then(function(pub){
+    return crypto.subtle.deriveBits({name:"ECDH", public:pub}, privateKey, 256);
+  }).then(function(bits){
+    return pcaEntryAesKey(bits, epk, "decrypt");
+  }).then(function(key){
+    return pcaAesDecrypt(key, entry);
+  }).then(function(bytes){
+    return JSON.parse(new TextDecoder().decode(bytes));
+  });
+}
+
+/* ---------------- Fiche déplacements : modèle et règles ---------------- */
+
+function pcaBlankAnswers(){
+  return { v:1, accord:"", distanceKm:null, transport:"", arbres:false, inondable:false, littoral:false, relief:false, dispense:"", source:"", savedAt:"" };
+}
+function pcaSanitizeAnswers(a){
+  var out = pcaBlankAnswers();
+  if(!a || typeof a!=="object") return out;
+  out.accord = (a.accord==="oui" || a.accord==="non") ? a.accord : "";
+  var km = Number(a.distanceKm);
+  out.distanceKm = (a.distanceKm!==null && a.distanceKm!=="" && isFinite(km) && km>=0 && km<1000) ? Math.round(km) : null;
+  /* Liste écrite en dur (et non PCA_TRANSPORTS) : cette fonction est aussi
+     appelée par migrate(), au chargement de l'état, AVANT que les « var » de
+     ce module plus bas dans le fichier n'aient reçu leur valeur. */
+  out.transport = ["voiture","transports","deux-roues","pied"].indexOf(a.transport)!==-1 ? a.transport : "";
+  ["arbres","inondable","littoral","relief"].forEach(function(k){ out[k] = a[k]===true; });
+  out.dispense = (a.dispense==="oui" || a.dispense==="non") ? a.dispense : "";
+  out.source = (a.source==="conseiller" || a.source==="presidence") ? a.source : "";
+  out.savedAt = typeof a.savedAt==="string" ? a.savedAt.slice(0,40) : "";
+  return out;
+}
+/* Critères utilisables pour un conseiller : sa fiche déplacements si elle
+   existe, sinon, en secours, les anciennes cases « Zone / météo » de sa
+   fiche de section (voir PCA_ZONE_TAGS). */
+function pcaCriteria(answers, legacyTags){
+  if(answers && (answers.accord || answers.distanceKm!==null || answers.transport || answers.source)){
+    var a = pcaSanitizeAnswers(answers);
+    return { source:"fiche", accord:a.accord, distanceKm:a.distanceKm, arbres:a.arbres, inondable:a.inondable,
+      littoral:a.littoral, relief:a.relief, deuxRoues:a.transport==="deux-roues", dispense:a.dispense==="oui",
+      legacyDistance:false, savedAt:a.savedAt, by:a.source };
+  }
+  var tags = legacyTags || [];
+  if(tags.length){
+    return { source:"ancienne", accord:"", distanceKm:null, arbres:tags.indexOf("vent")!==-1, inondable:tags.indexOf("inondations")!==-1,
+      littoral:false, relief:false, deuxRoues:false, dispense:false, legacyDistance:tags.indexOf("distance")!==-1, savedAt:"", by:"" };
+  }
+  return { source:null, accord:"", distanceKm:null, arbres:false, inondable:false, littoral:false, relief:false,
+    deuxRoues:false, dispense:false, legacyDistance:false, savedAt:"", by:"" };
+}
+function pcaExposure(crit, phenIds, thresholdKm){
+  var reasons = [];
+  PCA_RULES.forEach(function(r){
+    if(crit[r.key] && r.phen.some(function(p){ return phenIds.indexOf(p)!==-1; })) reasons.push({key:r.key, label:r.label});
+  });
+  if(phenIds.length && crit.distanceKm!==null && crit.distanceKm>thresholdKm) reasons.push({key:"distance", label:crit.distanceKm+" km"});
+  if(phenIds.length && crit.legacyDistance) reasons.push({key:"distance", label:"Éloigné (ancienne fiche)"});
+  return reasons;
+}
+function pcaConditionLabels(phenIds, thresholdKm){
+  var out = PCA_RULES.filter(function(r){ return r.phen.some(function(p){ return phenIds.indexOf(p)!==-1; }); })
+    .map(function(r){ return r.label; });
+  if(phenIds.length) out.push("Domicile à plus de "+thresholdKm+" km");
+  return out;
+}
+/* exposed : à garder chez lui ; ok : peut venir ; incomplete : aucune
+   donnée (ni fiche déplacements, ni ancienne case cochée). */
+function pcaStatusOf(crit, reasons){
+  if(reasons.length) return "exposed";
+  return crit.source ? "ok" : "incomplete";
+}
+
+/* ---------------- Questionnaire du conseiller ---------------- */
+
+var pcaPromptedThisSession = false;
+/* Appelée après chaque synchronisation réussie (voir markSyncDone) : pose
+   le questionnaire UNE fois, à un conseiller rattaché à sa fiche, si la
+   présidence de son CPH a activé les fiches déplacements et qu'il n'a pas
+   encore déposé la sienne (vérifié dans Firestore, ce qui évite de le
+   reposer sur un deuxième appareil). « Plus tard » : reposé 7 jours après. */
+function maybePromptPcaQuestionnaire(){
+  try{
+    if(pcaPromptedThisSession) return;
+    if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId || state.sync.revoked) return;
+    var q = state.pcaQuestionnaire || {};
+    if(q.done) return;
+    if(q.postponedUntil && q.postponedUntil > new Date().toISOString()) return;
+    var cph = cphLabel(state.profile);
+    if(!cph) return;
+    pcaPromptedThisSession = true;
+    var sectionCode = state.sync.sectionCode, memberId = state.profile.memberId;
+    Promise.all([
+      window.__fbFirestore.getPcaKeyDoc(pcaCphId(cph)),
+      window.__fbFirestore.getPcaProfilesDoc(sectionCode)
+    ]).then(function(r){
+      var keyDoc = r[0], entries = r[1] || {};
+      if(!keyDoc || !keyDoc.publicKey) return;
+      if(entries[memberId]){ state.pcaQuestionnaire = { done:true, postponedUntil:null }; saveState(); return; }
+      var overlay = document.getElementById("sheet-overlay");
+      if(overlay && overlay.classList.contains("open")) return;
+      openPcaQuestionnaire(keyDoc, true);
+    }).catch(function(){ /* best-effort : jamais bloquant */ });
+  }catch(e){ /* best-effort */ }
+}
+/* Formulaire partagé (conseiller et présidence) : renvoie {el, getValue}. */
+function pcaAnswersForm(initial, forPresidence){
+  var a = pcaSanitizeAnswers(initial || {});
+  var el = h("div", null);
+  function chips(options, current, onPick){
+    var row = h("div", {class:"chip-row"});
+    function paint(){
+      Array.prototype.forEach.call(row.children, function(c){ c.classList.toggle("active", c.dataset.v===current()); });
+    }
+    options.forEach(function(o){
+      var c = h("span", {class:"chip", role:"button", tabindex:"0"}, o.label);
+      c.dataset.v = o.id;
+      function pick(){ onPick(current()===o.id ? "" : o.id); paint(); }
+      c.addEventListener("click", pick);
+      c.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); pick(); } });
+      row.appendChild(c);
+    });
+    paint();
+    return row;
+  }
+  var yesNo = [{id:"oui", label:"Oui"}, {id:"non", label:"Non"}];
+
+  el.appendChild(h("label", {class:"field-label"}, forPresidence
+    ? "Accord de principe pour remplacer un collègue empêché lors d’une alerte météo rouge"
+    : "Accepteriez-vous, en principe, de remplacer un collègue empêché lors d’une alerte météo rouge ?"));
+  el.appendChild(chips(yesNo, function(){ return a.accord; }, function(v){ a.accord = v; }));
+
+  el.appendChild(h("label", {class:"field-label"}, forPresidence ? "Distance domicile – Conseil (km)" : "Distance entre votre domicile et le Conseil (km environ)"));
+  var kmIn = h("input", {type:"number", inputmode:"numeric", min:"0", max:"999", step:"1", value: a.distanceKm===null ? "" : String(a.distanceKm), style:"max-width:140px"});
+  el.appendChild(kmIn);
+
+  el.appendChild(h("label", {class:"field-label"}, forPresidence ? "Mode de déplacement habituel" : "Comment venez-vous habituellement ?"));
+  el.appendChild(chips(PCA_TRANSPORTS, function(){ return a.transport; }, function(v){ a.transport = v; }));
+
+  el.appendChild(h("label", {class:"field-label"}, "Sur le trajet, y a-t-il…"));
+  var trajetWrap = h("div", {style:"display:flex; flex-direction:column; gap:10px; margin:6px 0 2px;"});
+  var boxes = {};
+  PCA_TRAJET_QUESTIONS.forEach(function(q){
+    var cb = h("input", {type:"checkbox", checked: a[q.key] ? "checked" : null, style:"width:20px; height:20px; flex:none"});
+    boxes[q.key] = cb;
+    trajetWrap.appendChild(h("label", {style:"display:flex; align-items:center; gap:10px; font-size:.92rem; cursor:pointer; min-height:32px;"}, cb, q.label));
+  });
+  el.appendChild(trajetWrap);
+
+  el.appendChild(h("label", {class:"field-label"}, forPresidence
+    ? "Dispense de déplacement en cas de canicule ou de grand froid"
+    : "Souhaitez-vous être dispensé(e) de vous déplacer en cas de canicule ou de grand froid ? Aucun motif à donner."));
+  el.appendChild(chips(yesNo, function(){ return a.dispense; }, function(v){ a.dispense = v; }));
+
+  return {
+    el: el,
+    getValue: function(){
+      var out = pcaSanitizeAnswers(a);
+      var km = kmIn.value.trim();
+      out.distanceKm = km==="" ? null : pcaSanitizeAnswers({distanceKm:km}).distanceKm;
+      PCA_TRAJET_QUESTIONS.forEach(function(q){ out[q.key] = !!boxes[q.key].checked; });
+      return out;
+    }
+  };
+}
+function openPcaQuestionnaire(keyDoc, firstTime){
+  var form = pcaAnswersForm(state.pcaMyAnswers, false);
+  var body = h("div", null);
+  body.appendChild(h("p", {class:"lede"}, "Ces réponses aident la présidence du Conseil à organiser les audiences lors d’une alerte météo rouge, sans vous faire prendre de risque."));
+  body.appendChild(h("div", {class:"banner", style:"background:var(--blue-glow)"},
+    h("div", null, "Visibles uniquement par le président, le vice-président du Conseil et l’administrateur. Ni adresse, ni motif de santé ne vous sont demandés.")));
+  if(!firstTime && !state.pcaMyAnswers){
+    body.appendChild(h("p", {class:"footnote", style:"margin-top:0"}, "Vos réponses déjà transmises ne sont lisibles que par la présidence : pour les modifier, répondez de nouveau à toutes les questions."));
+  }
+  body.appendChild(form.el);
+  var saveBtn = h("button", {class:"sheet-btn accent", style:"margin-top:18px", onclick:function(){
+    var answers = form.getValue();
+    answers.source = "conseiller";
+    answers.savedAt = new Date().toISOString();
+    var sectionCode = state.sync.sectionCode, memberId = state.profile.memberId;
+    if(!sectionCode || !memberId){ toast("Activez d’abord la synchronisation de votre section."); return; }
+    saveBtn.disabled = true; saveBtn.textContent = "Envoi…";
+    pcaSealEntry(keyDoc.publicKey, answers).then(function(sealed){
+      return window.__fbFirestore.setPcaProfileEntry(sectionCode, memberId, sealed);
+    }).then(function(){
+      state.pcaMyAnswers = answers;
+      state.pcaQuestionnaire = { done:true, postponedUntil:null };
+      saveState();
+      closeSheet();
+      toast("Merci, vos réponses ont été transmises à la présidence du Conseil.");
+    }).catch(function(){
+      saveBtn.disabled = false; saveBtn.textContent = "Enregistrer";
+      toast("Envoi impossible pour le moment (connexion ?). Réessayez depuis Réglages.");
+    });
+  }}, "Enregistrer");
+  body.appendChild(saveBtn);
+  body.appendChild(h("button", {class:"sheet-btn ghost", onclick:function(){
+    if(firstTime){
+      var later = new Date(); later.setDate(later.getDate()+7);
+      state.pcaQuestionnaire = { done:false, postponedUntil: later.toISOString() };
+      saveState();
+    }
+    closeSheet();
+  }}, firstTime ? "Plus tard" : "Annuler"));
+  body.appendChild(h("p", {class:"footnote"}, "Modifiable à tout moment dans Réglages → Mes déplacements en cas d’alerte météo rouge."));
+  openSheet("Vos déplacements en cas d’alerte météo rouge", body);
+}
+/* Entrée de Réglages : ouvre le même questionnaire, à la demande. */
+function openMyPcaFromSettings(){
+  var cph = cphLabel(state.profile);
+  if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId || !cph){
+    toast("Activez d’abord la synchronisation de votre section et choisissez votre fiche.");
+    return;
+  }
+  window.__fbFirestore.getPcaKeyDoc(pcaCphId(cph)).then(function(keyDoc){
+    if(!keyDoc || !keyDoc.publicKey){ toast("La présidence de votre Conseil n’a pas encore activé ce questionnaire."); return; }
+    openPcaQuestionnaire(keyDoc, false);
+  }).catch(function(){ toast("Connexion impossible pour le moment."); });
+}
+
+/* ---------------- Chargement des données du CPH (présidence) ---------------- */
+
+var pcaToolState = { cph:null, loading:false, failed:false, data:null, mode:"activation", phen:null, dates:null, threshold:null, tab:"audiences" };
+var pcaFichesState = { cph:null, loading:false, failed:false, data:null };
+
+function pcaWeatherDepartment(sections){
+  for(var i=0;i<sections.length;i++){
+    var s = sections[i].settings;
+    if(s && s.weatherDepartment) return s.weatherDepartment;
+  }
+  return "";
+}
+function pcaAlertFromState(doc, dep, now){
+  if(!doc || !doc.signature || !doc.updatedAt) return null;
+  var t = Date.parse(doc.updatedAt);
+  if(!(now - t >= 0 && now - t <= PCA_ALERT_FRESH_MS)) return null;
+  var phen = doc.signature.split(",").map(function(mf){
+    var p = PCA_PHENOMENA.filter(function(x){ return x.mf===mf; })[0];
+    return p ? p.id : null;
+  }).filter(Boolean);
+  return phen.length ? { department: dep, phenomena: phen, updatedAt: doc.updatedAt } : null;
+}
+function pcaLoadCphData(cph){
+  var sectionsP = Promise.all(SECTIONS.map(function(section){
+    return lookupAdminRegistry(adminSessionCode, cph, section).then(function(code){
+      if(!code) return null;
+      return Promise.all([
+        pullSectionSync(code),
+        window.__fbFirestore.getPcaProfilesDoc(code).catch(function(){ return {}; }),
+        window.__fbFirestore.getPushMembersWithSubscription(code).catch(function(){ return {}; })
+      ]).then(function(r){
+        var p = (r[0] && r[0].payload) || {};
+        return { section: section, code: code, label: (r[0] && r[0].section) || section, cphLabel: (r[0] && r[0].cph) || cph,
+          members: p.sectionMembers || [], planning: p.planning || [], settings: p.sectionSettings || null,
+          sealed: r[1] || {}, pushable: r[2] || {} };
+      });
+    }).catch(function(){ return null; });
+  })).then(function(list){ return list.filter(Boolean); });
+  var referesP = lookupAdminRegistry(adminSessionCode, cph, REFERE_SECTION_KEY).then(function(code){
+    if(!code) return null;
+    return pullSectionSync(code).then(function(pull){
+      var p = (pull && pull.payload) || {};
+      return { code: code, cphLabel: (pull && pull.cph) || cph, members: normalizeRefereMembers(p.sectionMembers || []), planning: normalizeReferePlanning(p.planning || []) };
+    });
+  }).catch(function(){ return null; });
+  var keyP = window.__fbFirestore.getPcaKeyDoc(pcaCphId(cph)).catch(function(){ return null; });
+  return Promise.all([sectionsP, referesP, keyP]).then(function(r){
+    var data = { cph: cph, sections: r[0], referes: r[1], keyDoc: r[2], privateKey: null, keyError: false, profiles: {}, alert: null };
+    var dep = pcaWeatherDepartment(data.sections);
+    var alertP = dep ? window.__fbFirestore.getWeatherAlertStateDoc(dep).catch(function(){ return null; }) : Promise.resolve(null);
+    var unwrapP = data.keyDoc ? pcaUnwrapPrivateKey(adminSessionCode, data.keyDoc).then(function(k){ data.privateKey = k; }).catch(function(){ data.keyError = true; }) : Promise.resolve();
+    return Promise.all([alertP, unwrapP]).then(function(rr){
+      data.alert = pcaAlertFromState(rr[0], dep, Date.now());
+      return pcaDecryptAllProfiles(data).then(function(){ return data; });
+    });
+  });
+}
+function pcaDecryptAllProfiles(data){
+  data.profiles = {};
+  if(!data.privateKey) return Promise.resolve();
+  var jobs = [];
+  data.sections.forEach(function(sd){
+    data.profiles[sd.section] = {};
+    Object.keys(sd.sealed || {}).forEach(function(memberId){
+      var e = sd.sealed[memberId];
+      if(!e || !e.epk || !e.iv || !e.ciphertext) return;
+      jobs.push(pcaOpenEntry(data.privateKey, e).then(function(ans){
+        data.profiles[sd.section][memberId] = pcaSanitizeAnswers(ans);
+      }).catch(function(){ /* entrée illisible : ignorée */ }));
+    });
+  });
+  return Promise.all(jobs);
+}
+
+/* Toutes les personnes du CPH (5 sections), avec leurs critères, et le
+   lien de chaque fiche de référiste vers sa fiche d'origine. */
+function pcaBuildPeople(data){
+  var byKey = {}, list = [], refereMap = {};
+  data.sections.forEach(function(sd){
+    (sd.members || []).forEach(function(m){
+      var key = sd.section+"|"+m.id;
+      var p = { key:key, section:sd.section, code:sd.code, memberId:m.id, member:m, name: memberDisplayName(m) || "(sans nom)",
+        college: m.college || "", tel: m.tel || "", pushable: !!(sd.pushable||{})[m.id],
+        crit: pcaCriteria((data.profiles[sd.section]||{})[m.id], pcaMemberZoneTags(m)),
+        isReferiste:false, refereIds:[], pseudo:false };
+      byKey[key] = p; list.push(p);
+    });
+  });
+  if(data.referes){
+    data.referes.members.forEach(function(rm){
+      var home = (rm.origineSection && rm.origineMemberId) ? byKey[rm.origineSection+"|"+rm.origineMemberId] : null;
+      if(!home){
+        home = list.filter(function(p){
+          return normName(p.member.nom)===normName(rm.nom) && normName(p.member.prenom)===normName(rm.prenom)
+            && (!rm.college || !p.college || p.college===rm.college);
+        })[0] || null;
+      }
+      if(!home){
+        var key = REFERE_SECTION_KEY+"|"+rm.id;
+        home = { key:key, section:"", code:null, memberId:null, member:rm, name: memberDisplayName(rm) || "(sans nom)",
+          college: rm.college || "", tel: rm.tel || "", pushable:false, crit: pcaCriteria(null, []),
+          isReferiste:true, refereIds:[], pseudo:true };
+        byKey[key] = home; list.push(home);
+      }
+      home.isReferiste = true;
+      home.refereIds.push(rm.id);
+      refereMap[rm.id] = home.key;
+    });
+  }
+  return { byKey:byKey, list:list, refereMap:refereMap };
+}
+function pcaEntryIds(entry){
+  var ids = [];
+  if(entry.president) ids.push({slot:"president", idx:null, id:entry.president});
+  (entry.assesseurs||[]).forEach(function(id, i){ if(id) ids.push({slot:"assesseur", idx:i, id:id}); });
+  return ids;
+}
+/* Qui siège quel jour (toutes sections + référés), et combien de fois par
+   mois — pour écarter un remplaçant déjà pris ce jour-là et classer les
+   autres du moins au plus sollicité. */
+function pcaDesignations(data, people){
+  var busy = {}, month = {};
+  function add(key, date){
+    if(!key || !date) return;
+    (busy[date] = busy[date] || {})[key] = true;
+    var mk = date.slice(0,7);
+    month[key] = month[key] || {};
+    month[key][mk] = (month[key][mk] || 0) + 1;
+  }
+  data.sections.forEach(function(sd){
+    (sd.planning || []).forEach(function(e){
+      pcaEntryIds(e).forEach(function(s){
+        if(s.id===OTHER_SECTION_ID || s.id==="__self__") return;
+        add(sd.section+"|"+s.id, e.date);
+      });
+    });
+  });
+  if(data.referes){
+    data.referes.planning.forEach(function(e){
+      pcaEntryIds(e).forEach(function(s){ add(people.refereMap[s.id], e.date); });
+    });
+  }
+  /* Un remplaçant venu d'une AUTRE section n'apparaît dans le planning que
+     sous « Autre section » : seul le journal local de ces remplacements
+     permet de savoir qu'il est déjà pris ce jour-là. */
+  (state.pcaLog||[]).forEach(function(l){
+    if(l.kind==="replacement" && l.cph===data.cph && l.crossSection && l.replacementKey) add(l.replacementKey, l.date);
+  });
+  return { busy:busy, month:month };
+}
+function pcaSeatKey(entryId, slot, idx){ return entryId+":"+slot+":"+(idx===null ? "p" : idx); }
+function pcaBuildAudiences(data, people, dates){
+  var out = [];
+  var dateSet = {};
+  dates.forEach(function(d){ dateSet[d] = true; });
+  function seatsOf(entries, resolve){
+    var seats = [];
+    entries.forEach(function(e){
+      pcaEntryIds(e).forEach(function(s){
+        var person = resolve(s.id);
+        seats.push({ entryId:e.id, slot:s.slot, idx:s.idx, rawId:s.id, seatKey: pcaSeatKey(e.id, s.slot, s.idx),
+          role: s.slot==="president" ? "Président d’audience" : "Assesseur",
+          college: e.college || (person ? person.college : ""), person: person });
+      });
+    });
+    return seats;
+  }
+  data.sections.forEach(function(sd){
+    var groups = {};
+    (sd.planning || []).forEach(function(e){
+      if(!dateSet[e.date]) return;
+      var k = e.type+"|"+e.date;
+      (groups[k] = groups[k] || []).push(e);
+    });
+    Object.keys(groups).forEach(function(k){
+      var entries = groups[k];
+      out.push({ key: sd.section+"|"+k, isRefere:false, section: sd.section, sectionLabel: sd.label, code: sd.code,
+        cphLabel: sd.cphLabel, type: entries[0].type, date: entries[0].date,
+        seats: seatsOf(entries, function(id){ return (id===OTHER_SECTION_ID || id==="__self__") ? null : (people.byKey[sd.section+"|"+id] || null); }) });
+    });
+  });
+  if(data.referes){
+    var rg = {};
+    data.referes.planning.forEach(function(e){ if(dateSet[e.date]) (rg[e.date] = rg[e.date] || []).push(e); });
+    Object.keys(rg).forEach(function(d){
+      out.push({ key: REFERE_SECTION_KEY+"|refere|"+d, isRefere:true, section: REFERE_SECTION_KEY, sectionLabel: REFERE_SECTION_KEY,
+        code: data.referes.code, cphLabel: data.referes.cphLabel, type: "refere", date: d,
+        seats: seatsOf(rg[d], function(id){ var k = people.refereMap[id]; return k ? people.byKey[k] : null; }) });
+    });
+  }
+  var order = SECTIONS.concat([REFERE_SECTION_KEY]);
+  out.sort(function(a,b){
+    if(a.date!==b.date) return a.date<b.date ? -1 : 1;
+    if(a.section!==b.section) return order.indexOf(a.section)-order.indexOf(b.section);
+    return a.type<b.type ? -1 : a.type>b.type ? 1 : 0;
+  });
+  return out;
+}
+function pcaEvaluateSeat(seat, phen, threshold){
+  if(!seat.person) return { status: seat.rawId===OTHER_SECTION_ID ? "other" : "unknown", reasons:[] };
+  var reasons = pcaExposure(seat.person.crit, phen, threshold);
+  return { status: pcaStatusOf(seat.person.crit, reasons), reasons: reasons };
+}
+function pcaCandidates(seat, audience, ctx){
+  var month = audience.date.slice(0,7);
+  var pool = ctx.people.list.filter(function(p){
+    if(audience.isRefere ? !p.isReferiste : p.pseudo) return false;
+    if((p.college||"") !== (seat.college||"")) return false;
+    if(seat.person && p.key===seat.person.key) return false;
+    if(p.crit.source!=="fiche" || p.crit.accord!=="oui") return false;
+    if(pcaExposure(p.crit, ctx.phen, ctx.threshold).length) return false;
+    if((ctx.des.busy[audience.date]||{})[p.key]) return false;
+    return true;
+  });
+  pool.forEach(function(p){ p._month = ((ctx.des.month[p.key]||{})[month]) || 0; });
+  pool.sort(function(a,b){
+    if(a._month!==b._month) return a._month-b._month;
+    var da = a.crit.distanceKm===null ? 9999 : a.crit.distanceKm, db = b.crit.distanceKm===null ? 9999 : b.crit.distanceKm;
+    if(da!==db) return da-db;
+    return a.name.localeCompare(b.name, "fr");
+  });
+  return pool;
+}
+function pcaAudienceTitle(a){
+  if(a.isRefere) return "Référés";
+  return planningTypeLabel(a.type)+" · "+a.section;
+}
+function pcaLogFor(cph, seatKey, date){
+  return (state.pcaLog||[]).filter(function(l){ return l.kind==="replacement" && l.cph===cph && l.seatKey===seatKey && l.date===date; }).pop() || null;
+}
+function pcaWasNotified(cph, personKey, date){
+  return (state.pcaLog||[]).some(function(l){ return l.kind==="stay-home" && l.cph===cph && l.personKey===personKey && l.date===date; });
+}
+function pcaRecordLog(item){
+  state.pcaLog = (state.pcaLog||[]).concat([item]);
+  /* Journal local, borné : seules les 300 dernières actions sont gardées. */
+  if(state.pcaLog.length>300) state.pcaLog = state.pcaLog.slice(-300);
+  saveState();
+}
+
+/* ---------------- Actions ---------------- */
+
+function pcaApplyReplacement(audience, seat, candidate){
+  var data = pcaToolState.data;
+  return pullSectionSync(audience.code).then(function(pull){
+    if(!pull) throw new Error("introuvable");
+    var payload = pull.payload || {};
+    var planning = payload.planning || [];
+    var entry = planning.filter(function(e){ return e.id===seat.entryId; })[0];
+    if(!entry) throw new Error("modifiee");
+    var current = seat.slot==="president" ? entry.president : (entry.assesseurs||[])[seat.idx];
+    if(current!==seat.rawId) throw new Error("modifiee");
+    var newId = audience.isRefere ? candidate.refereIds[0]
+      : (candidate.section===audience.section ? candidate.memberId : OTHER_SECTION_ID);
+    if(!newId) throw new Error("referiste");
+    if(seat.slot==="president") entry.president = newId;
+    else entry.assesseurs[seat.idx] = newId;
+    return pushSectionSyncPayload(audience.code, pull.cph || data.cph, pull.section || audience.sectionLabel, payload);
+  }).then(function(){
+    if(seat.person && seat.person.code){
+      sendPlanningNotifyBatch({ sectionCode: seat.person.code, cph: data.cph, memberId: seat.person.memberId,
+        events: [{ event:"pca-stay-home", type: audience.type, date: audience.date }] });
+      pcaRecordLog({ kind:"stay-home", at:new Date().toISOString(), cph:data.cph, date:audience.date, personKey: seat.person.key });
+    }
+    if(candidate.code){
+      var sectionTxt = audience.isRefere ? "référés" : (candidate.section!==audience.section ? audience.section : "");
+      sendPlanningNotifyBatch({ sectionCode: candidate.code, cph: data.cph, memberId: candidate.memberId,
+        events: [{ event:"pca-replacement", type: audience.type, date: audience.date, section: sectionTxt }] });
+    }
+    pcaRecordLog({ kind:"replacement", at:new Date().toISOString(), cph:data.cph, date:audience.date, seatKey: seat.seatKey,
+      audienceKey: audience.key, replaced: seat.person ? seat.person.name : "", replacement: candidate.name, replacementKey: candidate.key,
+      replacementSection: candidate.section || "", crossSection: !audience.isRefere && candidate.section!==audience.section });
+  });
+}
+function openPcaReplaceConfirm(audience, seat, candidate){
+  var who = seat.person ? seat.person.name : "ce siège";
+  var body = h("div", null);
+  body.appendChild(h("p", {class:"lede"}, "Remplacer "+who+" par "+candidate.name+(candidate.section && candidate.section!==audience.section && !audience.isRefere ? " ("+candidate.section+")" : "")+
+    " — "+pcaAudienceTitle(audience)+", "+planningDateLabel(audience.date)+" ?"));
+  var notes = [];
+  if(candidate.pushable) notes.push(candidate.name+" recevra une notification.");
+  else notes.push(candidate.name+" n’a pas activé les notifications : prévenez-le ou prévenez-la par téléphone.");
+  if(seat.person) notes.push(seat.person.pushable ? who+" sera prévenu(e) de ne pas se déplacer." : who+" n’a pas activé les notifications : appelez-le ou appelez-la.");
+  if(!audience.isRefere && candidate.section!==audience.section) notes.push("Conseiller d’une autre section : le planning de "+audience.section+" indiquera « Autre section » pour ce siège.");
+  body.appendChild(h("ul", {style:"margin:0 0 12px 18px; padding:0; font-size:.88rem; line-height:1.6"}, notes.map(function(t){ return h("li", null, t); })));
+  if(candidate.tel){
+    var digits = candidate.tel.replace(/\D/g, "");
+    body.appendChild(h("a", {href:"tel:"+digits, class:"sheet-btn ghost", style:"text-decoration:none; box-sizing:border-box"}, "Appeler "+candidate.name+" — "+formatTelFR(candidate.tel)));
+  }
+  var btn = h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
+    btn.disabled = true; btn.textContent = "Enregistrement…";
+    pcaApplyReplacement(audience, seat, candidate).then(function(){
+      closeSheet();
+      toast("Remplacement enregistré.");
+      pcaToolState.data = null;
+      render("cph-pca-meteo");
+    }).catch(function(err){
+      btn.disabled = false; btn.textContent = "Confirmer le remplacement";
+      var msg = err && err.message==="modifiee" ? "La composition de cette audience a changé entre-temps : rechargez l’écran." : "Enregistrement impossible pour le moment (connexion ?).";
+      toast(msg);
+    });
+  }}, "Confirmer le remplacement");
+  body.appendChild(btn);
+  body.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
+  openSheet("Remplacement", body);
+}
+function pcaExposedTargets(audiences, ctx){
+  var byPerson = {}, order = [];
+  audiences.forEach(function(a){
+    a.seats.forEach(function(seat){
+      var ev = pcaEvaluateSeat(seat, ctx.phen, ctx.threshold);
+      if(ev.status!=="exposed" || !seat.person) return;
+      var k = seat.person.key;
+      if(!byPerson[k]){ byPerson[k] = { person: seat.person, audiences: [] }; order.push(k); }
+      byPerson[k].audiences.push(a);
+    });
+  });
+  return order.map(function(k){ return byPerson[k]; });
+}
+function openPcaNotifySheet(targets){
+  var data = pcaToolState.data;
+  var body = h("div", null);
+  var withPush = targets.filter(function(t){ return t.person.pushable && t.person.code; });
+  var withoutPush = targets.filter(function(t){ return !(t.person.pushable && t.person.code); });
+  body.appendChild(h("p", {class:"lede"}, "Chaque conseiller ci-dessous recevra : « La présidence du Conseil vous demande de ne pas vous déplacer pour l’audience de… »."));
+  if(withPush.length){
+    body.appendChild(h("div", {class:"section-title", style:"margin-top:4px"}, "Par notification ("+withPush.length+")"));
+    var p1 = h("div", {class:"panel"});
+    withPush.forEach(function(t){
+      var already = t.audiences.every(function(a){ return pcaWasNotified(data.cph, t.person.key, a.date); });
+      p1.appendChild(h("div", {class:"info-row"}, h("div", null, t.person.name), h("div", {class:"info-value"}, already ? "déjà prévenu(e)" : t.audiences.map(pcaAudienceTitle).join(", "))));
+    });
+    body.appendChild(p1);
+  }
+  if(withoutPush.length){
+    body.appendChild(h("div", {class:"section-title"}, "À appeler — notifications non activées ("+withoutPush.length+")"));
+    var p2 = h("div", {class:"panel"});
+    withoutPush.forEach(function(t){
+      var digits = (t.person.tel||"").replace(/\D/g, "");
+      p2.appendChild(h("div", {class:"info-row"}, h("div", null, t.person.name),
+        t.person.tel ? h("a", {href:"tel:"+digits, class:"info-value"}, formatTelFR(t.person.tel)) : h("div", {class:"info-value"}, "téléphone non renseigné")));
+    });
+    body.appendChild(p2);
+  }
+  if(withPush.length){
+    var btn = h("button", {class:"sheet-btn accent", style:"margin-top:16px", onclick:function(){
+      withPush.forEach(function(t){
+        var events = t.audiences.map(function(a){ return { event:"pca-stay-home", type:a.type, date:a.date }; });
+        sendPlanningNotifyBatch({ sectionCode: t.person.code, cph: data.cph, memberId: t.person.memberId, events: events });
+        t.audiences.forEach(function(a){ pcaRecordLog({ kind:"stay-home", at:new Date().toISOString(), cph:data.cph, date:a.date, personKey:t.person.key }); });
+      });
+      closeSheet();
+      toast(withPush.length+(withPush.length>1 ? " notifications envoyées." : " notification envoyée."));
+      render("cph-pca-meteo");
+    }}, "Envoyer "+withPush.length+(withPush.length>1 ? " notifications" : " notification"));
+    body.appendChild(btn);
+  }
+  body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer"));
+  openSheet("Prévenir de ne pas se déplacer", body);
+}
+function pcaEscapeHtml(s){
+  return String(s==null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function pcaExportList(audiences, ctx){
+  var data = pcaToolState.data;
+  var esc = pcaEscapeHtml;
+  var phenTxt = ctx.phen.map(pcaPhenomenonLabel).join(", ");
+  var datesTxt = ctx.dates.map(planningDateLabel).join(", ");
+  var rows = [];
+  audiences.forEach(function(a){
+    rows.push("<h2>"+esc(pcaAudienceTitle(a))+" — "+esc(planningDateLabel(a.date))+"</h2><table><tr><th>Siège</th><th>Conseiller</th><th>Statut</th><th>Remplaçant</th></tr>");
+    a.seats.forEach(function(seat){
+      var ev = pcaEvaluateSeat(seat, ctx.phen, ctx.threshold);
+      var log = pcaLogFor(data.cph, seat.seatKey, a.date);
+      var status = ev.status==="exposed" ? "À garder chez lui/elle ("+ev.reasons.map(function(r){ return r.label; }).join(", ")+")"
+        : ev.status==="ok" ? "Peut venir" : ev.status==="incomplete" ? "Fiche à compléter" : ev.status==="other" ? "Conseiller d’une autre section" : "Non identifié";
+      var who = seat.person ? seat.person.name+" ("+(seat.person.tel ? formatTelFR(seat.person.tel) : "tél. —")+")" : (seat.rawId===OTHER_SECTION_ID ? "Autre section" : "Présidence de la section");
+      rows.push("<tr><td>"+esc(seat.role+" · "+(seat.college||""))+"</td><td>"+esc(who)+"</td><td>"+esc(status)+"</td><td>"+esc(log ? log.replacement+(log.replacementSection ? " ("+log.replacementSection+")" : "") : "")+"</td></tr>");
+    });
+    rows.push("</table>");
+  });
+  var html = "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>PCA météo — "+esc(data.cph)+"</title>"+
+    "<style>body{font-family:system-ui,sans-serif;margin:24px;color:#1C2024}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ccc;padding:6px;text-align:left;vertical-align:top}th{background:#F3F1EC}.m{color:#555;font-size:12px}</style></head><body>"+
+    "<h1>PCA météo — CPH de "+esc(data.cph)+"</h1>"+
+    "<p class=\"m\">Établi le "+esc(new Date().toLocaleString("fr-FR"))+" · Phénomènes : "+esc(phenTxt)+" · Jours : "+esc(datesTxt)+" · Seuil de distance : "+esc(ctx.threshold)+" km</p>"+
+    "<p class=\"m\">Document confidentiel, réservé à la présidence du Conseil.</p>"+
+    rows.join("")+"</body></html>";
+  var text = ["PCA météo — CPH de "+data.cph, "Phénomènes : "+phenTxt, "Jours : "+datesTxt, ""].concat(audiences.map(function(a){
+    return pcaAudienceTitle(a)+" — "+planningDateLabel(a.date)+"\n"+a.seats.map(function(seat){
+      var ev = pcaEvaluateSeat(seat, ctx.phen, ctx.threshold);
+      return "  "+seat.role+" : "+(seat.person ? seat.person.name : "—")+" — "+(ev.status==="exposed" ? "À garder chez lui/elle" : ev.status==="ok" ? "Peut venir" : "À vérifier");
+    }).join("\n");
+  })).join("\n");
+  saveFile("pca-meteo-"+sanitizeFilenamePart(data.cph)+"-"+ctx.dates[0], "html", "txt", html, text);
+}
+
+/* ---------------- Activation des fiches et clé du CPH ---------------- */
+
+/* Panneau commun aux deux écrans : clé absente (activer), clé illisible
+   (code administrateur changé depuis), ou rien à afficher. Renvoie true si
+   l'écran peut continuer. */
+function pcaKeyGate(root, data, screenId, resetState){
+  if(!data.keyDoc){
+    root.appendChild(h("div", {class:"panel"},
+      h("div", {class:"section-title", style:"margin-top:0"}, "Fiches déplacements à activer"),
+      h("p", {class:"lede"}, "Activez les fiches déplacements pour le CPH de "+data.cph+" : chaque conseiller se verra poser, à sa prochaine ouverture de l’application, quelques questions sur ses déplacements en cas d’alerte météo rouge. Ses réponses ne seront lisibles que par le président, le vice-président du Conseil et l’administrateur."),
+      h("button", {class:"sheet-btn accent", onclick:function(e){
+        var b = e.currentTarget; b.disabled = true; b.textContent = "Activation…";
+        pcaCreateKeyDoc(adminSessionCode).then(function(created){
+          return window.__fbFirestore.setPcaKeyDoc(pcaCphId(data.cph), created.doc);
+        }).then(function(){
+          toast("Fiches déplacements activées pour le CPH de "+data.cph+".");
+          resetState(); render(screenId);
+        }).catch(function(){
+          toast("Activation impossible (connexion, ou déjà activée sur un autre appareil : rechargez l’écran).");
+          resetState(); render(screenId);
+        });
+      }}, "Activer les fiches déplacements")
+    ));
+    return false;
+  }
+  if(data.keyError){
+    var oldIn = h("input", {type:"password", inputmode:"numeric", maxlength:"8", placeholder:"Ancien code (8 chiffres)", style:"font-family:var(--font-mono); letter-spacing:3px; text-align:center"});
+    root.appendChild(h("div", {class:"panel"},
+      h("div", {class:"section-title", style:"margin-top:0"}, "Code administrateur changé"),
+      h("p", {class:"lede"}, "Les fiches déplacements de ce CPH ont été protégées avec un ancien code administrateur. Saisissez-le une fois pour les réenregistrer avec le code actuel : aucune fiche n’est perdue."),
+      oldIn,
+      h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
+        var oldCode = oldIn.value.trim();
+        if(!/^\d{8}$/.test(oldCode)){ toast("8 chiffres attendus."); return; }
+        pcaRewrapKeyDoc(oldCode, adminSessionCode, data.keyDoc).then(function(doc){
+          return window.__fbFirestore.setPcaKeyDoc(pcaCphId(data.cph), doc);
+        }).then(function(){
+          toast("Fiches déplacements réenregistrées.");
+          resetState(); render(screenId);
+        }).catch(function(){ toast("Ce n’est pas l’ancien code, ou la connexion a échoué."); });
+      }}, "Réenregistrer")
+    ));
+    return false;
+  }
+  return true;
+}
+function pcaGateAndLoad(root, st, screenId, title){
+  if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du Conseil, ou à l’administrateur désigné.")));
+    return null;
+  }
+  var cph = st.cph || cphLabel(state.profile) || "Béziers";
+  if(!adminSessionCode){
+    root.appendChild(h("p", {class:"lede"}, title+" réunit les données de toutes les sections du CPH de "+cph+" : il demande le code administrateur à 8 chiffres."));
+    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
+      openAdminCodeGateSheet(function(){ st.cph = cph; st.data = null; render(screenId); });
+    }}, "Entrer le code administrateur"));
+    return null;
+  }
+  if(isDesignatedAdmin()){
+    root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
+      openPickCphSheet("Changer de CPH", cph, function(newCph){ st.cph = newCph; st.data = null; render(screenId); });
+    }}, "Changer de CPH (actuellement "+cph+")"));
+  }
+  if(st.loading){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
+    return null;
+  }
+  if(st.failed && st.cph===cph){
+    root.appendChild(h("div", {class:"panel"},
+      h("p", {class:"lede"}, "Impossible de récupérer les sections du CPH de "+cph+" pour le moment (connexion ?)."),
+      h("button", {class:"sheet-btn accent", onclick:function(){ st.failed = false; st.data = null; render(screenId); }}, "Réessayer")));
+    return null;
+  }
+  if(!st.data || st.cph!==cph){
+    st.cph = cph; st.loading = true; st.data = null; st.failed = false;
+    pcaLoadCphData(cph).then(function(data){
+      st.loading = false; st.data = data; render(screenId);
+    }).catch(function(){
+      st.loading = false; st.data = null; st.failed = true;
+      render(screenId);
+    });
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
+    return null;
+  }
+  return st.data;
+}
+
+/* ---------------- Écran « PCA météo » ---------------- */
+
+function pcaDefaultDates(){
+  var t = todayISO();
+  var d = parseISODate(t); d.setDate(d.getDate()+1);
+  var tomorrow = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  return { today: t, tomorrow: tomorrow };
+}
+renderers["cph-pca-meteo"] = function(root){
+  var st = pcaToolState;
+  var data = pcaGateAndLoad(root, st, "cph-pca-meteo", "L’outil PCA météo");
+  if(!data) return;
+  if(!data.sections.length){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune section du CPH de "+data.cph+" n’est encore indexée dans l’espace administrateur.")));
+    return;
+  }
+  if(!pcaKeyGate(root, data, "cph-pca-meteo", function(){ st.data = null; })){
+    root.appendChild(h("p", {class:"footnote"}, "Sans fiches déplacements, l’outil ne s’appuie que sur les anciennes cases « Zone / météo » déjà cochées sur les fiches de section."));
+  }
+  var dd = pcaDefaultDates();
+  if(!st.phen) st.phen = data.alert ? data.alert.phenomena.slice() : [];
+  if(!st.dates) st.dates = data.alert ? [dd.today, dd.tomorrow] : [dd.tomorrow];
+  if(st.threshold===null || st.threshold===undefined) st.threshold = (state.pcaSettings && state.pcaSettings.thresholdKm) || PCA_DEFAULT_THRESHOLD_KM;
+
+  if(data.alert){
+    root.appendChild(h("div", {class:"banner", style:"background:var(--red-glow)"},
+      h("div", null, h("b", {style:"color:var(--red)"}, "Vigilance rouge en cours · département "+data.alert.department), h("br"),
+        data.alert.phenomena.map(pcaPhenomenonLabel).join(", ")+" — phénomènes repris ci-dessous.")));
+  }
+
+  if(st.mode!=="result"){
+    renderPcaActivation(root, data, st, dd);
+    return;
+  }
+  renderPcaResult(root, data, st);
+};
+function renderPcaActivation(root, data, st, dd){
+  root.appendChild(h("div", {class:"section-title"}, "Phénomènes"));
+  var phenRow = h("div", {class:"chip-row"});
+  PCA_PHENOMENA.forEach(function(p){
+    var on = st.phen.indexOf(p.id)!==-1;
+    var c = h("span", {class:"chip"+(on ? " active" : ""), role:"button", tabindex:"0", "aria-pressed": on ? "true" : "false"}, p.label);
+    function toggle(){
+      if(st.phen.indexOf(p.id)!==-1) st.phen = st.phen.filter(function(x){ return x!==p.id; });
+      else st.phen = st.phen.concat([p.id]);
+      render("cph-pca-meteo");
+    }
+    c.addEventListener("click", toggle);
+    c.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); toggle(); } });
+    phenRow.appendChild(c);
+  });
+  root.appendChild(phenRow);
+
+  root.appendChild(h("div", {class:"section-title"}, "Jours concernés"));
+  var dayRow = h("div", {class:"chip-row"});
+  [{d:dd.today, label:"Aujourd’hui"}, {d:dd.tomorrow, label:"Demain"}].forEach(function(o){
+    var on = st.dates.indexOf(o.d)!==-1;
+    var c = h("span", {class:"chip"+(on ? " active" : ""), role:"button", tabindex:"0"}, o.label);
+    c.addEventListener("click", function(){
+      if(st.dates.indexOf(o.d)!==-1) st.dates = st.dates.filter(function(x){ return x!==o.d; });
+      else st.dates = st.dates.concat([o.d]).sort();
+      render("cph-pca-meteo");
+    });
+    dayRow.appendChild(c);
+  });
+  root.appendChild(dayRow);
+  var extra = st.dates.filter(function(d){ return d!==dd.today && d!==dd.tomorrow; });
+  var otherIn = h("input", {type:"date", value: extra[0] || "", style:"margin-top:10px; max-width:220px"});
+  otherIn.addEventListener("change", function(){
+    st.dates = st.dates.filter(function(d){ return d===dd.today || d===dd.tomorrow; });
+    if(otherIn.value) st.dates = st.dates.concat([otherIn.value]).sort();
+    render("cph-pca-meteo");
+  });
+  root.appendChild(h("label", {class:"field-label"}, "Autre date (facultatif)"));
+  root.appendChild(otherIn);
+
+  root.appendChild(h("div", {class:"section-title"}, "Qui sera gardé chez lui ?"));
+  var condPanel = h("div", {class:"panel"});
+  var conds = pcaConditionLabels(st.phen, st.threshold);
+  if(!conds.length){
+    condPanel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Choisissez au moins un phénomène."));
+  } else {
+    condPanel.appendChild(h("p", {class:"lede"}, "Tout conseiller programmé ces jours-là qui remplit au moins une condition :"));
+    condPanel.appendChild(h("ul", {style:"margin:0 0 10px 18px; padding:0; font-size:.9rem; line-height:1.6"}, conds.map(function(t){ return h("li", null, t); })));
+    var thrIn = h("input", {type:"number", inputmode:"numeric", min:"1", max:"500", value:String(st.threshold), style:"max-width:110px"});
+    thrIn.addEventListener("change", function(){
+      var v = Math.round(Number(thrIn.value));
+      if(isFinite(v) && v>0 && v<=500){
+        st.threshold = v;
+        state.pcaSettings = { thresholdKm: v }; saveState();
+      }
+      render("cph-pca-meteo");
+    });
+    condPanel.appendChild(h("label", {class:"field-label"}, "Seuil de distance (km)"));
+    condPanel.appendChild(thrIn);
+  }
+  root.appendChild(condPanel);
+
+  root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:16px", onclick:function(){
+    if(!st.phen.length){ toast("Choisissez au moins un phénomène."); return; }
+    if(!st.dates.length){ toast("Choisissez au moins un jour."); return; }
+    st.mode = "result"; st.tab = "audiences";
+    render("cph-pca-meteo");
+  }}, "Voir les audiences concernées"));
+  root.appendChild(h("p", {class:"footnote"}, "Rien n’est modifié dans le planning à cette étape : l’outil propose, la présidence décide."));
+}
+function pcaStatusBadge(ev){
+  if(ev.status==="exposed") return h("div", {class:"badge red"}, "À garder chez lui/elle");
+  if(ev.status==="ok") return h("div", {class:"badge green"}, "Peut venir");
+  if(ev.status==="incomplete") return h("div", {class:"badge amber"}, "Fiche à compléter");
+  if(ev.status==="other") return h("div", {class:"badge blue"}, "Autre section");
+  return h("div", {class:"badge pause"}, "Non identifié");
+}
+function renderPcaResult(root, data, st){
+  var people = pcaBuildPeople(data);
+  var des = pcaDesignations(data, people);
+  var ctx = { people:people, des:des, phen:st.phen, threshold:st.threshold, dates:st.dates };
+  var audiences = pcaBuildAudiences(data, people, st.dates);
+
+  root.appendChild(h("div", {class:"panel", style:"margin-bottom:12px"},
+    h("div", {style:"display:flex; justify-content:space-between; align-items:baseline; gap:8px"},
+      h("b", null, st.phen.map(pcaPhenomenonLabel).join(", ")),
+      h("button", {class:"sheet-btn ghost small", onclick:function(){ st.mode = "activation"; render("cph-pca-meteo"); }}, "Modifier")),
+    h("div", {class:"rc-sub", style:"margin-top:4px"}, st.dates.map(planningDateLabel).join(" · ")+" · seuil "+st.threshold+" km")));
+
+  var exposedCount = 0, incompleteCount = 0;
+  audiences.forEach(function(a){
+    a.seats.forEach(function(seat){
+      var ev = pcaEvaluateSeat(seat, st.phen, st.threshold);
+      if(ev.status==="exposed") exposedCount++;
+      if(ev.status==="incomplete") incompleteCount++;
+    });
+  });
+  root.appendChild(h("div", {class:"stat-row", style:"margin-bottom:12px"},
+    h("div", {class:"stat-box"}, h("div", {class:"n"}, String(audiences.length)), h("div", {class:"l"}, "audiences concernées")),
+    h("div", {class:"stat-box"}, h("div", {class:"n", style:"color:var(--red)"}, String(exposedCount)), h("div", {class:"l"}, "à garder chez eux")),
+    h("div", {class:"stat-box"}, h("div", {class:"n", style:"color:var(--amber)"}, String(incompleteCount)), h("div", {class:"l"}, "fiches à compléter"))));
+
+  if(!audiences.length){
+    root.appendChild(h("div", {class:"panel"}, h("p", {class:"lede", style:"margin:0"}, "Aucune audience programmée ces jours-là dans les sections indexées ni aux référés.")));
+    return;
+  }
+
+  var tabs = h("div", {class:"chip-row", style:"margin-bottom:12px"});
+  [["audiences","Par audience"],["people","Tous les programmés"]].forEach(function(t){
+    var c = h("span", {class:"chip"+(st.tab===t[0] ? " active" : ""), role:"button", tabindex:"0"}, t[1]);
+    c.addEventListener("click", function(){ st.tab = t[0]; render("cph-pca-meteo"); });
+    tabs.appendChild(c);
+  });
+  root.appendChild(tabs);
+
+  if(st.tab==="people"){
+    renderPcaPeopleTab(root, audiences, ctx, data);
+  } else {
+    audiences.forEach(function(a){ root.appendChild(renderPcaAudienceCard(a, ctx, data)); });
+  }
+
+  var targets = pcaExposedTargets(audiences, ctx);
+  if(targets.length){
+    root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:16px", onclick:function(){ openPcaNotifySheet(targets); }},
+      "Prévenir "+(targets.length>1 ? "les "+targets.length+" conseillers" : "le conseiller")+" de rester chez "+(targets.length>1 ? "eux" : "lui/elle")));
+  }
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ pcaExportList(audiences, ctx); }}, "Exporter la liste (à imprimer)"));
+  root.appendChild(h("p", {class:"footnote"}, "Remplaçants proposés : même collège, toutes sections (référés : référistes uniquement), accord de principe donné, aucun critère d’exposition pour les phénomènes retenus, libres ce jour-là. Classés du moins au plus sollicité dans le mois."));
+}
+function renderPcaAudienceCard(a, ctx, data){
+  var card = h("div", {class:"panel", style:"margin-bottom:12px"});
+  card.appendChild(h("div", {style:"display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px"},
+    h("div", {class:"section-title", style:"margin:0"}, pcaAudienceTitle(a)),
+    h("div", {class:"rc-sub"}, planningDateLabel(a.date))));
+  if(!a.seats.length){
+    card.appendChild(h("p", {class:"rc-sub"}, "Aucun conseiller encore désigné."));
+    return card;
+  }
+  a.seats.forEach(function(seat){
+    var ev = pcaEvaluateSeat(seat, ctx.phen, ctx.threshold);
+    var log = pcaLogFor(data.cph, seat.seatKey, a.date);
+    var name = seat.person ? seat.person.name
+      : seat.rawId===OTHER_SECTION_ID ? (log ? log.replacement+(log.replacementSection ? " ("+log.replacementSection+")" : "") : "Conseiller d’une autre section")
+      : "Présidence de la section (« Moi-même »)";
+    var row = h("div", {style:"padding:10px 0; border-top:1px solid var(--divider)"});
+    row.appendChild(h("div", {style:"display:flex; justify-content:space-between; align-items:flex-start; gap:8px"},
+      h("div", null, h("div", {class:"rc-sub", style:"margin:0"}, seat.role+(seat.college ? " · "+seat.college : "")), h("div", {style:"font-weight:600"}, name)),
+      (seat.rawId===OTHER_SECTION_ID && log) ? h("div", {class:"badge green"}, "Remplaçant") : pcaStatusBadge(ev)));
+    if(ev.status==="exposed"){
+      row.appendChild(h("div", {style:"color:var(--red); font-size:.82rem; margin-top:4px"}, ev.reasons.map(function(r){ return r.label; }).join(" · ")));
+      var cands = pcaCandidates(seat, a, ctx);
+      var candScope = [a.isRefere ? "référistes" : "", seat.college ? "collège "+seat.college.toLowerCase() : ""].filter(Boolean).join(", ");
+      row.appendChild(h("div", {class:"rc-sub", style:"margin-top:8px"}, "Remplaçants possibles"+(candScope ? " ("+candScope+")" : "")));
+      if(!cands.length){
+        row.appendChild(h("p", {class:"rc-sub", style:"color:var(--amber)"}, "Aucun remplaçant disponible selon les fiches déplacements."));
+      }
+      cands.slice(0,3).forEach(function(c){
+        var sub = [c.section || "", c.crit.distanceKm!==null ? c.crit.distanceKm+" km" : "", c._month+" audience"+(c._month>1 ? "s" : "")+" ce mois"].filter(Boolean).join(" · ");
+        row.appendChild(h("div", {style:"display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--panel-2); border-radius:var(--radius-sm); padding:8px 10px; margin-top:6px"},
+          h("div", null, h("div", {style:"font-weight:600; font-size:.9rem"}, c.name), h("div", {class:"rc-sub", style:"margin:0"}, sub)),
+          h("button", {class:"sheet-btn accent small", onclick:function(){ openPcaReplaceConfirm(a, seat, c); }}, "Remplacer")));
+      });
+      if(cands.length>3) row.appendChild(h("div", {class:"rc-sub", style:"margin-top:6px"}, "+ "+(cands.length-3)+" autre(s) possible(s)"));
+    } else if(ev.status==="incomplete" && seat.person){
+      row.appendChild(h("div", {class:"rc-sub", style:"margin-top:4px"}, "Aucune fiche déplacements : vérifiez sa situation par téléphone"+(seat.person.tel ? " ("+formatTelFR(seat.person.tel)+")" : "")+"."));
+    }
+    card.appendChild(row);
+  });
+  return card;
+}
+function renderPcaPeopleTab(root, audiences, ctx, data){
+  var groups = { exposed:[], incomplete:[], ok:[] };
+  var seen = {};
+  audiences.forEach(function(a){
+    a.seats.forEach(function(seat){
+      if(!seat.person) return;
+      var k = seat.person.key+"|"+a.date;
+      if(seen[k]) return;
+      seen[k] = true;
+      var ev = pcaEvaluateSeat(seat, ctx.phen, ctx.threshold);
+      (groups[ev.status] || groups.ok).push({ person: seat.person, audience: a, ev: ev });
+    });
+  });
+  [["exposed","À garder chez eux"],["incomplete","Fiches à compléter"],["ok","Peuvent venir"]].forEach(function(g){
+    var items = groups[g[0]];
+    root.appendChild(h("div", {class:"section-title"}, g[1]+" ("+items.length+")"));
+    var panel = h("div", {class:"panel"});
+    if(!items.length) panel.appendChild(h("p", {class:"rc-sub", style:"margin:0"}, "Personne."));
+    items.forEach(function(it){
+      var digits = (it.person.tel||"").replace(/\D/g, "");
+      panel.appendChild(h("div", {class:"info-row"},
+        h("div", null, h("div", {style:"font-weight:600"}, it.person.name+collegeSuffix(it.person.college)),
+          h("div", {class:"rc-sub", style:"margin:0"}, pcaAudienceTitle(it.audience)+" · "+planningDateLabel(it.audience.date)+(it.ev.reasons.length ? " · "+it.ev.reasons.map(function(r){ return r.label; }).join(", ") : ""))),
+        it.person.tel ? h("a", {href:"tel:"+digits, class:"info-value"}, formatTelFR(it.person.tel)) : h("div", {class:"info-value"}, "—")));
+    });
+    root.appendChild(panel);
+  });
+}
+
+/* ---------------- Écran « Fiches déplacements » ---------------- */
+
+renderers["cph-pca-fiches"] = function(root){
+  var st = pcaFichesState;
+  var data = pcaGateAndLoad(root, st, "cph-pca-fiches", "Cet écran");
+  if(!data) return;
+  if(!pcaKeyGate(root, data, "cph-pca-fiches", function(){ st.data = null; })) return;
+  var people = pcaBuildPeople(data);
+  var real = people.list.filter(function(p){ return !p.pseudo; });
+  var filled = real.filter(function(p){ return p.crit.source==="fiche"; }).length;
+  root.appendChild(h("p", {class:"lede"}, filled+" fiche"+(filled>1 ? "s" : "")+" déplacements sur "+real.length+" conseillers. Les conseillers répondent eux-mêmes au questionnaire à l’ouverture de l’application ; vous pouvez aussi compléter ou corriger une fiche ici."));
+  data.sections.forEach(function(sd){
+    var list = real.filter(function(p){ return p.section===sd.section; }).sort(function(a,b){ return memberSortCompare(a.member, b.member); });
+    if(!list.length) return;
+    root.appendChild(h("div", {class:"section-title"}, sd.section));
+    var panel = h("div", {class:"panel"});
+    list.forEach(function(p){
+      var badge, sub;
+      if(p.crit.source==="fiche"){
+        var when = p.crit.savedAt ? new Date(p.crit.savedAt) : null;
+        badge = h("div", {class:"badge green"}, "Renseignée");
+        sub = (p.crit.by==="presidence" ? "Par la présidence" : "Par le conseiller")+(when && !isNaN(when) ? " le "+when.toLocaleDateString("fr-FR") : "")+
+          " · accord : "+(p.crit.accord || "—")+(p.crit.distanceKm!==null ? " · "+p.crit.distanceKm+" km" : "");
+      } else if(p.crit.source==="ancienne"){
+        badge = h("div", {class:"badge blue"}, "Ancienne fiche");
+        sub = "Cases « Zone / météo » seulement";
+      } else {
+        badge = h("div", {class:"badge amber"}, "À compléter");
+        sub = "Aucune réponse";
+      }
+      var row = h("div", {class:"row-click", tabindex:"0", onclick:function(){ openPcaPresidenceForm(data, p); }},
+        h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, p.name+collegeSuffix(p.college)+(p.isReferiste ? " · référiste" : "")), h("div", {class:"rc-sub"}, sub)),
+        badge);
+      panel.appendChild(row);
+    });
+    root.appendChild(panel);
+  });
+};
+function openPcaPresidenceForm(data, person){
+  var initial = (data.profiles[person.section]||{})[person.memberId] || null;
+  var form = pcaAnswersForm(initial, true);
+  var body = h("div", null);
+  body.appendChild(h("p", {class:"lede"}, person.name+collegeSuffix(person.college)+" — "+person.section+
+    (initial && initial.source==="conseiller" ? ". Fiche remplie par le conseiller : votre modification la remplacera." : ".")));
+  body.appendChild(form.el);
+  var btn = h("button", {class:"sheet-btn accent", style:"margin-top:18px", onclick:function(){
+    var answers = form.getValue();
+    answers.source = "presidence";
+    answers.savedAt = new Date().toISOString();
+    btn.disabled = true; btn.textContent = "Enregistrement…";
+    pcaSealEntry(data.keyDoc.publicKey, answers).then(function(sealed){
+      return window.__fbFirestore.setPcaProfileEntry(person.code, person.memberId, sealed);
+    }).then(function(){
+      data.profiles[person.section] = data.profiles[person.section] || {};
+      data.profiles[person.section][person.memberId] = answers;
+      if(pcaToolState.data && pcaToolState.data.cph===data.cph) pcaToolState.data = null;
+      closeSheet();
+      toast("Fiche enregistrée.");
+      render("cph-pca-fiches");
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = "Enregistrer";
+      toast("Enregistrement impossible pour le moment (connexion ?).");
+    });
+  }}, "Enregistrer");
+  body.appendChild(btn);
+  body.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
+  openSheet("Fiche déplacements", body);
+}
+
+/* Bloc « Déplacements en cas d'alerte météo rouge » de la fiche
+   conseiller, dans l'espace administrateur (openAdminMemberForm) — demande
+   explicite de l'utilisateur : renseigner ces informations directement
+   sur la fiche individuelle. Charge la clé du CPH (adminSessionCode est
+   toujours présent dans l'espace administrateur), déchiffre la fiche
+   déplacements du conseiller si elle existe, et affiche le même
+   formulaire que la présidence. Renvoie {save} : appelée par le bouton
+   d'enregistrement de la fiche, n'écrit que si le formulaire a été chargé
+   ET modifié (jamais d'écrasement d'une fiche que l'on n'a pas pu lire). */
+function adminPcaMemberEditor(box, cph, sectionCode, memberId){
+  var st = { form:null, keyDoc:null, baseline:null };
+  function comparable(a){
+    var x = pcaSanitizeAnswers(a || {});
+    delete x.source; delete x.savedAt;
+    return JSON.stringify(x);
+  }
+  function show(nodes){
+    while(box.firstChild) box.removeChild(box.firstChild);
+    nodes.forEach(function(n){ box.appendChild(n); });
+  }
+  function load(){
+    st.form = null; st.keyDoc = null;
+    if(!syncAvailable() || !adminSessionCode || !cph || !sectionCode){
+      show([h("p", {class:"rc-sub"}, "Fiche déplacements indisponible ici (synchronisation ou code administrateur absent).")]);
+      return;
+    }
+    show([h("p", {class:"rc-sub"}, "Chargement de la fiche déplacements…")]);
+    window.__fbFirestore.getPcaKeyDoc(pcaCphId(cph)).then(function(keyDoc){
+      if(!keyDoc || !keyDoc.publicKey){
+        show([
+          h("p", {class:"lede"}, "Les fiches déplacements ne sont pas encore activées pour le CPH de "+cph+". Une fois activées, chaque conseiller répond lui-même au questionnaire à l’ouverture de l’application ; vous pouvez aussi les remplir ici."),
+          h("button", {class:"sheet-btn accent", type:"button", onclick:function(e){
+            var b = e.currentTarget; b.disabled = true; b.textContent = "Activation…";
+            pcaCreateKeyDoc(adminSessionCode).then(function(created){
+              return window.__fbFirestore.setPcaKeyDoc(pcaCphId(cph), created.doc);
+            }).then(function(){ toast("Fiches déplacements activées pour le CPH de "+cph+"."); load(); })
+              .catch(function(){ toast("Activation impossible pour le moment."); load(); });
+          }}, "Activer les fiches déplacements")
+        ]);
+        return;
+      }
+      return pcaUnwrapPrivateKey(adminSessionCode, keyDoc).then(function(privateKey){
+        return window.__fbFirestore.getPcaProfilesDoc(sectionCode).then(function(entries){
+          var e = (entries || {})[memberId];
+          if(!e) return null;
+          return pcaOpenEntry(privateKey, e).then(pcaSanitizeAnswers);
+        });
+      }).then(function(initial){
+        st.keyDoc = keyDoc;
+        st.baseline = comparable(initial);
+        var statusTxt = !initial ? "Aucune réponse du conseiller pour l’instant."
+          : (initial.source==="presidence" ? "Renseignée par la présidence" : "Renseignée par le conseiller")+
+            (initial.savedAt && !isNaN(new Date(initial.savedAt)) ? " le "+new Date(initial.savedAt).toLocaleDateString("fr-FR") : "")+".";
+        st.form = pcaAnswersForm(initial, true);
+        show([h("p", {class:"rc-sub", style:"margin:0 0 4px"}, statusTxt+" Visible uniquement par la présidence du Conseil et l’administrateur."), st.form.el]);
+      }, function(){
+        show([h("p", {class:"lede"}, "Les fiches déplacements de ce CPH ont été protégées avec un ancien code administrateur : réenregistrez-les depuis Administrer mon CPH → Fiches déplacements.")]);
+      });
+    }).catch(function(){
+      show([h("p", {class:"rc-sub"}, "Fiche déplacements indisponible pour le moment (connexion ?).")]);
+    });
+  }
+  load();
+  return {
+    save: function(){
+      if(!st.form || !st.keyDoc) return Promise.resolve(false);
+      var answers = st.form.getValue();
+      if(comparable(answers)===st.baseline) return Promise.resolve(false);
+      answers.source = "presidence";
+      answers.savedAt = new Date().toISOString();
+      return pcaSealEntry(st.keyDoc.publicKey, answers).then(function(sealed){
+        return window.__fbFirestore.setPcaProfileEntry(sectionCode, memberId, sealed);
+      }).then(function(){
+        st.baseline = comparable(answers);
+        pcaToolState.data = null;
+        pcaFichesState.data = null;
+        return true;
+      }).catch(function(){
+        toast("Fiche déplacements non enregistrée (connexion ?) — le reste de la fiche l’est.");
+        return false;
+      });
+    }
+  };
+}
 
 /* Étape 1 de la demande d'échange manuelle (sans synchronisation) : marche
    à suivre — l'application ne peut évidemment pas savoir qui accepte
@@ -18317,6 +19610,29 @@ renderers["admin-cph"] = function(root){
   /* Rendu actif (décembre 2026, demande explicite de l'utilisateur) : cette
      entrée figurait jusqu'ici dans "Pistes possibles" ci-dessous (toast
      "Bientôt disponible"), voir renderers["cph-sections-presidents"]. */
+  /* PCA MÉTÉO (décembre 2026) : outil de la présidence du Conseil et de
+     l'administrateur, voir ce module. Remplace « Gérer les conseillers »
+     de PCA - Urgences (niveau section). */
+  root.appendChild(h("div", {class:"section-title"}, "PCA - Urgences"));
+  var pcaCphPanel = h("div", {class:"panel"});
+  pcaCphPanel.appendChild(h("div", {class:"row-click", onclick:function(){ pcaToolState = { cph:null, loading:false, failed:false, data:null, mode:"activation", phen:null, dates:null, threshold:null, tab:"audiences" }; go("cph-pca-meteo"); }},
+    h("div", {class:"ic"}, icon("ic-shield")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "PCA météo"),
+      h("div", {class:"rc-sub"}, "Alerte rouge : qui garder chez soi, qui peut remplacer, audience par audience")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  pcaCphPanel.appendChild(h("div", {class:"row-click", onclick:function(){ pcaFichesState = { cph:null, loading:false, failed:false, data:null }; go("cph-pca-fiches"); }},
+    h("div", {class:"ic"}, icon("ic-users")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Fiches déplacements"),
+      h("div", {class:"rc-sub"}, "Réponses des conseillers au questionnaire, à compléter ou corriger")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  root.appendChild(pcaCphPanel);
+
   root.appendChild(h("div", {class:"section-title"}, "Organisation"));
   var orgPanel = h("div", {class:"panel"});
   orgPanel.appendChild(h("div", {class:"row-click", onclick:function(){ cphSectionsPresidentsState = { loading:false, data:null, cph:null }; go("cph-sections-presidents"); }},
@@ -18730,6 +20046,20 @@ renderers.settings = function(root){
     }
   }
   root.appendChild(remindersPanel);
+
+  /* PCA MÉTÉO : le conseiller peut revoir ou modifier à tout moment ses
+     réponses au questionnaire posé à l'ouverture (voir openMyPcaFromSettings). */
+  if(state.sync.sectionCode && state.profile.memberId){
+    var pcaMyPanel = h("div", {class:"panel", style:"margin-top:12px"});
+    pcaMyPanel.appendChild(h("div", {class:"row-click", onclick:function(){ openMyPcaFromSettings(); }},
+      h("div", {class:"rc-main"},
+        h("div", {class:"rc-title"}, "Mes déplacements en cas d’alerte météo rouge"),
+        h("div", {class:"rc-sub"}, state.pcaMyAnswers ? "Réponses transmises le "+(state.pcaMyAnswers.savedAt ? new Date(state.pcaMyAnswers.savedAt).toLocaleDateString("fr-FR") : "—")+" — visibles par la seule présidence du Conseil" : "Quelques questions pour la présidence du Conseil")
+      ),
+      icon("ic-chev", "chev")
+    ));
+    root.appendChild(pcaMyPanel);
+  }
 
   root.appendChild(h("div", {class:"section-title"}, "Vos données"));
   root.appendChild(h("p", {class:"lede"}, "Tout est enregistré uniquement sur cet appareil, sans serveur. Sauvegardez-les manuellement ci-dessous, restaurez une sauvegarde existante, ou réinitialisez l’application."));
@@ -19233,6 +20563,59 @@ render(navStack[navStack.length-1]);
       var patch = {};
       patch[cphId] = deleteField();
       return setDoc(doc(db, "weatherWatch", department), { cphs: patch }, { merge: true });
+    },
+    /* Mémoire de vigilance écrite par le Worker (lecture seule ici) : sert à
+       préremplir les phénomènes de l'outil PCA météo. */
+    getWeatherAlertStateDoc: function(department){
+      return getDoc(doc(db, "weatherAlertState", department)).then(function(snap){
+        if(!snap.exists()) return null;
+        var d = snap.data();
+        var t = d.updatedAt && typeof d.updatedAt.toDate==="function" ? d.updatedAt.toDate().toISOString() : (typeof d.updatedAt==="string" ? d.updatedAt : null);
+        return { signature: d.signature || "", updatedAt: t };
+      });
+    },
+    /* Conseillers d'une section ayant au moins un appareil abonné aux
+       notifications (ancien ou nouveau format) — pour savoir qui prévenir
+       par notification et qui appeler. Aucune adresse n'est renvoyée. */
+    getPushMembersWithSubscription: function(sectionCode){
+      return getDoc(doc(db, "pushSubscriptions", sectionCode)).then(function(snap){
+        var out = {};
+        if(!snap.exists()) return out;
+        var members = snap.data().members || {};
+        Object.keys(members).forEach(function(id){
+          var e = members[id] || {};
+          var devices = e.devices || {};
+          var ok = !!(e.subscription && e.subscription.endpoint) || Object.keys(devices).some(function(k){
+            return devices[k] && devices[k].subscription && devices[k].subscription.endpoint;
+          });
+          if(ok) out[id] = true;
+        });
+        return out;
+      });
+    },
+    /* PCA MÉTÉO (voir ce module dans le script classique, et firestore.rules) :
+       clé publique + clé privée chiffrée par CPH, et fiches scellées par
+       section. Rien de lisible sans la clé privée. */
+    getPcaKeyDoc: function(cphId){
+      return getDoc(doc(db, "pcaKeys", cphId)).then(function(snap){
+        if(!snap.exists()) return null;
+        var d = snap.data();
+        return { publicKey: d.publicKey || "", iv: d.iv || "", ciphertext: d.ciphertext || "" };
+      });
+    },
+    setPcaKeyDoc: function(cphId, data){
+      return setDoc(doc(db, "pcaKeys", cphId), { publicKey: data.publicKey, iv: data.iv, ciphertext: data.ciphertext, updatedAt: serverTimestamp() });
+    },
+    getPcaProfilesDoc: function(sectionCode){
+      return getDoc(doc(db, "pcaProfiles", sectionCode)).then(function(snap){
+        if(!snap.exists()) return {};
+        return snap.data().members || {};
+      });
+    },
+    setPcaProfileEntry: function(sectionCode, memberId, sealed){
+      var patch = {};
+      patch[memberId] = { epk: sealed.epk, iv: sealed.iv, ciphertext: sealed.ciphertext, updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "pcaProfiles", sectionCode), { members: patch }, { merge: true });
     }
   };
 
