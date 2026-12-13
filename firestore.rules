@@ -69,33 +69,81 @@ service cloud.firestore {
        jamais stocké ici, seule son empreinte SHA-256 l'est.
        ------------------------------------------------------------------- */
 
-    /* Un seul document (admin/config) : l'empreinte du code administrateur
-       en vigueur. Sans authentification serveur, quiconque connaît déjà
-       l'emplacement de ce document pourrait théoriquement le réécrire —
-       exactement le même compromis assumé que pour "sections" ci-dessus,
-       pour rester sur l'offre gratuite Firebase sans Cloud Function. */
+    /* Un seul document (admin/config), mais DEUX écritures indépendantes
+       le partagent côté client (voir index.html) : changeAdminCode()
+       n'écrit jamais que {codeHash, updatedAt}, et designateAdmin()
+       n'écrit jamais que {adminRefCph, adminRefSection, adminRefMemberId,
+       adminRefName, updatedAt} — toutes deux avec merge:true, pour ne
+       jamais s'écraser l'une l'autre. request.resource.data reflète le
+       document RÉSULTANT (existant + patch fusionné) : si l'une de ces
+       deux écritures a lieu avant que l'autre n'ait jamais eu lieu (le
+       document n'existe pas encore), le résultat ne contient QUE les
+       champs de cette écriture-là. D'où la validation ci-dessous, clé
+       par clé plutôt qu'un hasAll global — sans quoi désigner
+       l'administrateur avant tout changement de code (document encore
+       inexistant) serait rejeté faute de codeHash. Sans authentification
+       serveur, quiconque connaît déjà l'emplacement de ce document
+       pourrait théoriquement le réécrire — exactement le même compromis
+       assumé que pour "sections" ci-dessus, pour rester sur l'offre
+       gratuite Firebase sans Cloud Function. */
     match /admin/config {
 
       allow get: if true;
       allow list: if false;
 
-      allow create, update: if request.resource.data.keys().hasAll(['codeHash', 'updatedAt'])
-                              && request.resource.data.codeHash is string
-                              && request.resource.data.codeHash.size() == 64;
+      /* PHRASE DE PASSE ADMINISTRATEUR (décembre 2026) : l'empreinte de
+         l'ancien code à 8 chiffres (codeHash) ne peut plus qu'être
+         conservée telle quelle ou supprimée — jamais remplacée ; et une
+         fois adminVersion passé à 2 (phrase de passe en place), il ne
+         peut ni être retiré ni redescendre : l'ancien code ne rouvrira
+         jamais l'espace administrateur. */
+      allow create, update: if request.resource.data.keys().hasAll(['updatedAt'])
+                              && request.resource.data.keys().hasOnly(
+                                  ['codeHash', 'adminVersion', 'adminRefCph', 'adminRefSection', 'adminRefMemberId', 'adminRefName', 'updatedAt']
+                                )
+                              && (!('codeHash' in request.resource.data)
+                                  || (resource != null && ('codeHash' in resource.data)
+                                      && request.resource.data.codeHash == resource.data.codeHash))
+                              && (('adminVersion' in request.resource.data)
+                                  ? (request.resource.data.adminVersion is int
+                                     && request.resource.data.adminVersion >= 1
+                                     && request.resource.data.adminVersion <= 2
+                                     && (resource == null || !('adminVersion' in resource.data)
+                                         || request.resource.data.adminVersion >= resource.data.adminVersion))
+                                  : (resource == null || !('adminVersion' in resource.data)))
+                              && (!('adminRefCph' in request.resource.data)
+                                  || (request.resource.data.adminRefCph is string
+                                      && request.resource.data.adminRefCph.size() < 200))
+                              && (!('adminRefSection' in request.resource.data)
+                                  || (request.resource.data.adminRefSection is string
+                                      && request.resource.data.adminRefSection.size() < 200))
+                              && (!('adminRefMemberId' in request.resource.data)
+                                  || (request.resource.data.adminRefMemberId is string
+                                      && request.resource.data.adminRefMemberId.size() < 200))
+                              && (!('adminRefName' in request.resource.data)
+                                  || (request.resource.data.adminRefName is string
+                                      && request.resource.data.adminRefName.size() < 200));
 
       allow delete: if false;
     }
 
     /* Un document par couple (CPH, section) déjà "indexé" depuis l'espace
-       administrateur : associe cet identifiant déterministe au code de LA
-       section, chiffré (AES-GCM) avec une clé dérivée du code
-       administrateur — jamais en clair. */
+       administrateur : associe cet identifiant au code de LA section,
+       chiffré (AES-GCM) avec une clé dérivée de la clé maîtresse de
+       l'administration — jamais en clair. Depuis décembre 2026,
+       l'identifiant est une empreinte HMAC (64 caractères hexadécimaux)
+       que seuls l'administrateur et le Worker savent calculer : seuls ces
+       identifiants peuvent être créés, et ils ne peuvent pas être
+       supprimés. Les anciens identifiants lisibles « cph__section »
+       (protégés par l'ancien code à 8 chiffres) ne peuvent plus qu'être
+       supprimés (fin de la migration). */
     match /registry/{registryId} {
 
       allow get: if true;
       allow list: if false;
 
-      allow create, update: if request.resource.data.keys().hasAll(
+      allow create, update: if registryId.matches('^[0-9a-f]{64}$')
+                              && request.resource.data.keys().hasAll(
                                   ['cph', 'section', 'iv', 'ciphertext', 'updatedAt']
                                 )
                               && request.resource.data.cph is string
@@ -107,7 +155,7 @@ service cloud.firestore {
                               && request.resource.data.ciphertext is string
                               && request.resource.data.ciphertext.size() < 500;
 
-      allow delete: if false;
+      allow delete: if !registryId.matches('^[0-9a-f]{64}$');
     }
 
     /* Codes personnels (4 chiffres) des conseillers d'une section, connus
@@ -128,7 +176,9 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
 
-      allow create, update: if request.resource.data.keys().hasAll(
+      /* Même règle d'identifiant que "registry" (décembre 2026). */
+      allow create, update: if registryId.matches('^[0-9a-f]{64}$')
+                              && request.resource.data.keys().hasAll(
                                   ['iv', 'ciphertext', 'updatedAt']
                                 )
                               && request.resource.data.iv is string
@@ -136,7 +186,31 @@ service cloud.firestore {
                               && request.resource.data.ciphertext is string
                               && request.resource.data.ciphertext.size() < 200000;
 
-      allow delete: if false;
+      allow delete: if !registryId.matches('^[0-9a-f]{64}$');
+    }
+
+    /* Coffres de l'administration (décembre 2026, PHRASE DE PASSE
+       ADMINISTRATEUR dans index.html) : la clé maîtresse chiffrée sous la
+       phrase de passe ("pass") et sous le code de secours ("recovery"),
+       l'index de ces coffres ("index") et la copie de secours de la clé
+       des fiches déplacements ("pca"). L'identifiant de chaque document
+       est tiré du secret correspondant (64 caractères hexadécimaux) :
+       sans ce secret, impossible de savoir où lire, écrire ou effacer. */
+    match /adminVault/{vaultId} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if vaultId.matches('^[0-9a-f]{64}$')
+                              && request.resource.data.keys().hasAll(['kind', 'iv', 'ciphertext', 'updatedAt'])
+                              && request.resource.data.keys().hasOnly(['kind', 'iv', 'ciphertext', 'updatedAt'])
+                              && request.resource.data.kind in ['pass', 'recovery', 'index', 'pca']
+                              && request.resource.data.iv is string
+                              && request.resource.data.iv.size() < 100
+                              && request.resource.data.ciphertext is string
+                              && request.resource.data.ciphertext.size() < 20000;
+
+      allow delete: if vaultId.matches('^[0-9a-f]{64}$');
     }
 
     /* Annuaire partagé du CPH (toutes sections confondues) — voir ANNUAIRE
@@ -160,6 +234,305 @@ service cloud.firestore {
                               && request.resource.data.cph.size() < 200
                               && request.resource.data.sections is map
                               && request.resource.data.sections.size() < 20;
+
+      allow delete: if false;
+    }
+
+    /* Accès GREFFIER (lecture seule, plusieurs sections à la fois) — voir
+       ACCÈS GREFFIER dans index.html. Un document par code d'accès long
+       (128 bits, généré par l'administrateur, jamais par le greffier
+       lui-même) : contrairement à "registry"/"adminPins" ci-dessus,
+       l'identifiant du document EST directement ce code, exactement comme
+       pour "sections" — c'est ce même code qui sert aussi de matière
+       première à la clé de déchiffrement côté client, jamais le code
+       administrateur ni un code à 4 chiffres. Le contenu (la liste des
+       sections affectées à ce greffier, chacune avec son propre code de
+       section) reste donc entièrement inaccessible sans connaître ce code
+       long, précisément parce qu'il ne repose sur aucun secret à 4
+       chiffres devinable par force brute. */
+    match /greffierAccess/{accessCode} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasAll(
+                                  ['iv', 'ciphertext', 'updatedAt']
+                                )
+                              && request.resource.data.iv is string
+                              && request.resource.data.iv.size() < 100
+                              && request.resource.data.ciphertext is string
+                              && request.resource.data.ciphertext.size() < 2000;
+
+      allow delete: if false;
+    }
+
+    /* « Dernières connexions » par conseiller, pour l'espace administrateur
+       (voir pingMyPresence/getPresenceDoc dans index.html). Un document par
+       section, identifiant déterministe comme "sections" ci-dessus — mais,
+       contrairement à "sections", JAMAIS chiffré et JAMAIS de nom ni de
+       coordonnée : seulement, par memberId (déjà un identifiant opaque
+       sans signification), l'horodatage de sa dernière synchronisation
+       réussie. Le champ "members" s'écrit avec l'option merge côté client,
+       comme "cphDirectory" ci-dessus : chaque appareil ne met à jour QUE
+       l'entrée de sa propre fiche, jamais les autres — request.resource.data
+       représente déjà le document résultant après fusion, donc la limite
+       de taille ci-dessous porte bien sur le nombre total d'entrées, pas
+       seulement celles de cette écriture. */
+    match /presence/{sectionCode} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasOnly(['members'])
+                              && request.resource.data.members is map
+                              && request.resource.data.members.size() < 100;
+
+      allow delete: if false;
+    }
+
+    /* SAUVEGARDE PERSONNELLE CHIFFRÉE (voir index.html) : document séparé
+       par section, une entrée chiffrée par memberId, écrite avec
+       merge:true — même schéma que "presence" ci-dessus, mais ici chaque
+       entrée est elle-même un texte chiffré (iv/ciphertext), déchiffrable
+       uniquement par son propre auteur (clé dérivée du memberId, jamais
+       du code de section) : même l'administrateur ne peut pas lire le
+       contenu d'une sauvegarde personnelle qui n'est pas la sienne. */
+    match /personalBackups/{sectionCode} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasOnly(['members'])
+                              && request.resource.data.members is map
+                              && request.resource.data.members.size() < 100;
+
+      allow delete: if false;
+    }
+
+    /* SAUVEGARDE PERSONNELLE, NOUVEL EMPLACEMENT (décembre 2026, point 6
+       du contrôle complet) — un document PAR CONSEILLER au lieu d'un seul
+       par section (personalBackups ci-dessus, limité à 1 Mo pour toute la
+       section, plein en 1 à 3 ans). Identifiant : 64 caractères
+       hexadécimaux (HMAC du memberId avec une clé tirée du code de
+       section, voir personalBackupDocId dans index.html) ; contenu
+       compressé puis chiffré (AES-GCM). Même modèle d'accès que les
+       autres collections : identifiant à calculer, pas de "list". Le bloc
+       personalBackups ci-dessus reste nécessaire : l'application y lit les
+       anciennes sauvegardes et y retire l'entrée de chaque conseiller
+       passé au nouvel emplacement. */
+    match /personalBackupsV2/{docId} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if docId.matches('^[0-9a-f]{64}$')
+                              && request.resource.data.keys().hasAll(['v', 'z', 'iv', 'ciphertext', 'updatedAt'])
+                              && request.resource.data.keys().hasOnly(['v', 'z', 'iv', 'ciphertext', 'updatedAt'])
+                              && request.resource.data.v == 2
+                              && request.resource.data.z is bool
+                              && request.resource.data.iv is string
+                              && request.resource.data.iv.size() < 100
+                              && request.resource.data.ciphertext is string
+                              && request.resource.data.ciphertext.size() < 1000000
+                              && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if docId.matches('^[0-9a-f]{64}$');
+    }
+
+    /* PARTAGE ANONYMISÉ DES DURÉES DE VACATION (voir index.html, module
+       juste après SAUVEGARDE PERSONNELLE CHIFFRÉE) — AJOUTÉ (décembre
+       2026) : cette collection manquait dans le fichier de règles alors
+       que le code applicatif (getVacationStatsDoc/setVacationStatsEntry)
+       l'utilise déjà depuis le commit "Ajoute les durées moyennes de
+       vacation dans les stats CPH". Tant qu'elle n'est pas déployée, les
+       écritures vers vacationStats/{sectionCode} échouent silencieusement
+       (nouvelle tentative automatique après 30 s, sans jamais bloquer
+       l'utilisateur) et les écrans de statistiques affichent "Aucune
+       donnée enregistrée" en attendant. Même schéma que "presence" et
+       "personalBackups" ci-dessus (document séparé par section, une
+       entrée chiffrée par memberId, merge:true) : chaque entrée ne porte
+       jamais qu'un total de minutes et un nombre de déclarations par type
+       de vacation, jamais une vacation individuelle, une date ou un
+       numéro de RG. */
+    match /vacationStats/{sectionCode} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasOnly(['members'])
+                              && request.resource.data.members is map
+                              && request.resource.data.members.size() < 100;
+
+      allow delete: if false;
+    }
+
+    /* ABONNEMENTS AUX NOTIFICATIONS DE PLANNING (voir index.html, module
+       NOTIFICATIONS DE CHANGEMENT DE PLANNING) — AJOUTÉ (décembre 2026).
+       Même schéma que "presence" ci-dessus (document séparé par section,
+       une entrée par memberId, merge:true) : chaque entrée est un
+       abonnement Web Push standard (endpoint + clés publiques p256dh/auth,
+       voir PushManager.subscribe côté navigateur) — jamais un contenu
+       chiffré, puisqu'il ne s'agit QUE d'une adresse de livraison
+       technique (comme un numéro de téléphone), jamais d'une donnée
+       personnelle ou de planning. Lu uniquement par le petit service
+       externe (hors Firebase, voir ce même module) qui envoie
+       effectivement les notifications ; jamais par Firestore ni par ces
+       règles. Pas de Cloud Function ici non plus : ce service externe lit
+       ce document avec le même "get" public que les autres collections
+       ci-dessus, protégé par le même principe de code-capacité que
+       "sections" (voir le commentaire en tête de ce fichier). */
+    match /pushSubscriptions/{sectionCode} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasOnly(['members'])
+                              && request.resource.data.members is map
+                              && request.resource.data.members.size() < 100;
+
+      allow delete: if false;
+    }
+
+    /* -------------------------------------------------------------------
+       VIGILANCE MÉTÉO ROUGE (voir index.html, module VIGILANCE MÉTÉO, et
+       le Worker cph-push-worker) — AJOUTÉ (décembre 2026). Trois petites
+       collections en clair, lues par le Worker qui interroge Météo-France
+       toutes les 15 minutes. JAMAIS de code de section dans aucune
+       d'elles : un code de section est à lui seul la clé complète d'une
+       section, et ces documents ont des identifiants devinables (un code
+       de département, un nom de CPH). Elles ne contiennent que des noms
+       de CPH, des noms de section et des memberId déjà opaques — même
+       sensibilité que admin/config ci-dessus. Tant que ces trois blocs ne
+       sont pas publiés, les écritures correspondantes échouent sans
+       message (l'application les fait en arrière-plan, sans bloquer
+       l'écran) et l'alerte météo ne peut pas fonctionner.
+       ------------------------------------------------------------------- */
+
+    /* Quels CPH surveillent CE département : {cphs: {cphId: {cph,
+       updatedAt}}}, écrit avec merge:true par setWeatherWatchCph, et
+       retiré par removeWeatherWatchCph (deleteField sur la seule entrée du
+       CPH concerné, jamais suppression du document) — même principe que
+       "presence" : la limite porte sur le document résultant après
+       fusion. */
+    match /weatherWatch/{department} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasOnly(['cphs'])
+                              && request.resource.data.cphs is map
+                              && request.resource.data.cphs.size() < 50;
+
+      allow delete: if false;
+    }
+
+    /* Président(e)/vice-président(e) du CPH rattachés à une fiche de
+       l'annuaire : {presidentRefSection, presidentRefMemberId,
+       vicePresidentRefSection, vicePresidentRefMemberId, updatedAt},
+       écrit avec merge:true par setCphOfficersDoc. Chaque écriture ne
+       porte que la paire président OU la paire vice-président : d'où la
+       validation clé par clé (comme admin/config ci-dessus) plutôt qu'un
+       hasAll global, sans quoi la toute première écriture serait rejetée
+       faute de l'autre paire. */
+    match /cphOfficers/{cphId} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasAll(['updatedAt'])
+                              && request.resource.data.keys().hasOnly(
+                                  ['presidentRefSection', 'presidentRefMemberId', 'vicePresidentRefSection', 'vicePresidentRefMemberId', 'updatedAt']
+                                )
+                              && (!('presidentRefSection' in request.resource.data)
+                                  || (request.resource.data.presidentRefSection is string
+                                      && request.resource.data.presidentRefSection.size() < 200))
+                              && (!('presidentRefMemberId' in request.resource.data)
+                                  || (request.resource.data.presidentRefMemberId is string
+                                      && request.resource.data.presidentRefMemberId.size() < 200))
+                              && (!('vicePresidentRefSection' in request.resource.data)
+                                  || (request.resource.data.vicePresidentRefSection is string
+                                      && request.resource.data.vicePresidentRefSection.size() < 200))
+                              && (!('vicePresidentRefMemberId' in request.resource.data)
+                                  || (request.resource.data.vicePresidentRefMemberId is string
+                                      && request.resource.data.vicePresidentRefMemberId.size() < 200));
+
+      allow delete: if false;
+    }
+
+    /* Mémoire de dédoublonnage, écrite UNIQUEMENT par le Worker (jamais
+       par l'application) : {signature, updatedAt}, la signature étant la
+       liste triée des phénomènes en vigilance rouge pour ce département.
+       Sans cette règle, le Worker ne peut pas mémoriser ce qu'il a déjà
+       envoyé. Volontairement aucune contrainte sur le format de
+       l'identifiant : le Worker écrit une signature pour chaque
+       département en vigilance rouge, y compris ceux qu'aucun CPH ne
+       surveille, et un refus ici le ferait échouer. */
+    match /weatherAlertState/{department} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasAll(['signature'])
+                              && request.resource.data.keys().hasOnly(['signature', 'updatedAt'])
+                              && request.resource.data.signature is string
+                              && request.resource.data.signature.size() < 500;
+
+      allow delete: if false;
+    }
+
+    /* -------------------------------------------------------------------
+       PCA MÉTÉO — FICHES DÉPLACEMENTS (voir index.html, module PCA MÉTÉO)
+       — AJOUTÉ (décembre 2026). Remplies par chaque conseiller, lisibles
+       par la seule présidence du Conseil et l'administrateur, grâce à un
+       chiffrement asymétrique côté application : rien n'est jamais en
+       clair ici.
+       ------------------------------------------------------------------- */
+
+    /* Une paire de clés par CPH (identifiant = nom du CPH normalisé, comme
+       le registre) : clé PUBLIQUE en clair, clé PRIVÉE chiffrée avec une clé
+       dérivée du code administrateur. La clé publique ne peut JAMAIS être
+       remplacée une fois créée : sinon, quiconque connaît ce chemin
+       devinable pourrait y substituer la sienne et lire les fiches déposées
+       ensuite. Seul le rechiffrement de la clé privée reste permis (après
+       un changement de code administrateur). */
+    match /pcaKeys/{cphId} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if request.resource.data.keys().hasAll(['publicKey', 'iv', 'ciphertext', 'updatedAt'])
+                    && request.resource.data.keys().hasOnly(['publicKey', 'iv', 'ciphertext', 'updatedAt'])
+                    && request.resource.data.publicKey is string
+                    && request.resource.data.publicKey.size() < 200
+                    && request.resource.data.iv is string
+                    && request.resource.data.iv.size() < 100
+                    && request.resource.data.ciphertext is string
+                    && request.resource.data.ciphertext.size() < 2000;
+
+      allow update: if request.resource.data.keys().hasAll(['publicKey', 'iv', 'ciphertext', 'updatedAt'])
+                    && request.resource.data.keys().hasOnly(['publicKey', 'iv', 'ciphertext', 'updatedAt'])
+                    && request.resource.data.publicKey == resource.data.publicKey
+                    && request.resource.data.iv is string
+                    && request.resource.data.iv.size() < 100
+                    && request.resource.data.ciphertext is string
+                    && request.resource.data.ciphertext.size() < 2000;
+
+      allow delete: if false;
+    }
+
+    /* Fiches scellées, un document par section (identifiant = code de
+       section, comme "presence"), une entrée par memberId écrite avec
+       merge:true : {epk, iv, ciphertext, updatedAt}. Même schéma et même
+       borne que "presence" ; le contenu de chaque entrée n'est lisible
+       qu'avec la clé privée du CPH. */
+    match /pcaProfiles/{sectionCode} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasOnly(['members'])
+                              && request.resource.data.members is map
+                              && request.resource.data.members.size() < 100;
 
       allow delete: if false;
     }
