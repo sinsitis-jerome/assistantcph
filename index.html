@@ -1,4 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
+<!-- Décembre 2026 (point 5 du contrôle complet) : doctype, langue française
+     et structure html/head/body ajoutés. Sans doctype, les navigateurs
+     affichaient la page en mode de compatibilité ancien ; sans lang="fr",
+     les lecteurs d'écran pouvaient la lire avec une voix anglaise.
+     translate="no" + meta google : pas de traduction automatique (elle
+     déformerait les termes juridiques et casserait l'affichage).
+     Mesuré avant le changement : aucune différence de mise en page sur les
+     36 écrans contrôlés. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon Assistant CPH</title>
 <meta name="description" content="Repères, trames d’audience et suivi des vacations pour les conseillers prud’homaux.">
@@ -803,6 +815,8 @@
     body.admin-wide .st-mlabel{ font-size:.7rem; }
   }
 </style>
+</head>
+<body>
 
 <!-- ===================== ICONS (sprite) ===================== -->
 <svg width="0" height="0" style="position:absolute">
@@ -1892,7 +1906,15 @@ var DEFAULT_STATE = {
      pushPersonalBackup) — purement informatif pour l'écran Réglages,
      distinct de lastBackupAt ci-dessus (export JSON manuel/local, qui lui
      reste sur l'appareil tant qu'on ne le déplace pas ailleurs). */
-  sync:{ sectionCode:"", lastSyncAt:null, lastSyncedSnapshot:null, revoked:false, personalBackupAt:null },
+  /* personalBackupPendingSince / personalBackupLastError /
+     personalBackupLegacyCleared (décembre 2026, point 6 du contrôle
+     complet) : date de la première modification pas encore sauvegardée
+     (remise à null à chaque envoi réussi — sert à l'avertissement de
+     Réglages après PERSONAL_BACKUP_WARN_DAYS jours), code du dernier
+     échec, et marque « entrée retirée de l'ancien document commun » pour
+     ce couple section/fiche (voir module SAUVEGARDE PERSONNELLE). */
+  sync:{ sectionCode:"", lastSyncAt:null, lastSyncedSnapshot:null, revoked:false, personalBackupAt:null,
+         personalBackupPendingSince:null, personalBackupLastError:null, personalBackupLegacyCleared:"" },
   /* File d'attente des notifications de changement de planning NON
      ENCORE ENVOYÉES (voir module NOTIFICATIONS DE CHANGEMENT DE PLANNING
      plus bas, et queuePlanningEntryChange/flushPlanningNotifyQueue) —
@@ -2313,6 +2335,9 @@ function migrate(parsed){
       s.sync.lastSyncedSnapshot = typeof parsed.sync.lastSyncedSnapshot==="string" ? parsed.sync.lastSyncedSnapshot : null;
       s.sync.revoked = parsed.sync.revoked===true;
       s.sync.personalBackupAt = typeof parsed.sync.personalBackupAt==="string" ? parsed.sync.personalBackupAt : null;
+      s.sync.personalBackupPendingSince = typeof parsed.sync.personalBackupPendingSince==="string" ? parsed.sync.personalBackupPendingSince : null;
+      s.sync.personalBackupLastError = typeof parsed.sync.personalBackupLastError==="string" ? parsed.sync.personalBackupLastError : null;
+      s.sync.personalBackupLegacyCleared = typeof parsed.sync.personalBackupLegacyCleared==="string" ? parsed.sync.personalBackupLegacyCleared : "";
     }
     /* planningNotifyQueue : file locale de notifications de planning pas
        encore envoyées (voir DEFAULT_STATE et queuePlanningEntryChange
@@ -2447,6 +2472,12 @@ function loadState(){
    toutes les PERSONAL_BACKUP_PUSH_DEBOUNCE_MS. */
 function persistStateToStorage(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
 function saveState(){
+  /* Marque d'abord « quelque chose à sauvegarder » (voir
+     schedulePersonalBackupPush) pour qu'elle soit écrite avec le reste,
+     en une seule écriture du stockage local. */
+  if(state.sync && state.sync.sectionCode && state.profile.memberId && !state.sync.personalBackupPendingSince){
+    state.sync.personalBackupPendingSince = new Date().toISOString();
+  }
   persistStateToStorage();
   schedulePersonalBackupPush();
   scheduleVacationStatsPush();
@@ -3689,7 +3720,29 @@ function pingMyPresence(){
    réécrire ces champs depuis une sauvegarde pourrait au contraire figer une
    identité périmée.
 
-   Stockage : document Firestore SÉPARÉ personalBackups/{sectionCode} (comme
+   Stockage — DEPUIS DÉCEMBRE 2026 (point 6 du contrôle complet) : un
+   document PAR CONSEILLER, personalBackupsV2/{identifiant}, l'identifiant
+   (64 caractères hexadécimaux) étant un HMAC du memberId avec une clé
+   tirée du code de section (PERSONAL_BACKUP_ID_HKDF_INFO) ; contenu
+   compressé (gzip, CompressionStream du navigateur) PUIS chiffré avec la
+   même clé qu'avant (deriveBackupKey). Raison : toutes les sauvegardes
+   d'une section tenaient dans un seul document, limité à 1 Mo par
+   Firestore — plein en 1 à 3 ans selon l'activité (mesuré le 13/12), après
+   quoi plus personne de la section ne pouvait sauvegarder. Désormais
+   chacun a son propre 1 Mo, et la compression divise la taille par 7 à 9
+   (plus de 60 ans pour 150 vacations par an). Confidentialité inchangée
+   (choix de l'utilisateur) : tout détenteur du code de section peut
+   toujours calculer l'identifiant et la clé.
+   Passage automatique : après chaque envoi réussi au nouvel emplacement,
+   l'entrée de ce conseiller est retirée de l'ancien document commun
+   (cleanupLegacyPersonalBackupEntry, une fois par couple section/fiche) ;
+   la restauration cherche d'abord le nouvel emplacement, puis l'ancien.
+   Si les règles Firestore du nouvel emplacement ne sont pas encore
+   publiées (permission-denied), l'envoi retombe sur l'ancien emplacement
+   et l'ancien format, exactement comme avant.
+
+   Ancien stockage (jusqu'en décembre 2026, encore lu pour la
+   restauration) : document Firestore SÉPARÉ personalBackups/{sectionCode} (comme
    presence/{sectionCode} plus haut, et pour la même raison : ne jamais
    risquer de collision avec l'écrasement complet que fait
    pushSectionSyncPayload sur sections/{sectionCode}), une entrée chiffrée
@@ -3739,6 +3792,89 @@ function decryptPersonalBackupPayload(sectionCode, envelope){
       return JSON.parse(new TextDecoder().decode(plainBuf));
     });
   });
+}
+
+/* --- Nouvel emplacement (décembre 2026), voir commentaire du module --- */
+var PERSONAL_BACKUP_ID_HKDF_INFO = "cph-toolbox-personal-backup-id-v2";
+/* Aligné sur firestore.rules (personalBackupsV2 : ciphertext < 1 000 000
+   caractères ; un document Firestore ne peut dépasser 1 Mo). */
+var PERSONAL_BACKUP_MAX_CIPHERTEXT = 990000;
+/* Avertissement dans Réglages quand des modifications attendent depuis
+   plus de 7 jours (choix de l'utilisateur, 13/12). */
+var PERSONAL_BACKUP_WARN_DAYS = 7;
+
+function personalBackupDocId(sectionCode, memberId){
+  var codeBytes = syncBase64UrlToBytes(sectionCode);
+  return crypto.subtle.importKey("raw", codeBytes, "HKDF", false, ["deriveKey"]).then(function(ikm){
+    return crypto.subtle.deriveKey(
+      { name:"HKDF", hash:"SHA-256", salt:new Uint8Array(0), info:new TextEncoder().encode(PERSONAL_BACKUP_ID_HKDF_INFO) },
+      ikm,
+      { name:"HMAC", hash:"SHA-256", length:256 },
+      false,
+      ["sign"]
+    );
+  }).then(function(hmacKey){
+    return crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode(String(memberId)));
+  }).then(function(sig){
+    return adminHex(new Uint8Array(sig));
+  });
+}
+function personalBackupCanCompress(){
+  return typeof CompressionStream==="function" && typeof DecompressionStream==="function";
+}
+function personalBackupGzip(bytes){
+  return new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer().then(function(b){ return new Uint8Array(b); });
+}
+function personalBackupGunzip(bytes){
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer().then(function(b){ return new Uint8Array(b); });
+}
+function personalBackupError(code){ var e = new Error(code); e.code = code; return e; }
+function encryptPersonalBackupV2(sectionCode, payloadObj){
+  var plain = new TextEncoder().encode(JSON.stringify(payloadObj));
+  var z = personalBackupCanCompress();
+  return (z ? personalBackupGzip(plain) : Promise.resolve(plain)).then(function(data){
+    return deriveBackupKey(sectionCode).then(function(key){
+      var iv = new Uint8Array(12);
+      crypto.getRandomValues(iv);
+      return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, data).then(function(cipherBuf){
+        return { v:2, z:z, iv: syncBytesToBase64Url(iv), ciphertext: syncBytesToBase64Url(new Uint8Array(cipherBuf)) };
+      });
+    });
+  });
+}
+function decryptPersonalBackupV2(sectionCode, envelope){
+  return deriveBackupKey(sectionCode).then(function(key){
+    return crypto.subtle.decrypt({name:"AES-GCM", iv:syncBase64UrlToBytes(envelope.iv)}, key, syncBase64UrlToBytes(envelope.ciphertext));
+  }).then(function(plainBuf){
+    var bytes = new Uint8Array(plainBuf);
+    if(!envelope.z) return bytes;
+    if(!personalBackupCanCompress()) throw personalBackupError("decompress-unsupported");
+    return personalBackupGunzip(bytes);
+  }).then(function(bytes){
+    return JSON.parse(new TextDecoder().decode(bytes));
+  });
+}
+function personalBackupErrorCode(err){
+  var c = err && err.code ? String(err.code) : "";
+  return c.replace(/^firestore\//, "") || "unknown";
+}
+/* Erreurs qui ne disparaîtront pas en réessayant dans 30 secondes : on
+   attend la prochaine modification (ou « Sauvegarder maintenant »). */
+function personalBackupErrorIsDefinitive(code){
+  return code==="too-large" || code==="invalid-argument" || code==="permission-denied" || code==="no-backup-context";
+}
+/* Retire l'entrée de ce conseiller de l'ancien document commun, une fois
+   par couple section/fiche, après un envoi réussi au nouvel emplacement —
+   libère la place des collègues qui n'ont pas encore la nouvelle version. */
+function cleanupLegacyPersonalBackupEntry(sectionCode, memberId){
+  var tag = sectionCode+":"+memberId;
+  if(state.sync.personalBackupLegacyCleared===tag) return Promise.resolve();
+  return window.__fbFirestore.getPersonalBackupDoc(sectionCode).then(function(old){
+    if(old && old.members && old.members[memberId]) return window.__fbFirestore.removePersonalBackupEntry(sectionCode, memberId);
+  }).then(function(){
+    state.sync.personalBackupLegacyCleared = tag;
+    persistStateToStorage();
+  }).catch(function(){ /* nouvel essai au prochain envoi */ });
 }
 
 /* Instantané des seules données personnelles irrécupérables autrement —
@@ -3810,46 +3946,124 @@ function personalDataLooksEmpty(){
 
 /* Récupère et déchiffre, si elle existe, la sauvegarde personnelle d'une
    fiche précise au sein d'une section — résout `null` si aucune sauvegarde
-   n'a encore été envoyée pour ce memberId. */
+   n'a encore été envoyée pour ce memberId. Nouvel emplacement d'abord
+   (personalBackupsV2), puis l'ancien document commun (sauvegardes faites
+   avant décembre 2026, ou règles du nouvel emplacement pas encore
+   publiées). */
 function pullPersonalBackup(sectionCode, memberId){
   if(!syncAvailable()) return Promise.reject(new Error("sync-unavailable"));
-  return window.__fbFirestore.getPersonalBackupDoc(sectionCode).then(function(doc){
-    var entry = doc && doc.members ? doc.members[memberId] : null;
-    if(!entry) return null;
-    return decryptPersonalBackupPayload(sectionCode, {iv:entry.iv, ciphertext:entry.ciphertext}).then(function(payload){
-      return { payload: payload, updatedAt: entry.updatedAt };
+  return personalBackupDocId(sectionCode, memberId).then(function(docId){
+    return window.__fbFirestore.getPersonalBackupV2(docId);
+  }).then(function(env){
+    if(!env || !env.ciphertext) return null;
+    return decryptPersonalBackupV2(sectionCode, env).then(function(payload){
+      return { payload: payload, updatedAt: env.updatedAt };
+    });
+  }).catch(function(){ return null; }).then(function(found){
+    if(found) return found;
+    return window.__fbFirestore.getPersonalBackupDoc(sectionCode).then(function(doc){
+      var entry = doc && doc.members ? doc.members[memberId] : null;
+      if(!entry) return null;
+      return decryptPersonalBackupPayload(sectionCode, {iv:entry.iv, ciphertext:entry.ciphertext}).then(function(payload){
+        return { payload: payload, updatedAt: entry.updatedAt };
+      });
     });
   });
 }
 function pushPersonalBackup(){
-  if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId) return Promise.reject(new Error("no-backup-context"));
-  return encryptPersonalBackupPayload(state.sync.sectionCode, personalBackupPayload()).then(function(envelope){
-    return window.__fbFirestore.setPersonalBackupEntry(state.sync.sectionCode, state.profile.memberId, envelope);
-  }).then(function(){
+  if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId) return Promise.reject(personalBackupError("no-backup-context"));
+  var code = state.sync.sectionCode, memberId = state.profile.memberId;
+  var payload = personalBackupPayload();
+  return encryptPersonalBackupV2(code, payload).then(function(envelope){
+    if(envelope.ciphertext.length > PERSONAL_BACKUP_MAX_CIPHERTEXT) throw personalBackupError("too-large");
+    return personalBackupDocId(code, memberId).then(function(docId){
+      return window.__fbFirestore.setPersonalBackupV2(docId, envelope).then(function(){ return "v2"; }, function(err){
+        if(personalBackupErrorCode(err)!=="permission-denied") throw err;
+        /* Règles du nouvel emplacement pas encore publiées : ancien
+           emplacement, ancien format (non compressé), comme avant. */
+        return encryptPersonalBackupPayload(code, payload).then(function(old){
+          return window.__fbFirestore.setPersonalBackupEntry(code, memberId, old);
+        }).then(function(){ return "legacy"; });
+      });
+    });
+  }).then(function(where){
     state.sync.personalBackupAt = new Date().toISOString();
+    state.sync.personalBackupPendingSince = null;
+    state.sync.personalBackupLastError = null;
     /* persistStateToStorage(), jamais saveState() ici : voir son
        commentaire — éviter de reprogrammer indéfiniment un nouvel envoi
        juste après celui qui vient de réussir. */
     persistStateToStorage();
+    if(where==="v2") cleanupLegacyPersonalBackupEntry(code, memberId);
+  }, function(err){
+    state.sync.personalBackupLastError = personalBackupErrorCode(err);
+    if(!state.sync.personalBackupPendingSince) state.sync.personalBackupPendingSince = new Date().toISOString();
+    persistStateToStorage();
+    throw err;
   });
 }
 
+/* Nouvelles tentatives après un échec passager (réseau…) : de plus en
+   plus espacées (30 s, 2 min, 10 min, puis toutes les 30 min) au lieu de
+   toutes les 30 s indéfiniment. Aucune nouvelle tentative automatique
+   après un échec définitif (personalBackupErrorIsDefinitive). */
 var PERSONAL_BACKUP_PUSH_DEBOUNCE_MS = 4000;
-var PERSONAL_BACKUP_PUSH_RETRY_MS = 30000;
+var PERSONAL_BACKUP_RETRY_DELAYS_MS = [30000, 120000, 600000, 1800000];
 var personalBackupPushTimer = null;
 var personalBackupPushRetryTimer = null;
+var personalBackupRetryCount = 0;
 function schedulePersonalBackupPush(){
-  if(!state.sync || !state.sync.sectionCode || !state.profile.memberId || !syncAvailable()) return;
+  if(!state.sync || !state.sync.sectionCode || !state.profile.memberId) return;
+  /* Mémorise qu'il y a quelque chose à envoyer, même si Firebase n'est pas
+     (encore) disponible : l'envoi sera relancé au prochain démarrage
+     (resumePendingPersonalBackup) et l'attente compte pour
+     l'avertissement de Réglages. */
+  if(!state.sync.personalBackupPendingSince){
+    state.sync.personalBackupPendingSince = new Date().toISOString();
+    persistStateToStorage();   /* normalement déjà fait par saveState() */
+  }
+  if(!syncAvailable()) return;
   clearTimeout(personalBackupPushTimer);
   clearTimeout(personalBackupPushRetryTimer);
+  personalBackupPushRetryTimer = null;
+  personalBackupRetryCount = 0;
   personalBackupPushTimer = setTimeout(runPersonalBackupPush, PERSONAL_BACKUP_PUSH_DEBOUNCE_MS);
 }
 function runPersonalBackupPush(){
   personalBackupPushTimer = null;
+  personalBackupPushRetryTimer = null;
   if(!state.sync || !state.sync.sectionCode || !state.profile.memberId || !syncAvailable()) return;
-  pushPersonalBackup().catch(function(){
-    personalBackupPushRetryTimer = setTimeout(runPersonalBackupPush, PERSONAL_BACKUP_PUSH_RETRY_MS);
+  pushPersonalBackup().then(function(){
+    personalBackupRetryCount = 0;
+  }, function(err){
+    if(personalBackupErrorIsDefinitive(personalBackupErrorCode(err))) return;
+    var delays = PERSONAL_BACKUP_RETRY_DELAYS_MS;
+    var wait = delays[Math.min(personalBackupRetryCount, delays.length-1)];
+    personalBackupRetryCount++;
+    personalBackupPushRetryTimer = setTimeout(runPersonalBackupPush, wait);
   });
+}
+/* Au démarrage, dès que Firebase est prêt : renvoie ce qui n'avait pas pu
+   partir (application fermée avant l'envoi, hors ligne…). */
+function resumePendingPersonalBackup(){
+  if(state.sync && state.sync.personalBackupPendingSince && state.sync.sectionCode && state.profile.memberId && syncAvailable() && !personalBackupPushTimer){
+    personalBackupPushTimer = setTimeout(runPersonalBackupPush, PERSONAL_BACKUP_PUSH_DEBOUNCE_MS);
+  }
+}
+window.addEventListener("fb-sync-ready", resumePendingPersonalBackup);
+/* Texte d'avertissement pour Réglages, ou null s'il n'y a rien à
+   signaler (modifications en attente depuis moins de
+   PERSONAL_BACKUP_WARN_DAYS jours). */
+function personalBackupWarning(){
+  var since = state.sync && state.sync.personalBackupPendingSince ? new Date(state.sync.personalBackupPendingSince) : null;
+  if(!since || isNaN(since)) return null;
+  if(Date.now() - since.getTime() < PERSONAL_BACKUP_WARN_DAYS*86400000) return null;
+  var code = state.sync.personalBackupLastError || "";
+  var why;
+  if(code==="too-large") why = "Vos données dépassent la taille maximale d’une sauvegarde. Exportez-les dans un fichier (section « Vos données » ci-dessus) et prévenez l’administrateur de l’application.";
+  else if(code==="permission-denied" || code==="invalid-argument") why = "Le serveur refuse l’envoi. Prévenez l’administrateur de l’application ; en attendant, exportez vos données dans un fichier (section « Vos données » ci-dessus).";
+  else why = "Vérifiez votre connexion internet, puis touchez « Sauvegarder maintenant ».";
+  return "Vos dernières modifications n’ont pas pu être sauvegardées depuis le "+since.toLocaleDateString("fr-FR")+". "+why;
 }
 
 /* =================================================================
@@ -20939,26 +21153,10 @@ renderers["admin-cph"] = function(root){
   ));
   root.appendChild(orgPanel);
 
-  root.appendChild(h("div", {class:"section-title"}, "Pistes possibles"));
-  var ideasPanel = h("div", {class:"panel"});
-  [
-    {title:"Annuaire des conseillers", sub:"Tous collèges et sections confondus"},
-    {title:"Documents et procédures", sub:"Ressources communes au conseil"}
-  ].forEach(function(idea){
-    var row = h("div", {class:"row-click"},
-      h("div", {class:"rc-main"},
-        h("div", {class:"rc-title"}, idea.title),
-        h("div", {class:"rc-sub"}, idea.sub)
-      ),
-      icon("ic-chev", "chev")
-    );
-    row.addEventListener("click", function(){
-      toast("Bientôt disponible — dites-moi si c’est utile pour le CPH.");
-    });
-    ideasPanel.appendChild(row);
-  });
-  root.appendChild(ideasPanel);
-  root.appendChild(h("div", {class:"footnote"}, "Dites-moi ce qui vous serait le plus utile ici — je construis ce module avec vous."));
+  /* « Pistes possibles » (Annuaire des conseillers, Documents et
+     procédures — toast « Bientôt disponible ») et sa note « Dites-moi ce
+     qui vous serait le plus utile ici » : retirées le 13/12/2026 à la
+     demande de l'utilisateur. */
 };
 
 /* =================================================================
@@ -21464,11 +21662,24 @@ renderers.settings = function(root){
     }
     backupPanel.appendChild(h("p", {class:"lede", style:"margin:0 0 10px"}, "Vos vacations, votre progression dans les guides, votre planning personnel et vos rédactions masquées sont automatiquement sauvegardés, chiffrés, et récupérables sur un nouvel appareil en rejoignant votre section puis en choisissant à nouveau votre fiche."));
     backupPanel.appendChild(h("div", {class:"footnote", style:"margin:0 0 10px"}, backupTxt));
+    /* Avertissement après 7 jours de modifications non envoyées (point 6
+       du contrôle complet, voir personalBackupWarning). */
+    var backupWarn = personalBackupWarning();
+    if(backupWarn){
+      backupPanel.appendChild(h("div", {class:"banner red", role:"alert", style:"margin:0 0 10px"},
+        h("span", null, h("b", null, "Sauvegarde en échec. "), backupWarn)));
+    }
     backupPanel.appendChild(h("button", {class:"sheet-btn ghost", onclick:function(){
       pushPersonalBackup().then(function(){
         toast("Sauvegarde personnelle envoyée.");
         render("settings");
-      }).catch(function(){ toast("Échec de l’envoi — vérifiez votre connexion."); });
+      }).catch(function(err){
+        var code = personalBackupErrorCode(err);
+        if(code==="too-large") toast("Échec : vos données dépassent la taille maximale d’une sauvegarde.");
+        else if(code==="permission-denied" || code==="invalid-argument") toast("Échec : le serveur refuse l’envoi. Prévenez l’administrateur de l’application.");
+        else toast("Échec de l’envoi — vérifiez votre connexion.");
+        render("settings");
+      });
     }}, "Sauvegarder maintenant"));
     root.appendChild(backupPanel);
   }
@@ -21839,6 +22050,27 @@ render(navStack[navStack.length-1]);
       patch[memberId] = { iv: envelope.iv, ciphertext: envelope.ciphertext, updatedAt: serverTimestamp() };
       return setDoc(doc(db, "personalBackups", sectionCode), { members: patch }, { merge: true });
     },
+    /* Retire l'entrée d'un conseiller de l'ancien document commun (voir
+       cleanupLegacyPersonalBackupEntry). */
+    removePersonalBackupEntry: function(sectionCode, memberId){
+      var patch = {};
+      patch[memberId] = deleteField();
+      return setDoc(doc(db, "personalBackups", sectionCode), { members: patch }, { merge: true });
+    },
+    /* SAUVEGARDE PERSONNELLE, NOUVEL EMPLACEMENT (décembre 2026, point 6
+       du contrôle complet) : un document par conseiller, identifiant
+       hexadécimal de 64 caractères (voir personalBackupDocId), contenu
+       compressé puis chiffré. Voir firestore.rules (personalBackupsV2). */
+    getPersonalBackupV2: function(docId){
+      return getDoc(doc(db, "personalBackupsV2", docId)).then(function(snap){
+        if(!snap.exists()) return null;
+        var d = snap.data();
+        return { v: d.v, z: d.z===true, iv: d.iv, ciphertext: d.ciphertext, updatedAt: tsToIso(d.updatedAt) };
+      });
+    },
+    setPersonalBackupV2: function(docId, envelope){
+      return setDoc(doc(db, "personalBackupsV2", docId), { v: 2, z: envelope.z===true, iv: envelope.iv, ciphertext: envelope.ciphertext, updatedAt: serverTimestamp() });
+    },
     /* PARTAGE ANONYMISÉ DES DURÉES DE VACATION (voir module dédié dans le
        script classique, juste après SAUVEGARDE PERSONNELLE CHIFFRÉE) —
        même schéma que personalBackups ci-dessus (document séparé par
@@ -21995,3 +22227,5 @@ render(navStack[navStack.length-1]);
 
   window.dispatchEvent(new Event("fb-sync-ready"));
 </script>
+</body>
+</html>
