@@ -220,12 +220,23 @@
 
   /* ===================== HOME ===================== */
   .home-wrap{ position:relative; }
+  /* Revue UI du 13/12 (point 8) : filigrane placé SOUS la liste (dans le
+     flux de la page) au lieu d'être fixé au milieu de l'écran, où il
+     passait sous « Mes activités ». */
   .home-watermark{
-    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
-    width:min(74vw, 320px); pointer-events:none; z-index:0; opacity:var(--watermark-opacity);
+    position:relative; margin:28px auto 8px;
+    width:min(60vw, 240px); pointer-events:none; z-index:0; opacity:var(--watermark-opacity);
   }
   .home-watermark img{ display:block; width:100%; height:auto; }
   .hero{ padding:6px 2px 30px; position:relative; z-index:1; }
+  .tel-link{ color:var(--accent-2); text-decoration:none; font-family:var(--font-mono); padding:6px 0 6px 8px; }
+  .tel-actions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .tel-chip{ font:inherit; font-size:.75rem; font-weight:600; color:var(--text); background:transparent; border:1px solid var(--text-faint); border-radius:99px; padding:3px 10px; text-decoration:none; cursor:pointer; }
+  .link-more{ background:none; border:none; padding:0; font:inherit; color:var(--accent-2); text-decoration:underline; cursor:pointer; }
+  .next-audience{ background:var(--panel); border:1px solid var(--accent); border-radius:var(--radius-md); margin:-14px 0 18px; position:relative; z-index:1; }
+  .next-audience .ic{ width:36px; height:36px; border-radius:10px; background:var(--accent-glow); color:var(--accent-2); display:flex; align-items:center; justify-content:center; flex:none; }
+  .next-audience .ic svg{ width:18px; height:18px; }
+  .next-audience .na-eyebrow{ font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--accent-2); font-weight:600; }
   .hero .eyebrow{ font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-2); font-weight:600; }
   .hero h1{ font-size:1.7rem; margin-top:6px; line-height:1.15; }
   .hero p{ color:var(--text-muted); font-size:.88rem; margin-top:8px; line-height:1.5; }
@@ -337,13 +348,15 @@
   }
   .sheet-btn + .sheet-btn{ margin-top:10px; }
   .sheet-btn.primary{ background:var(--text); color:var(--bg); }
-  .sheet-btn.ghost{ background:transparent; color:var(--text-muted); border:1px solid var(--divider); }
+  /* Revue UI du 13/12 (point 3) : texte de couleur normale et contour bien
+     visible — en gris pâle, ces boutons semblaient désactivés. */
+  .sheet-btn.ghost{ background:transparent; color:var(--text); border:1px solid var(--text-faint); }
   .sheet-btn.danger{ background:var(--red); color:#fff; }
   .sheet-btn.accent{ background:var(--accent-glow); color:var(--accent-2); }
   .sheet-btn.orange{ background:var(--orange); color:#fff; }
   .sheet-btn.blink-red{ background:var(--red); color:#fff; animation:blinkRed 1s ease-in-out infinite; }
   @keyframes blinkRed{ 0%,100%{ background:var(--red); color:#fff; } 50%{ background:var(--red-glow); color:var(--red); } }
-  .sheet-btn:disabled{ opacity:.6; cursor:not-allowed; line-height:1.35; }
+  .sheet-btn:disabled{ opacity:.45; cursor:not-allowed; line-height:1.35; }   /* plus net depuis que les boutons secondaires sont mieux contrastés */
   .sheet-btn.small{ padding:9px 12px; font-size:.82rem; width:auto; display:inline-block; }
   .btn-row{ display:flex; gap:10px; }
   .btn-row .sheet-btn{ margin-top:0; }
@@ -421,10 +434,11 @@
      champs (Email/Téléphone des fiches, Mois de « Mon planning », phrase
      de passe administrateur) restaient des cases natives blanches. */
   input[type=text], input[type=date], input[type=number], input[type=password], input[type=email],
-  input[type=tel], input[type=url], input[type=month], input[type=time], select, textarea{
+  input[type=tel], input[type=url], input[type=month], input[type=time], input[type=search], select, textarea{
     width:100%; background:var(--panel-2); border:1px solid var(--divider); border-radius:var(--radius-sm);
     padding:10px 12px; font-size:.9rem; color:var(--text); font-family:var(--font-body);
   }
+  input[type=search]{ -webkit-appearance:none; appearance:none; }
   /* Constaté en revue UI : deux <select> côte à côte dans un .btn-row (ex.
      filtres section/collège de l'Annuaire) se partagent la largeur en deux,
      et un libellé un peu long ("Toutes les sections") se fait alors
@@ -451,6 +465,16 @@
      vrai contrôle. Passage à flex (citation + bouton comme deux blocs
      distincts) plutôt qu'un simple ajustement de marge, pour que le
      bouton reste fixe quelle que soit la longueur du texte. */
+  .phrase-tap{ cursor:pointer; }
+  .phrase-reader{ position:fixed; inset:0; z-index:200; background:var(--bg); color:var(--text); display:flex; flex-direction:column; padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); }
+  .phrase-reader .pr-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .phrase-reader .pr-phase{ font-family:var(--font-mono); font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--accent-2); }
+  .phrase-reader .pr-close{ font:inherit; font-size:1.1rem; width:44px; height:44px; border-radius:50%; border:1px solid var(--divider); background:var(--panel); color:var(--text); cursor:pointer; }
+  .phrase-reader .pr-text{ flex:1; display:flex; align-items:center; font-family:var(--font-display, var(--font-body)); font-size:clamp(1.6rem, 7vw, 3rem); line-height:1.35; overflow:auto; padding:16px 0; }
+  .phrase-reader .pr-bottom{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .phrase-reader .pr-nav{ font:inherit; font-size:.95rem; font-weight:600; padding:14px 16px; min-width:120px; border-radius:var(--radius-sm); border:1px solid var(--divider); background:var(--panel); color:var(--text); cursor:pointer; }
+  .phrase-reader .pr-nav:disabled{ opacity:.35; cursor:default; }
+  .phrase-reader .pr-count{ font-family:var(--font-mono); font-size:.8rem; color:var(--text-muted); }
   .quote-block{
     background:var(--accent-glow); border-left:3px solid var(--accent); border-radius:0 var(--radius-sm) var(--radius-sm) 0;
     padding:10px 12px; font-size:.86rem; font-weight:600; color:var(--text); margin:10px 0;
@@ -481,6 +505,9 @@
 
   .step-card{ background:var(--panel); border:1px solid var(--divider); border-radius:var(--radius-lg); padding:16px; margin-bottom:12px; }
   .step-head{ display:flex; align-items:center; gap:10px; cursor:pointer; }
+  .guide-chips{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .guide-chip{ font:inherit; font-family:var(--font-mono); font-size:.74rem; font-weight:700; width:32px; height:32px; border-radius:50%; border:1px solid var(--divider); background:var(--panel); color:var(--text-muted); cursor:pointer; padding:0; }
+  .guide-chip.done{ background:var(--green-glow); color:var(--green); border-color:transparent; }
   .step-num{
     width:26px; height:26px; border-radius:50%; background:var(--panel-2); color:var(--text-muted);
     display:flex; align-items:center; justify-content:center; font-size:.76rem; font-weight:700; flex:none;
@@ -518,6 +545,13 @@
   @keyframes pulseAmberBtn{ 0%{ box-shadow:0 0 0 0 var(--amber-glow);} 70%{ box-shadow:0 0 0 9px transparent;} 100%{ box-shadow:0 0 0 0 transparent;} }
 
   .init-empty{ min-height:66vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:40px 28px; position:relative; z-index:1; }
+  /* Revue UI du 13/12 (point 6) : un message « vide » placé APRÈS d'autres
+     contenus (ex. Statistiques > Vacations déclarées) n'occupe plus tout un
+     écran ; seul un message qui est le premier élément de l'écran reste
+     centré en plein écran. */
+  .init-empty:not(:first-child){ min-height:auto; padding:16px 0; }
+  .init-empty:not(:first-child) p{ max-width:none; width:100%; text-align:left; font-size:.9rem; font-weight:400; color:var(--text-muted);
+    background:var(--panel); border:1px solid var(--divider); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:14px 16px; border-radius:var(--radius-md); }
   .init-empty p{
     font-size:1.02rem; font-weight:500; color:var(--text); line-height:1.6; max-width:300px;
     background:var(--scrim); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
@@ -3911,7 +3945,7 @@ function personalBackupErrorCode(err){
   return c.replace(/^firestore\//, "") || "unknown";
 }
 /* Erreurs qui ne disparaîtront pas en réessayant dans 30 secondes : on
-   attend la prochaine modification (ou « Sauvegarder maintenant »). */
+   attend la prochaine modification (ou « Envoyer ma sauvegarde maintenant »). */
 function personalBackupErrorIsDefinitive(code){
   return code==="too-large" || code==="invalid-argument" || code==="permission-denied" || code==="no-backup-context";
 }
@@ -4114,7 +4148,7 @@ function personalBackupWarning(){
   var why;
   if(code==="too-large") why = "Vos données dépassent la taille maximale d’une sauvegarde. Exportez-les dans un fichier (section « Vos données » ci-dessus) et prévenez l’administrateur de l’application.";
   else if(code==="permission-denied" || code==="invalid-argument") why = "Le serveur refuse l’envoi. Prévenez l’administrateur de l’application ; en attendant, exportez vos données dans un fichier (section « Vos données » ci-dessus).";
-  else why = "Vérifiez votre connexion internet, puis touchez « Sauvegarder maintenant ».";
+  else why = "Vérifiez votre connexion internet, puis touchez « Envoyer ma sauvegarde maintenant ».";
   return "Vos dernières modifications n’ont pas pu être sauvegardées depuis le "+since.toLocaleDateString("fr-FR")+". "+why;
 }
 
@@ -4719,7 +4753,7 @@ function checkRemoteFreshnessOnly(){
        n'a pas envoyé sa propre version. */
     if(remoteTime > localTime + 2000 && remoteTime!==lastFreshnessNoticeRemoteTime){ // marge de 2s pour l'horloge serveur
       lastFreshnessNoticeRemoteTime = remoteTime;
-      toast("Une mise à jour de la section est disponible — Réglages > Synchronisation pour la récupérer.");
+      toast("Une mise à jour de la section est disponible — Réglages > Données et sauvegardes pour la récupérer.");
     }
   }).catch(function(err){
     if(window.console && console.warn) console.warn("Vérification de synchronisation impossible :", err);
@@ -6603,7 +6637,7 @@ function openPickMyMemberSheet(onDone){
     listBox,
     h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:function(){
       closeSheet();
-      toast("Vous pourrez saisir votre nom manuellement dans Réglages > Votre profil.");
+      toast("Vous pourrez saisir votre nom manuellement dans Réglages > Mon profil.");
       render(navStack[navStack.length-1]);
       if(onDone) onDone(null);
     }}, "Je ne trouve pas mon nom")
@@ -7050,7 +7084,7 @@ function saveFile(baseName, extPreferred, extFallback, contents, fallbackText){
    Limite à connaître : un navigateur peut, selon ses réglages, bloquer
    ou demander une confirmation pour un téléchargement déclenché sans
    clic direct de l'utilisateur (protection anti-abus standard). Si
-   cela arrive, le bouton "Sauvegarder maintenant" dans Réglages permet
+   cela arrive, le bouton « Télécharger un fichier de sauvegarde » dans Réglages permet
    de le faire manuellement à tout moment. */
 var BACKUP_INTERVAL_MS = 7*24*60*60*1000;
 var backupAttemptedThisLoad = false;
@@ -7447,6 +7481,21 @@ function go(screenId, replace){
   maybeAutoPullSection();
   maybeAutoPullReferePlanning();
 }
+/* Revue UI du 13/12 (point 4) : présentation unique des écrans à accès
+   réservé — bandeau en haut, puis bouton « Retour à l'accueil » —
+   et quatre formulations seulement (voir ACCESS_TEXT). */
+var ACCESS_TEXT = {
+  section: "Cet écran est réservé à la présidence de la section et à l’administrateur de l’application.",
+  cph: "Cet écran est réservé à la présidence du conseil et à l’administrateur de l’application.",
+  admin: "Cet écran est réservé à l’administrateur de l’application.",
+  referes: "Cet écran est réservé à la personne responsable des référés et à l’administrateur de l’application."
+};
+function renderAccessDenied(root, kind){
+  root.appendChild(h("div", {class:"banner", role:"note"}, h("span", null, ACCESS_TEXT[kind] || ACCESS_TEXT.admin)));
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:4px", onclick:function(){
+    hideToastNow(); navStack = ["home"]; render("home");
+  }}, "Retour à l’accueil"));
+}
 function goBack(){
   if(navStack.length>1){ hideToastNow(); navStack.pop(); render(navStack[navStack.length-1]); }
 }
@@ -7486,6 +7535,12 @@ function renderRevokedLock(){
   main.scrollTop = 0;
 }
 function render(screenId){
+  if(screenId==="settings" && /^settings-g-/.test(navStack[navStack.length-1]||"")) screenId = navStack[navStack.length-1];
+  /* Recherche par nom (revue UI du 13/12, point 12) : repart vide dès
+     qu'on change d'écran, conservée seulement quand l'écran se redessine
+     lui-même (changement de filtre, actualisation). */
+  if(screenId!==nameSearch.screen){ nameSearch.screen = screenId; nameSearch.q = ""; }
+  closePhraseReader();
   /* Affichage PC de l'espace administrateur (voir ADMIN_WIDE_SCREENS) :
      la classe est posée ici, au point de passage unique de tout
      affichage, pour qu'elle soit toujours retirée en quittant ces écrans. */
@@ -7500,7 +7555,7 @@ function render(screenId){
      l'espace GREFFIER (voir GREFFIER_HOME_SCREEN ci-dessus) : un greffier
      n'a pas de profil de conseiller, rien à y régler — se déconnecter se
      fait directement depuis renderers["greffier-home"]. */
-  document.getElementById("btn-settings").style.display = (ONBOARDING_SCREENS.indexOf(screenId)!==-1 || screenId===GREFFIER_HOME_SCREEN || screenId.indexOf("greffier-section")===0 || screenId==="settings") ? "none" : "flex";
+  document.getElementById("btn-settings").style.display = (ONBOARDING_SCREENS.indexOf(screenId)!==-1 || screenId===GREFFIER_HOME_SCREEN || screenId.indexOf("greffier-section")===0 || screenId==="settings" || screenId.indexOf("settings-g-")===0) ? "none" : "flex";
   var main = document.getElementById("main");
   clear(main);
   var screen = h("div", {class:"screen active", id:"screen-"+screenId});
@@ -7981,8 +8036,8 @@ renderers["greffier-section-planning"] = function(root){
   root.appendChild(h("p", {class:"lede"}, "Section "+sectionEntry.name+" — téléchargement du planning au format JPEG."));
 
   var monthVal = monthKey(todayISO());
-  root.appendChild(h("label", {class:"field-label"}, "Mois"));
-  var monthInput = h("input", {type:"month", value: monthVal, onchange:function(){ monthVal = monthInput.value; }});
+  root.appendChild(h("div", {class:"field-label"}, "Mois"));
+  var monthInput = periodStepper("month", monthVal, function(v){ monthVal = v; });
   root.appendChild(monthInput);
 
   var statusLine = h("p", {class:"footnote", style:"margin-top:10px"});
@@ -8775,7 +8830,7 @@ renderers["sysadmin-section-members"] = function(root){
           h("div", {class:"rc-title"}, memberDisplayName(m) || "(Sans nom)"),
           h("div", {class:"rc-sub"}, [sectionRoleLabel(m.sectionRole), m.college, m.syndicat].filter(Boolean).join(" — ") || "—")
         ),
-        h("div", {class:"rc-val"}, formatTelFR(m.tel))
+        telLink(m.tel)
       ));
     });
   }
@@ -10140,8 +10195,43 @@ function openAnnuaireCphMemberDetail(m){
   infoRow("Section", m.section);
   infoRow("Collège", m.college);
   infoRow("Email", m.email, m.email ? "mailto:"+m.email : null);
-  infoRow("Téléphone", m.tel ? formatTelFR(m.tel) : "", m.tel ? "tel:"+m.tel.replace(/\D/g,"") : null);
+  if(m.tel) info.appendChild(h("div", {class:"info-row"}, h("div", {class:"info-label"}, "Téléphone"), telActionsRow(m.tel)));
+  else infoRow("Téléphone", "");
   openSheet(memberDisplayName(m) || "Conseiller", info);
+}
+/* RECHERCHE PAR NOM (revue UI du 13/12, point 12) — Annuaire du CPH et
+   Acteurs de ma section : nom et prénom, sans tenir compte des accents ni
+   des majuscules, quel que soit l'ordre des mots tapés. Le champ ne
+   redessine que la liste (onRefresh), pour garder le clavier ouvert. */
+var nameSearch = {screen:null, q:""};
+function memberMatchesSearch(m, q){
+  var words = normName(q).split(/\s+/).filter(Boolean);
+  if(!words.length) return true;
+  var hay = normName((m.prenom||"")+" "+(m.nom||""));
+  return words.every(function(w){ return hay.indexOf(w)!==-1; });
+}
+function nameSearchField(onRefresh){
+  var input = h("input", {type:"search", placeholder:"Rechercher un nom…", "aria-label":"Rechercher un conseiller par son nom", value:nameSearch.q, autocomplete:"off"});
+  input.addEventListener("input", function(e){ nameSearch.q = e.target.value; onRefresh(); });
+  return h("div", {class:"search-wrap", style:"margin-top:10px"}, icon("ic-search"), input);
+}
+/* TÉLÉPHONE CLIQUABLE (revue UI du 13/12, point 11) :
+   - telLink(tel) : numéro qui appelle directement, sans ouvrir la ligne
+     qui le contient (dans les listes) ;
+   - telActionsRow(tel) : dans une fiche, le numéro + « SMS » + « Copier ». */
+function telDigits(tel){ return String(tel||"").replace(/[^\d+]/g, ""); }
+function telLink(tel){
+  if(!tel) return h("div", {class:"rc-val"}, "");
+  return h("a", {href:"tel:"+telDigits(tel), class:"rc-val tel-link", "aria-label":"Appeler le "+formatTelFR(tel),
+    onclick:function(e){ e.stopPropagation(); }, onkeydown:function(e){ e.stopPropagation(); }}, formatTelFR(tel));
+}
+function telActionsRow(tel){
+  var d = telDigits(tel);
+  return h("div", {class:"tel-actions"},
+    h("a", {href:"tel:"+d, class:"info-value"}, formatTelFR(tel)),
+    h("a", {href:"sms:"+d, class:"tel-chip"}, "SMS"),
+    h("button", {type:"button", class:"tel-chip", onclick:function(){ copyText(formatTelFR(tel)); }}, "Copier")
+  );
 }
 /* Une ligne de contact générique (titre + sous-titre + tél/email cliquables
    à droite), réutilisée par « Liens utiles » (contacts de section) et le
@@ -10330,15 +10420,22 @@ renderers["annuaire-cph"] = function(root){
         COLLEGES.map(function(c){ return h("option", {value:c, selected: c===annuaireCphFilters.college?"selected":null}, c); })
       ));
       root.appendChild(filterRow);
-
+      var listWrap = h("div");
+      if(entries.length) root.appendChild(nameSearchField(function(){ clear(listWrap); fillAnnuaireList(); }));
+      root.appendChild(listWrap);
+      fillAnnuaireList();
+    }
+  }
+  function fillAnnuaireList(){
       var filtered = entries.filter(function(e){
         return (!annuaireCphFilters.section || e.section===annuaireCphFilters.section)
-          && (!annuaireCphFilters.college || e.college===annuaireCphFilters.college);
+          && (!annuaireCphFilters.college || e.college===annuaireCphFilters.college)
+          && memberMatchesSearch(e, nameSearch.q);
       }).sort(memberSortCompare);
 
       var list = h("div", {class:"panel", style:"margin-top:12px"});
       if(!filtered.length){
-        list.appendChild(h("div", {class:"footnote"}, entries.length ? "Aucun conseiller pour ce filtre." : "Aucun conseiller publié pour l'instant."));
+        list.appendChild(h("div", {class:"footnote"}, !entries.length ? "Aucun conseiller publié pour l'instant." : (nameSearch.q.trim() ? "Aucun conseiller ne correspond à « "+nameSearch.q.trim()+" »." : "Aucun conseiller pour ce filtre.")));
       } else {
         filtered.forEach(function(m){
           list.appendChild(h("div", {class:"row-click", tabindex:"0",
@@ -10347,13 +10444,13 @@ renderers["annuaire-cph"] = function(root){
             h("div", {class:"rc-main"},
               h("div", {class:"rc-title"}, memberDisplayName(m) || "(Sans nom)"),
               h("div", {class:"rc-sub"}, [m.section, m.college].filter(Boolean).join(" — ") || "—")
-            )
+            ),
+            m.tel ? telLink(m.tel) : null
           ));
         });
       }
-      root.appendChild(list);
-      root.appendChild(h("div", {class:"footnote", style:"margin-top:10px"}, filtered.length+(filtered.length>1 ? " conseillers" : " conseiller")));
-    }
+      listWrap.appendChild(list);
+      listWrap.appendChild(h("div", {class:"footnote", style:"margin-top:10px"}, filtered.length+(filtered.length>1 ? " conseillers" : " conseiller")));
   }
   if(sharedDirActive){
     root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:function(){ loadAnnuaireCph(true); }}, "Actualiser"));
@@ -10368,13 +10465,34 @@ renderers["annuaire-cph"] = function(root){
    l'appli" le suggère, sans navigation exceptionnelle ni geste caché pour
    le réarmer. */
 var homeSyncPending = true;
+/* Prochaine audience du conseiller (planning de section, référés,
+   saisies manuelles — comme « Mon planning », hors délibérés), pour
+   l'encart de l'accueil. */
+function nextMyAudience(){
+  try{
+    if(state.sync.sectionCode) syncMyPlanningFromSection();
+    var refereActive = !!(state.refereSync.sectionCode && !state.refereSync.revoked && state.refereSync.memberId);
+    if(refereActive) syncMyReferePlanning();
+    var all = [];
+    ((state.myPlanning && state.myPlanning.entries) || []).forEach(function(e){ all.push({e:e, src:"section"}); });
+    if(refereActive) ((state.myReferePlanning && state.myReferePlanning.entries) || []).forEach(function(e){ all.push({e:e, src:"refere"}); });
+    (state.planningPersonnel || []).forEach(function(e){ all.push({e:Object.assign({}, e, {role:"assesseur"}), src:"manuel"}); });
+    var t = todayISO();
+    all = all.filter(function(x){ return x.e && x.e.date && x.e.date >= t; });
+    if(!all.length) return null;
+    all.sort(function(a,b){ return a.e.date<b.e.date ? -1 : a.e.date>b.e.date ? 1 : String(a.e.start||"")<String(b.e.start||"") ? -1 : 1; });
+    var x = all[0], e = x.e;
+    var roleTxt = e.role==="president" ? "vous présidez" : "vous êtes assesseur";
+    var typeTxt = x.src==="refere" ? "Référé" : (x.src==="manuel" ? manualPlanningTypeLabel(e.type) : planningTypeLabel(e.type));
+    return { date:e.date, start:e.start||e.heure||"", label: typeTxt+" · "+roleTxt };
+  }catch(err){ return null; }
+}
 renderers.home = function(root){
   var wrap = h("div", {class:"home-wrap"});
   var watermark = h("div", {class:"home-watermark", "aria-hidden":"true"});
   var wmImg = h("img", {src:WATERMARK_SRC, alt:"", width:"480", height:"732", decoding:"async",
     onerror:function(){ if(watermark.parentNode) watermark.parentNode.removeChild(watermark); }});
   watermark.appendChild(wmImg);
-  wrap.appendChild(watermark);
 
   if(!isProfileComplete(state.profile)){
     wrap.appendChild(h("div", {class:"init-empty"},
@@ -10466,6 +10584,23 @@ renderers.home = function(root){
     h("div", {class:"lede", style:"margin-top:4px"},
       activeFunctionLabels.length ? "Fonctions reconnues sur cet appareil : "+activeFunctionLabels.join(" · ") : ("Conseiller"+(state.profile.section ? " · section "+state.profile.section : "")))
   ));
+
+  /* ENCART « PROCHAINE AUDIENCE » (revue UI du 13/12, point 8) : sous le
+     bonjour, au-dessus des raccourcis ; masqué s'il n'y a rien à venir. */
+  var nextAud = nextMyAudience();
+  if(nextAud){
+    var t = todayISO();
+    var when = nextAud.date===t ? "Aujourd’hui" : (nextAud.date===addDaysISO(t,1) ? "Demain" : planningDateLabel(nextAud.date));
+    wrap.appendChild(h("div", {class:"next-audience row-click", onclick:function(){ go("mon-planning"); }},
+      h("div", {class:"ic"}, icon("ic-calendar")),
+      h("div", {class:"rc-main"},
+        h("div", {class:"na-eyebrow"}, "Prochaine audience"),
+        h("div", {class:"rc-title"}, when+(nextAud.start ? " · "+nextAud.start : "")),
+        h("div", {class:"rc-sub"}, nextAud.label)
+      ),
+      icon("ic-chev", "chev")
+    ));
+  }
 
   function quickLinkAction(icon_id, label, onClick, opts){
     opts = opts || {};
@@ -10576,7 +10711,7 @@ renderers.home = function(root){
      RÉFÉRÉS — CÔTÉ RESPONSABLE) — jamais visible pour un(e) simple
      référiste, qui ne fait que consulter ses propres audiences dans
      « Mon planning » (étape 2). */
-  if(isRefereResponsable()){
+  if(canManageRefereplanning()){
     sectionRows.push(activityRow("ic-scale", "Gérer le planning des référés", "Créer et modifier les audiences de référé", "referes-planification"));
   }
   if(sectionRows.length){
@@ -10605,6 +10740,7 @@ renderers.home = function(root){
   }
 
   wrap.appendChild(activityWrap);
+  wrap.appendChild(watermark);
   root.appendChild(wrap);
 };
 
@@ -11708,7 +11844,7 @@ var sectionStatsVacState = { loading:false, sectionCode:null, data:null };
 var sectionStatsYear = currentYearStr();
 renderers["section-stats"] = function(root){
   if(!(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president" || isDesignatedAdmin())){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président, à la vice-présidente de section, ou à l’administrateur.")));
+    renderAccessDenied(root, "section");
     return;
   }
   root.appendChild(h("p", {class:"lede"}, "Vue d’ensemble de l’activité de votre section — audiences, délibérés, syndicats, présidences et durées de vacation."));
@@ -11792,7 +11928,7 @@ renderers["sysadmin-section-stats"] = function(root){
 var cphSectionStatsState = { loading:false, cph:null, section:null, data:null, year:null };
 renderers["cph-section-stats"] = function(root){
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du CPH, ou à l’administrateur désigné.")));
+    renderAccessDenied(root, "cph");
     return;
   }
   var cph = state.profile.cph || "Béziers";
@@ -11923,7 +12059,7 @@ function openPickCphSheet(title, current, onPick){
 var cphOverviewStatsState = { loading:false, cph:null, data:null, year:null };
 renderers["cph-overview-stats"] = function(root){
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du CPH, ou à l’administrateur désigné.")));
+    renderAccessDenied(root, "cph");
     return;
   }
   var isAdmin = isDesignatedAdmin();
@@ -12020,7 +12156,7 @@ function saveAdminGlobalCphs(list){
 var sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null };
 renderers["sysadmin-global-stats"] = function(root){
   if(!isDesignatedAdmin()){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé à l’administrateur désigné.")));
+    renderAccessDenied(root, "admin");
     return;
   }
   if(!adminSessionCode){
@@ -12120,7 +12256,7 @@ renderers["sysadmin-global-stats"] = function(root){
 var cphSectionsPresidentsState = { loading:false, data:null, cph:null };
 renderers["cph-sections-presidents"] = function(root){
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du CPH, ou à l’administrateur désigné.")));
+    renderAccessDenied(root, "cph");
     return;
   }
   var cph = state.profile.cph || "Béziers";
@@ -12660,8 +12796,9 @@ renderers.stats = function(root){
    proportion + rang) afin de rester cohérent avec le reste de l'écran
    Statistiques. */
 renderers["section-audience-ranking"] = function(root){
-  if(!(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president")){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président ou à la vice-présidente de section.")));
+  /* L'administrateur a accès à tout (décision de l'utilisateur, 13/12). */
+  if(!(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president" || isDesignatedAdmin())){
+    renderAccessDenied(root, "section");
     return;
   }
   /* Compteurs délibérés/rédactions (voir countDeliberationBuckets et
@@ -12778,7 +12915,7 @@ renderers["cph-syndicat-stats"] = function(root){
      l'administrateur désigné — le code à 8 chiffres reste la seule clé de
      déchiffrement des autres sections, voir juste en dessous. */
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du CPH, ou à l’administrateur désigné.")));
+    renderAccessDenied(root, "cph");
     return;
   }
   var cph = state.profile.cph || "Béziers";
@@ -12851,7 +12988,7 @@ renderers["cph-syndicat-stats"] = function(root){
 var cphDeliberationsStatsState = { loading:false, data:null, cph:null };
 renderers["cph-deliberations-stats"] = function(root){
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du CPH, ou à l’administrateur désigné.")));
+    renderAccessDenied(root, "cph");
     return;
   }
   var cph = state.profile.cph || "Béziers";
@@ -12961,7 +13098,7 @@ function appendVacationStatsList(root, byNature, emptyMsg){
 }
 renderers["cph-vacation-stats"] = function(root){
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du CPH, ou à l’administrateur désigné.")));
+    renderAccessDenied(root, "cph");
     return;
   }
   var cph = state.profile.cph || "Béziers";
@@ -13049,6 +13186,28 @@ function shiftMonthKey(key, delta){
   var parts=key.split("-"); var y=parseInt(parts[0],10); var m=parseInt(parts[1],10)-1;
   m += delta; y += Math.floor(m/12); m = ((m%12)+12)%12;
   return y+"-"+String(m+1).padStart(2,"0");
+}
+/* Sélecteur de période ‹ Décembre 2026 › / ‹ 2026 › (revue UI du 13/12,
+   point 7) : remplace le sélecteur de mois du téléphone (affiché selon la
+   langue de l'appareil, parfois en anglais) partout, comme sur la feuille
+   de vacation. L'élément renvoyé expose .value (clé "AAAA-MM" ou "AAAA"),
+   comme le champ qu'il remplace. */
+function periodStepper(kind, initial, onChange){
+  var val = String(initial);
+  var isMonth = kind==="month";
+  var label = h("div", {style:"flex:1;text-align:center;font-weight:600;font-size:.88rem", "aria-live":"polite"});
+  var wrap = h("div", {class:"btn-row", role:"group", "aria-label": isMonth ? "Mois" : "Année", style:"align-items:center"});
+  function show(){ label.textContent = isMonth ? monthLabel(val) : val; wrap.value = val; }
+  function shift(d){
+    val = isMonth ? shiftMonthKey(val, d) : String(parseInt(val,10)+d);
+    show();
+    if(onChange) onChange(val);
+  }
+  wrap.appendChild(h("button", {type:"button", class:"sheet-btn ghost small", "aria-label": isMonth ? "Mois précédent" : "Année précédente", onclick:function(){ shift(-1); }}, "←"));
+  wrap.appendChild(label);
+  wrap.appendChild(h("button", {type:"button", class:"sheet-btn ghost small", "aria-label": isMonth ? "Mois suivant" : "Année suivante", onclick:function(){ shift(1); }}, "→"));
+  show();
+  return wrap;
 }
 function parseISODate(str){ var p=str.split("-"); return new Date(Number(p[0]), Number(p[1])-1, Number(p[2])); }
 var vacViewMonth = monthKey(todayISO());
@@ -14449,6 +14608,12 @@ function updateGuideProgress(){
     doneKeys += done;
     var card = document.getElementById("stepcard-"+step.id);
     if(card) card.classList.toggle("done", keys.length>0 && done===keys.length);
+    var chip = document.getElementById("guidechip-"+step.id);
+    if(chip){
+      var isDone = keys.length>0 && done===keys.length;
+      chip.classList.toggle("done", isDone);
+      chip.setAttribute("aria-label", "Étape "+chip.textContent+" : "+step.title+(isDone ? " (terminée)" : ""));
+    }
   });
   var fill = document.getElementById("guide-progress-fill");
   var label = document.getElementById("guide-progress-label");
@@ -14456,6 +14621,36 @@ function updateGuideProgress(){
   if(label) label.textContent = doneKeys+" / "+totalKeys+" points vérifiés";
 }
 
+/* Intertitres de présentation du guide BJ (choix de l'utilisateur, revue
+   UI du 13/12, point 13) — index des étapes dans BJ_STEPS, bornes incluses. */
+var GUIDE_GROUPS = {
+  bj: [
+    {from:0, to:4, label:"Avant et ouverture"},
+    {from:5, to:15, label:"Incidents possibles"},
+    {from:16, to:18, label:"Fin d'audience"}
+  ]
+};
+/* Tout le texte d'une étape, pour la recherche : paragraphes, listes,
+   sous-cas, et code + titre des articles cités (refs). */
+function guideStepText(step){
+  var out = [];
+  (function walk(v){
+    if(v==null) return;
+    if(typeof v==="string"){ out.push(v); return; }
+    if(Array.isArray(v)){ v.forEach(walk); return; }
+    if(typeof v==="object"){
+      if(v.t==="refs" && Array.isArray(v.v)){
+        v.v.forEach(function(id){
+          var r = REF_TEXTS.filter(function(x){ return x.id===id; })[0];
+          if(r) out.push(r.code+" "+r.title);
+        });
+        return;
+      }
+      Object.keys(v).forEach(function(k){ if(k!=="t") walk(v[k]); });
+    }
+  })(step.blocks);
+  return out.join(" ");
+}
 function renderGuide(root, guideKey){
   currentGuide = guideKey;
   var steps = getGuideSteps();
@@ -14493,8 +14688,58 @@ function renderGuide(root, guideKey){
     }}, "Nouvelle audience")
   ));
 
+  /* Revue UI du 13/12, point 13 : sommaire en pastilles, recherche dans
+     les titres et le contenu (y compris les articles cités), et, pour le
+     BJ, intertitres de présentation (le contenu juridique est inchangé). */
+  var cards = [];
+  var titles = [];
+  function openStep(stepId){
+    var c = document.getElementById("stepcard-"+stepId);
+    if(!c) return;
+    if(c.style.display==="none"){ searchInput.value = ""; applySearch(""); }
+    c.classList.add("open");
+    c.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+  var chips = h("div", {class:"guide-chips", role:"navigation", "aria-label":"Sommaire des étapes"});
   steps.forEach(function(step, i){
+    chips.appendChild(h("button", {type:"button", class:"guide-chip", id:"guidechip-"+step.id, title:step.title, onclick:function(){ openStep(step.id); }}, String(i+1)));
+  });
+  root.appendChild(chips);
+  var searchInput = h("input", {type:"search", placeholder:"Rechercher : récusation, renvoi, 446-1…", "aria-label":"Rechercher dans les étapes", autocomplete:"off"});
+  root.appendChild(h("div", {class:"search-wrap"}, icon("ic-search"), searchInput));
+  var noResult = h("p", {class:"footnote", style:"display:none"}, "");
+  root.appendChild(noResult);
+  function applySearch(q){
+    var words = normName(q).split(/\s+/).filter(Boolean);
+    var shown = 0;
+    cards.forEach(function(c){
+      var ok = words.every(function(w){ return c.text.indexOf(w)!==-1; });
+      c.el.style.display = ok ? "" : "none";
+      if(ok) shown++;
+      if(words.length && ok) c.el.classList.add("open");
+    });
+    titles.forEach(function(t){
+      var any = cards.some(function(c){ return c.group===t.group && c.el.style.display!=="none"; });
+      t.el.style.display = any ? "" : "none";
+    });
+    noResult.style.display = (words.length && !shown) ? "" : "none";
+    noResult.textContent = "Aucune étape ne contient « "+q.trim()+" ».";
+  }
+  searchInput.addEventListener("input", function(e){ applySearch(e.target.value); });
+  var groups = GUIDE_GROUPS[guideKey] || null;
+
+  steps.forEach(function(step, i){
+    var group = null;
+    if(groups){
+      groups.forEach(function(g, gi){ if(i>=g.from && i<=g.to) group = gi; });
+      if(group!==null && groups[group].from===i){
+        var t = h("div", {class:"section-title", style:"margin-top:"+(i ? "22px" : "4px")}, groups[group].label);
+        titles.push({el:t, group:group});
+        root.appendChild(t);
+      }
+    }
     var card = h("div", {class:"step-card", id:"stepcard-"+step.id});
+    cards.push({el:card, group:group, text:normName(step.title+" "+guideStepText(step))});
     var body = h("div", {class:"step-body"});
     body.appendChild(renderBlocks(step.blocks, step.id));
     var head = h("div", {class:"step-head", onclick:function(){
@@ -14540,7 +14785,7 @@ renderers.refs = function(root){
     filtered.forEach(function(r){
       var card = h("div", {class:"step-card", id:"ref-"+r.id});
       var head = h("div", {class:"step-head", onclick:function(){ card.classList.toggle("open"); }},
-        h("div", null,
+        h("div", {style:"flex:1;min-width:0"},   /* revue UI 13/12, point 5 : flèche alignée à droite */
           h("div", {style:"font-family:var(--font-mono);font-size:.72rem;color:var(--accent-2);font-weight:700"}, r.code),
           h("h3", {style:"font-size:.92rem;margin-top:2px"}, r.title)
         ),
@@ -14568,12 +14813,81 @@ renderers.phrases = function(root){
     root.appendChild(h("div", {class:"section-title"}, phase));
     var panel = h("div", {class:"panel"});
     PHRASES.filter(function(p){ return p.phase===phase; }).forEach(function(p){
-      panel.appendChild(h("div", {class:"quote-block", style:"margin:8px 0"}, "« "+p.text+" »",
-        h("span", {class:"copy-mini", onclick:function(){ copyText(p.text); }}, "Copier")));
+      var idx = PHRASES.indexOf(p);
+      panel.appendChild(h("div", {class:"quote-block phrase-tap", style:"margin:8px 0", tabindex:"0", role:"button",
+          "aria-label":"Lire en grand : "+p.text,
+          onclick:function(){ openPhraseReader(idx); },
+          onkeydown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openPhraseReader(idx); } }},
+        "« "+p.text+" »",
+        h("span", {class:"copy-mini", onclick:function(e){ e.stopPropagation(); copyText(p.text); }}, "Copier")));
     });
     root.appendChild(panel);
   });
+  root.appendChild(h("p", {class:"footnote", style:"margin-top:12px"}, "Touchez une formule pour l’afficher en grand pendant l’audience."));
 };
+
+/* MODE LECTURE EN AUDIENCE (revue UI du 13/12, point 14) : une formule en
+   plein écran, en grand, avec précédente / suivante (aussi au clavier :
+   flèches, Échap). L'écran du téléphone reste allumé tant que le mode est
+   ouvert, quand le navigateur le permet (Wake Lock) — sinon rien ne
+   change. */
+var phraseReader = null;
+function openPhraseReader(index){
+  closePhraseReader();
+  var i = index;
+  var wake = null;
+  function requestWake(){
+    try{
+      if(navigator.wakeLock && navigator.wakeLock.request){
+        navigator.wakeLock.request("screen").then(function(l){ wake = l; }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  var phaseEl = h("div", {class:"pr-phase"});
+  var textEl = h("div", {class:"pr-text", "aria-live":"polite"});
+  var countEl = h("div", {class:"pr-count"});
+  var prevBtn = h("button", {type:"button", class:"pr-nav", "aria-label":"Formule précédente", onclick:function(){ show(i-1); }}, "‹ Précédente");
+  var nextBtn = h("button", {type:"button", class:"pr-nav", "aria-label":"Formule suivante", onclick:function(){ show(i+1); }}, "Suivante ›");
+  var closeBtn = h("button", {type:"button", class:"pr-close", "aria-label":"Fermer le mode lecture", onclick:closePhraseReader}, "✕");
+  function show(n){
+    if(n<0 || n>=PHRASES.length) return;
+    i = n;
+    phaseEl.textContent = PHRASES[i].phase;
+    textEl.textContent = "« "+PHRASES[i].text+" »";
+    countEl.textContent = (i+1)+" / "+PHRASES.length;
+    prevBtn.disabled = i===0;
+    nextBtn.disabled = i===PHRASES.length-1;
+  }
+  function onKey(e){
+    if(e.key==="Escape") closePhraseReader();
+    else if(e.key==="ArrowRight") show(i+1);
+    else if(e.key==="ArrowLeft") show(i-1);
+  }
+  function onVisible(){ if(document.visibilityState==="visible" && phraseReader) requestWake(); }
+  var overlay = h("div", {class:"phrase-reader", role:"dialog", "aria-modal":"true", "aria-label":"Mode lecture des phrases rituelles"},
+    h("div", {class:"pr-top"}, phaseEl, closeBtn),
+    textEl,
+    h("div", {class:"pr-bottom"}, prevBtn, countEl, nextBtn)
+  );
+  document.body.appendChild(overlay);
+  document.addEventListener("keydown", onKey);
+  document.addEventListener("visibilitychange", onVisible);
+  requestWake();
+  show(i);
+  phraseReader = {
+    el: overlay,
+    close: function(){
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onVisible);
+      try{ if(wake) wake.release(); }catch(e){}
+      overlay.remove();
+    }
+  };
+  closeBtn.focus();
+}
+function closePhraseReader(){
+  if(phraseReader){ var r = phraseReader; phraseReader = null; r.close(); }
+}
 
 /* =================================================================
    ÉCRANS — ADMINISTRATION (section / CPH)
@@ -14656,7 +14970,7 @@ renderers["admin-section"] = function(root){
    dupliquer ce point d'entrée. */
 renderers["deliberations-section"] = function(root){
   if(!(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president" || isDesignatedAdmin())){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président, à la vice-présidente de section, ou à l’administrateur.")));
+    renderAccessDenied(root, "section");
     return;
   }
   root.appendChild(h("p", {class:"lede"}, "Tous les dossiers en délibéré de la section, triés par échéance de remise."));
@@ -15345,7 +15659,8 @@ function openSectionMemberView(member){
   infoRow("Collège", member.college);
   infoRow("Syndicat", member.syndicat);
   infoRow("Email", member.email, member.email ? "mailto:"+member.email : null);
-  infoRow("Téléphone", formatTelFR(member.tel), member.tel ? "tel:"+member.tel.replace(/\D/g,"") : null);
+  if(member.tel) info.appendChild(h("div", {class:"info-row"}, h("div", {class:"info-label"}, "Téléphone"), telActionsRow(member.tel)));
+  else infoRow("Téléphone", "");
   body.appendChild(info);
 
   /* Gestion du code personnel réservée au président : c'est lui qui doit
@@ -15439,13 +15754,24 @@ renderers["section-membres"] = function(root){
 
   root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Conseillers de la section"));
 
-  if(state.profile.sectionRole==="president"){
-    renderPresidentMembersTable(root, members);
-  } else {
-    renderBasicMembersList(root, members);
+  var listWrap = h("div");
+  function fillMembers(){
+    var shown = members.filter(function(m){ return memberMatchesSearch(m, nameSearch.q); });
+    if(members.length && !shown.length){
+      listWrap.appendChild(h("p", {class:"footnote", style:"margin-top:12px"}, "Aucun conseiller ne correspond à « "+nameSearch.q.trim()+" »."));
+    } else if(state.profile.sectionRole==="president"){
+      renderPresidentMembersTable(listWrap, shown);
+    } else {
+      renderBasicMembersList(listWrap, shown);
+    }
   }
+  if(members.length) root.appendChild(nameSearchField(function(){ clear(listWrap); fillMembers(); }));
+  root.appendChild(listWrap);
+  fillMembers();
 
-  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Ce répertoire est enregistré uniquement sur cet appareil, comme le reste de vos données."));
+  /* Note « Ce répertoire est enregistré uniquement sur cet appareil »
+     retirée le 13/12/2026 (fausse depuis la synchronisation ; revue UI
+     du 13/12 soir, point 1, choix de l'utilisateur). */
 };
 
 /* Répertoire des conseillers tel qu'affiché au vice-président (inchangé
@@ -15480,7 +15806,7 @@ function renderBasicMembersList(root, members){
             h("div", {class:"rc-title"}, memberDisplayName(m) || "(Sans nom)"),
             h("div", {class:"rc-sub"}, subParts.length ? subParts.join(" · ") : "—")
           ),
-          h("div", {class:"rc-val"}, formatTelFR(m.tel))
+          telLink(m.tel)
         ));
       });
       root.appendChild(panel);
@@ -15565,7 +15891,7 @@ function renderPresidentMembersTable(root, members){
             h("div", {class:"rc-title"}, memberDisplayName(m) || "(Sans nom)"),
             h("div", {class:"rc-sub"}, subParts.length ? subParts.join(" · ") : "—")
           ),
-          h("div", {class:"rc-val"}, formatTelFR(m.tel))
+          telLink(m.tel)
         ));
       });
       root.appendChild(panel);
@@ -16178,6 +16504,80 @@ function buildExchangeRequestSmsBody(candidatePrenom, typeLabel, dateLabel, tier
 /* Vue détail d'une audience de « Mon planning » : rappelle qui d'autre y
    est prévu (les deux collèges réunis, voir applyMyPlanningImport) et
    propose la demande d'échange. */
+/* AJOUT À L'AGENDA DU TÉLÉPHONE (revue UI du 13/12, point 10, choix c) :
+   fichier .ics (format standard des agendas) pour une audience, ou pour
+   toutes les audiences à venir. Heures : celle de l'audience si connue,
+   sinon les horaires par défaut de la section (Paramètres de la section),
+   sinon un événement « journée entière ». Heure locale « flottante »
+   (sans fuseau) : interprétée à l'heure de l'appareil. Ajout ponctuel,
+   pas un abonnement : une modification ultérieure du planning ne suit
+   pas dans l'agenda (la notification de changement prévient). */
+function icsEscape(t){ return String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n"); }
+function icsFold(line){
+  var out = [], s = line;
+  while(s.length > 73){ out.push(s.slice(0,73)); s = " "+s.slice(73); }
+  out.push(s);
+  return out.join("\r\n");
+}
+function icsEventLines(ev){
+  var d = ev.date.replace(/-/g,"");
+  var times = (state.sectionSettings && state.sectionSettings.defaultTimes && state.sectionSettings.defaultTimes[ev.type]) || {};
+  var debut = ev.start || times.debut || "", fin = times.fin || "";
+  var lines = ["BEGIN:VEVENT",
+    "UID:"+d+"-"+(ev.type||"audience")+"-"+(ev.source||"section")+"-"+Math.random().toString(36).slice(2,10)+"@assistantcph",
+    "DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")];
+  if(debut){
+    var start = d+"T"+debut.replace(":","")+"00";
+    var endHM = fin && fin>debut ? fin : (function(){ var p=debut.split(":"); var hh=Math.min(23, parseInt(p[0],10)+3); return String(hh).padStart(2,"0")+":"+p[1]; })();
+    lines.push("DTSTART:"+start, "DTEND:"+d+"T"+endHM.replace(":","")+"00");
+  } else {
+    var next = addDaysISO(ev.date, 1).replace(/-/g,"");
+    lines.push("DTSTART;VALUE=DATE:"+d, "DTEND;VALUE=DATE:"+next);
+  }
+  lines.push("SUMMARY:"+icsEscape(ev.summary), "LOCATION:"+icsEscape(ev.location||""), "DESCRIPTION:"+icsEscape("Ajouté depuis Mon Assistant CPH. En cas de changement, le planning de l’application fait foi."), "END:VEVENT");
+  return lines.map(icsFold);
+}
+function icsDocument(events){
+  var lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mon Assistant CPH//FR","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  events.forEach(function(ev){ lines = lines.concat(icsEventLines(ev)); });
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n")+"\r\n";
+}
+function icsEventFromEntry(e, source){
+  var role = e.role==="president" ? "vous présidez" : "assesseur";
+  var typeTxt = source==="refere" ? "Référé" : (source==="manuel" ? manualPlanningTypeLabel(e.type) : planningTypeLabel(e.type));
+  var section = e.section || state.profile.section || "";
+  var cph = state.profile.cph===CPH_AUTRE ? (state.profile.cphAutre||"") : (state.profile.cph||"");
+  return { date:e.date, type:e.type, source:source, start:e.start||"",
+    summary: typeTxt+(section ? " "+section : "")+" — "+role,
+    location: cph ? "Conseil de prud’hommes de "+cph : "" };
+}
+/* Partage (téléphone : propose directement l'Agenda) si possible, sinon
+   téléchargement du fichier .ics. */
+function shareOrDownloadIcs(filename, text){
+  try{
+    var file = new File([text], filename, {type:"text/calendar"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file], title:"Audiences"}).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  if(triggerFileDownload(filename, text, "text/calendar")) toast("Fichier « "+filename+" » téléchargé — ouvrez-le pour l’ajouter à votre agenda.");
+  else showDownloadFallback(text, filename);
+}
+function exportUpcomingAudiencesIcs(){
+  var t = todayISO(), evs = [];
+  if(state.sync.sectionCode) syncMyPlanningFromSection();
+  ((state.myPlanning && state.myPlanning.entries) || []).forEach(function(e){ if(e.date>=t) evs.push(icsEventFromEntry(e, "section")); });
+  if(state.refereSync.sectionCode && !state.refereSync.revoked && state.refereSync.memberId){
+    syncMyReferePlanning();
+    ((state.myReferePlanning && state.myReferePlanning.entries) || []).forEach(function(e){ if(e.date>=t) evs.push(icsEventFromEntry(e, "refere")); });
+  }
+  (state.planningPersonnel || []).forEach(function(e){ if(e.date>=t) evs.push(icsEventFromEntry(Object.assign({}, e, {role:"assesseur"}), "manuel")); });
+  if(!evs.length){ toast("Aucune audience à venir à ajouter."); return; }
+  evs.sort(function(a,b){ return a.date<b.date ? -1 : 1; });
+  shareOrDownloadIcs("mes-audiences.ics", icsDocument(evs));
+}
 function openMyPlanningEntryDetail(e){
   var body = h("div", null);
   var typeTxt = e.source==="refere" ? "Référé" : planningTypeLabel(e.type);
@@ -16235,6 +16635,9 @@ function openMyPlanningEntryDetail(e){
       if(state.sync.sectionCode){ openExchangeRequest(e); } else { openSwapRequestInstructions(e); }
     }}, "Demander un échange"));
   }
+  body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){
+    shareOrDownloadIcs("audience-"+e.date+".ics", icsDocument([icsEventFromEntry(e, e.source==="refere" ? "refere" : "section")]));
+  }}, "Ajouter à mon agenda"));
   body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer"));
 
   openSheet(planningDateLabel(e.date), body);
@@ -16280,7 +16683,7 @@ function openExchangeRequest(e){
   if(!state.profile.memberId){
     openSheet("Demander un échange", h("div", null,
       h("p", {class:"lede"}, "Pour demander un échange, votre profil doit d’abord être lié à votre fiche dans l’annuaire de la section."),
-      h("button", {class:"sheet-btn primary", onclick:function(){ closeSheet(); go("settings"); }}, "Aller à Réglages"),
+      h("button", {class:"sheet-btn primary", onclick:function(){ closeSheet(); go("settings-g-profil"); }}, "Aller à Mon profil"),
       h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer")
     ));
     return;
@@ -17062,7 +17465,7 @@ function pcaProceduresPanel(isAdmin){
 }
 renderers["pca-urgences"] = function(root){
   if(!(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president" || isDesignatedAdmin())){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président, à la vice-présidente de section, ou à l’administrateur.")));
+    renderAccessDenied(root, "section");
     return;
   }
   root.appendChild(h("p", {class:"lede"}, "Des outils pour faire face à une situation qui impacte l’activité de la section."));
@@ -17460,7 +17863,7 @@ function openPcaQuestionnaire(keyDoc, firstTime){
     }
     closeSheet();
   }}, firstTime ? "Plus tard" : "Annuler"));
-  body.appendChild(h("p", {class:"footnote"}, "Modifiable à tout moment dans Réglages → Mes déplacements en cas d’alerte météo rouge."));
+  body.appendChild(h("p", {class:"footnote"}, "Modifiable à tout moment dans Réglages → Notifications et rappels → Mes déplacements en cas d’alerte météo rouge."));
   openSheet("Vos déplacements en cas d’alerte météo rouge", body);
 }
 /* Entrée de Réglages : ouvre le même questionnaire, à la demande. */
@@ -17919,7 +18322,7 @@ function pcaKeyGate(root, data, screenId, resetState){
 }
 function pcaGateAndLoad(root, st, screenId, title){
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au président/vice-président du Conseil, ou à l’administrateur désigné.")));
+    renderAccessDenied(root, "cph");
     return null;
   }
   var cph = st.cph || cphLabel(state.profile) || "Béziers";
@@ -18638,9 +19041,9 @@ renderers["mon-planning"] = function(root){
     root.appendChild(h("p", {class:"lede"}, "Votre planning personnel se calcule automatiquement depuis celui de la section, dès que votre nom et votre prénom sont renseignés."));
     root.appendChild(h("div", {class:"panel"},
       h("div", {class:"init-empty", style:"min-height:auto; padding:24px 4px;"},
-        h("p", null, "Renseignez votre nom et votre prénom dans Réglages > Votre profil pour afficher votre planning personnel."))
+        h("p", null, "Renseignez votre nom et votre prénom dans Réglages > Mon profil pour afficher votre planning personnel."))
     ));
-    root.appendChild(h("button", {class:"sheet-btn primary", style:"margin-top:14px", onclick:function(){ go("settings"); }}, "Aller à Réglages"));
+    root.appendChild(h("button", {class:"sheet-btn primary", style:"margin-top:14px", onclick:function(){ go("settings-g-profil"); }}, "Aller à Mon profil"));
     return;
   }
 
@@ -18682,7 +19085,7 @@ renderers["mon-planning"] = function(root){
   root.appendChild(fieldBox);
 
   var monthBtn = h("button", {class:"sheet-btn small primary", onclick:function(){ mode="month"; updateModeButtons(); updateField(); renderList(); }}, "Un mois");
-  var yearBtn = h("button", {class:"sheet-btn small ghost", onclick:function(){ mode="year"; updateModeButtons(); updateField(); renderList(); }}, "Une année entière");
+  var yearBtn = h("button", {class:"sheet-btn small ghost", onclick:function(){ if(mode==="month") yearVal = monthVal.slice(0,4); mode="year"; updateModeButtons(); updateField(); renderList(); }}, "Une année entière");
   modeRow.appendChild(monthBtn); modeRow.appendChild(yearBtn);
   function updateModeButtons(){
     monthBtn.className = "sheet-btn small "+(mode==="month" ? "primary" : "ghost");
@@ -18694,12 +19097,12 @@ renderers["mon-planning"] = function(root){
   function updateField(){
     clear(fieldBox);
     if(mode==="month"){
-      fieldBox.appendChild(h("label", {class:"field-label", "for":"mp-month"}, "Mois"));
-      monthInput = h("input", {id:"mp-month", type:"month", value: monthVal, onchange:function(){ monthVal = monthInput.value; renderList(); }});
+      fieldBox.appendChild(h("div", {class:"field-label"}, "Mois"));
+      monthInput = periodStepper("month", monthVal, function(v){ monthVal = v; renderList(); });
       fieldBox.appendChild(monthInput);
     } else {
-      fieldBox.appendChild(h("label", {class:"field-label", "for":"mp-year"}, "Année"));
-      yearInput = h("input", {id:"mp-year", type:"number", value: yearVal, min:"2000", max:"2100", step:"1", inputmode:"numeric", onchange:function(){ yearVal = yearInput.value; renderList(); }});
+      fieldBox.appendChild(h("div", {class:"field-label"}, "Année"));
+      yearInput = periodStepper("year", yearVal, function(v){ yearVal = v; renderList(); });
       fieldBox.appendChild(yearInput);
     }
   }
@@ -18757,11 +19160,11 @@ renderers["mon-planning"] = function(root){
        couvre l'essentiel, mais reste volontairement silencieux ; ce
        bouton offre le même geste explicite qu'en Réglages > Synchronisation
        pour qui veut forcer une actualisation immédiate sans y retourner. */
-    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:16px", onclick:function(){ confirmAndPullSection("mon-planning"); }}, "Actualiser depuis la section"));
+    var refreshBtn = h("button", {class:"sheet-btn ghost small", onclick:function(){ confirmAndPullSection("mon-planning"); }}, "Actualiser");
   } else {
     var refreshInput = myPlanningImportInput();
     root.appendChild(refreshInput);
-    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:16px", onclick:function(){ refreshInput.click(); }}, "Importer une nouvelle version"));
+    var refreshBtn = h("button", {class:"sheet-btn ghost small", onclick:function(){ refreshInput.click(); }}, "Importer une version");
   }
 
   /* Deux actions demandées par l'utilisateur, pour tout conseiller
@@ -18776,14 +19179,15 @@ renderers["mon-planning"] = function(root){
      planning), les deux passent en accent — l'échange restant le plus
      visible des deux car c'est celui qui modifie réellement quelque
      chose, contrairement à un simple export. */
-  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:16px", onclick:openMyPlanningPrintSheet}, "Imprimer mon planning"));
-  root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:8px", onclick:openMyPlanningExchangePicker}, "Effectuer un échange"));
-
-  /* Suivi des délibérés et rédactions (voir module dédié) : indisponible
-     sans synchronisation Firebase active, comme le reste de cet écran. */
-  if(syncActive){
-    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ go("mes-redactions"); }}, "Mes rédactions"));
-  }
+  /* Revue UI du 13/12 (point 10) : un bouton principal, puis les actions
+     secondaires côte à côte ; « Mes rédactions » retiré (déjà sur
+     l'accueil) ; ajout à l'agenda du téléphone. */
+  root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:16px", onclick:openMyPlanningExchangePicker}, "Effectuer un échange"));
+  root.appendChild(h("div", {class:"btn-row", style:"margin-top:8px"},
+    refreshBtn,
+    h("button", {class:"sheet-btn ghost small", onclick:openMyPlanningPrintSheet}, "Imprimer")
+  ));
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:exportUpcomingAudiencesIcs}, "Ajouter mes audiences à venir à mon agenda"));
 };
 
 /* Dossiers dont l'utilisateur est le rédacteur désigné, triés par
@@ -19740,6 +20144,13 @@ function openAdminAudienceForm(group){
    section (voir isDesignatedAdmin/deriveCphRoleFor pour d'autres exemples
    de ce même principe). Renvoie false tant que l'espace n'a pas été
    rejoint, ou après un retrait (refereSync.revoked). */
+/* L'administrateur a accès à tout (décision de l'utilisateur, 13/12) :
+   il peut gérer le planning des référés dès qu'il a rejoint l'espace des
+   référés sur cet appareil (sinon il passe par l'espace administrateur,
+   « Planning des référés »). */
+function canManageRefereplanning(){
+  return isRefereResponsable() || (isDesignatedAdmin() && !!state.refereSync.sectionCode && !state.refereSync.revoked);
+}
 function isRefereResponsable(){
   if(!state.refereSync.sectionCode || state.refereSync.revoked || !state.refereSync.memberId) return false;
   var me = state.refereMembers.filter(function(m){ return m.id===state.refereSync.memberId; })[0];
@@ -19956,8 +20367,9 @@ function buildRefereAudienceForm(group, ctx){
    responsable). Pas d'import JSON (fonctionnalité propre à l'échange
    entre présidence de section, sans objet ici). */
 renderers["referes-planification"] = function(root){
-  if(!isRefereResponsable()){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Cet écran est réservé au/à la responsable des référés désigné(e) par l'administrateur.")));
+  if(!canManageRefereplanning()){
+    renderAccessDenied(root, "referes");
+    if(isDesignatedAdmin()) root.appendChild(h("p", {class:"footnote"}, "En tant qu’administrateur, rejoignez d’abord l’espace des référés (Réglages), ou passez par l’espace administrateur, rubrique « Planning des référés »."));
     return;
   }
   var refereMe = state.refereMembers.filter(function(m){ return m.id===state.refereSync.memberId; })[0];
@@ -20464,12 +20876,12 @@ function openPlanningExportSheet(){
   function updateField(){
     clear(fieldBox);
     if(mode==="month"){
-      fieldBox.appendChild(h("label", {class:"field-label"}, "Mois"));
-      monthInput = h("input", {type:"month", value: monthVal});
+      fieldBox.appendChild(h("div", {class:"field-label"}, "Mois"));
+      monthInput = periodStepper("month", monthVal, function(v){ monthVal = v; });
       fieldBox.appendChild(monthInput);
     } else if(mode==="year"){
-      fieldBox.appendChild(h("label", {class:"field-label"}, "Année"));
-      yearInput = h("input", {type:"number", value: yearVal, min:"2000", max:"2100", step:"1", inputmode:"numeric"});
+      fieldBox.appendChild(h("div", {class:"field-label"}, "Année"));
+      yearInput = periodStepper("year", yearVal, function(v){ yearVal = v; });
       fieldBox.appendChild(yearInput);
     } else {
       fieldBox.appendChild(h("div", {class:"footnote", style:"margin:0;"}, "Toutes les audiences à partir du mois en cours ("+monthLabel(monthKey(todayISO()))+"), sans limite de fin."));
@@ -20555,12 +20967,12 @@ function openMemberPlanningExportSheet(member){
   function updateField(){
     clear(fieldBox);
     if(mode==="month"){
-      fieldBox.appendChild(h("label", {class:"field-label"}, "Mois"));
-      monthInput = h("input", {type:"month", value: monthVal});
+      fieldBox.appendChild(h("div", {class:"field-label"}, "Mois"));
+      monthInput = periodStepper("month", monthVal, function(v){ monthVal = v; });
       fieldBox.appendChild(monthInput);
     } else {
-      fieldBox.appendChild(h("label", {class:"field-label"}, "Année"));
-      yearInput = h("input", {type:"number", value: yearVal, min:"2000", max:"2100", step:"1", inputmode:"numeric"});
+      fieldBox.appendChild(h("div", {class:"field-label"}, "Année"));
+      yearInput = periodStepper("year", yearVal, function(v){ yearVal = v; });
       fieldBox.appendChild(yearInput);
     }
   }
@@ -21189,9 +21601,7 @@ renderers["admin-cph"] = function(root){
      (passation de présidence), et les 3 écrans de "Statistiques" plus bas
      leur sont désormais ouverts aussi (voir leurs propres gardes). */
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"banner"},
-      h("span", null, "Cette rubrique est réservée à la présidence du conseil et à l’administrateur de l’application.")
-    ));
+    renderAccessDenied(root, "cph");
     return;
   }
 
@@ -21334,9 +21744,7 @@ renderers["prise-fonction"] = function(root){
      (corrigé le 13/12/2026 : seul l'administrateur désigné y avait
      accès, la présidence du conseil voyait « Bientôt disponible »). */
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    root.appendChild(h("div", {class:"banner"},
-      h("span", null, "Cette rubrique est réservée à la présidence du conseil et à l’administrateur de l’application.")
-    ));
+    renderAccessDenied(root, "cph");
     return;
   }
 
@@ -21515,7 +21923,7 @@ function buildSignaturePanel(p, onSignatureChange){
   showPreview();
   panel.appendChild(previewWrap);
   panel.appendChild(padWrap);
-  panel.appendChild(h("div", {class:"footnote", style:"margin-top:10px;"}, "Stockée uniquement sur cet appareil, comme le reste de vos données — jamais transmise ailleurs qu’apposée sur vos propres documents générés."));
+  panel.appendChild(h("div", {class:"footnote", style:"margin-top:10px;"}, "Votre signature reste uniquement sur cet appareil : elle n’est ni sauvegardée ni partagée, et ne sert qu’à signer vos propres documents."));
   return panel;
 }
 
@@ -21529,7 +21937,7 @@ function buildSignaturePanel(p, onSignatureChange){
    vice-président complète ensuite le collège opposé, sans pouvoir créer
    de nouvelles dates (voir renderers["planification"]). */
 
-renderers.settings = function(root){
+function renderSettingsAll(root){
   var p = state.profile;
 
   if(hasManifest()){
@@ -21720,7 +22128,7 @@ renderers.settings = function(root){
     lastBackupTxt = "Dernière sauvegarde le "+bd.toLocaleDateString("fr-FR")+" à "+bd.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"})+".";
   }
   dataPanel.appendChild(h("div", {class:"footnote", style:"margin:0 0 12px;"}, lastBackupTxt));
-  dataPanel.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){ runBackup(false); }}, "Sauvegarder maintenant"));
+  dataPanel.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){ runBackup(false); }}, "Télécharger un fichier de sauvegarde"));
   dataPanel.appendChild(h("div", {class:"footnote", style:"margin-bottom:16px"}, "Une sauvegarde complète de vos données (profil et vacations) est proposée automatiquement au téléchargement tous les 7 jours à l’ouverture de l’application, au format JSON — à conserver précieusement, par exemple en cas de changement d’appareil."));
   var fileIn = h("input", {type:"file", accept:"application/json", style:"display:none", onchange:function(e){
     var file = e.target.files[0]; if(!file) return;
@@ -21827,7 +22235,7 @@ renderers.settings = function(root){
         else toast("Échec de l’envoi — vérifiez votre connexion.");
         render("settings");
       });
-    }}, "Sauvegarder maintenant"));
+    }}, "Envoyer ma sauvegarde maintenant"));
     root.appendChild(backupPanel);
   }
 
@@ -21862,7 +22270,7 @@ renderers.settings = function(root){
     /* Raccourci vers la gestion du planning, en plus de la carte d'accueil
        (voir isRefereResponsable) — utile pour qui est déjà en Réglages à
        consulter son statut de référiste. */
-    if(isRefereResponsable()){
+    if(canManageRefereplanning()){
       referePanel.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:8px", onclick:function(){ go("referes-planification"); }}, "Gérer le planning des référés"));
     }
     referePanel.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ confirmAndPullReferePlanning("settings"); }}, "Actualiser le planning des référés"));
@@ -21885,7 +22293,90 @@ renderers.settings = function(root){
   }
 
   root.appendChild(h("div", {class:"footnote"}, "Mon Assistant CPH a été réalisé pour les conseillers prud’homaux, dans l’esprit du guide « Présider un BJ ». Les textes de loi reproduits le sont à titre pratique — vérifiez toujours leur version en vigueur sur Légifrance avant toute décision."));
+}
+
+/* RÉGLAGES EN 5 ÉCRANS (revue UI du 13/12, point 9, choix c de
+   l'utilisateur) : l'écran « Réglages » devient une page d'accueil de 5
+   lignes, chacune ouvrant son propre écran. Le contenu reste construit par
+   renderSettingsAll (inchangé, avec toutes ses actions) ; chaque écran n'en
+   garde que les rubriques de son groupe, repérées par leur titre
+   (.section-title). Les gestionnaires existants qui appellent
+   render("settings") réaffichent l'écran de groupe en cours (voir render). */
+var SETTINGS_GROUPS = [
+  { id:"profil", title:"Mon profil", sub:"Identité, activité salariée, signature", icon:"ic-users",
+    sections:["Votre profil","Activité salariée","Signature"] },
+  { id:"notifs", title:"Notifications et rappels", sub:"Rédactions à remettre, changements de planning, déplacements", icon:"ic-calendar",
+    sections:["Rappels"] },
+  { id:"donnees", title:"Données et sauvegardes", sub:"Sauvegardes, synchronisation, confidentialité", icon:"ic-sync",
+    sections:["Vos données","Synchronisation avec la section","Sauvegarde personnelle"] },
+  { id:"affichage", title:"Affichage", sub:"Thème clair ou sombre, installation sur l’écran d’accueil", icon:"ic-gear",
+    sections:["Apparence","Application"] },
+  { id:"espaces", title:"Espaces particuliers", sub:"Référés, administrateur", icon:"ic-scale",
+    sections:["Espace des référés","Espace administrateur"] }
+];
+function settingsGroupById(id){ return SETTINGS_GROUPS.filter(function(g){ return g.id===id; })[0]; }
+/* Construit tout le contenu dans un conteneur temporaire, puis découpe
+   par rubrique : { titre: [nœuds…] }, "" pour ce qui précède le premier
+   titre ou suit le dernier (note de crédits). */
+function settingsSectionsMap(){
+  var tmp = h("div");
+  renderSettingsAll(tmp);
+  var map = {}, cur = "";
+  Array.prototype.slice.call(tmp.childNodes).forEach(function(n){
+    if(n.classList && n.classList.contains("section-title")){ cur = n.textContent.trim(); map[cur] = map[cur] || []; }
+    map[cur] = map[cur] || [];
+    map[cur].push(n);
+  });
+  return map;
+}
+/* Point 3 : explications longues repliées derrière « En savoir plus »
+   (première phrase visible). Ignore les textes contenant des liens ou des
+   boutons. */
+function collapseLongTexts(container){
+  Array.prototype.slice.call(container.querySelectorAll(".footnote, .lede, p")).forEach(function(el){
+    if(el.querySelector("a, button, input, select, textarea, b, strong")) return;
+    if(el.closest(".banner")) return;
+    var txt = el.textContent.trim();
+    if(txt.length < 220) return;
+    var m = txt.match(/^(.{40,}?[.!?…])\s/);
+    if(!m) return;
+    var first = m[1], rest = txt.slice(first.length).trim();
+    if(rest.length < 60) return;   /* rien d'utile à replier */
+    clear(el);
+    var restSpan = h("span", {hidden:"hidden"}, " "+rest);
+    var more = h("button", {type:"button", class:"link-more", "aria-expanded":"false", onclick:function(){
+      var open = restSpan.hidden; restSpan.hidden = !open; more.setAttribute("aria-expanded", open ? "true" : "false");
+      more.textContent = open ? "Masquer" : "En savoir plus";
+    }}, "En savoir plus");
+    el.appendChild(document.createTextNode(first));
+    el.appendChild(restSpan);
+    el.appendChild(document.createTextNode(" "));
+    el.appendChild(more);
+  });
+}
+renderers.settings = function(root){
+  var map = settingsSectionsMap();
+  var panel = h("div", {class:"panel"});
+  SETTINGS_GROUPS.forEach(function(g){
+    var present = g.sections.some(function(t){ return map[t]; });
+    if(!present) return;
+    panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("settings-g-"+g.id); }},
+      h("div", {class:"ic"}, icon(g.icon)),
+      h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, g.title), h("div", {class:"rc-sub"}, g.sub)),
+      icon("ic-chev", "chev")
+    ));
+  });
+  root.appendChild(panel);
+  (map[""] || []).forEach(function(n){ root.appendChild(n); });   /* note de crédits */
 };
+SETTINGS_GROUPS.forEach(function(g){
+  renderers["settings-g-"+g.id] = function(root){
+    var map = settingsSectionsMap();
+    g.sections.forEach(function(t){ (map[t] || []).forEach(function(n){ root.appendChild(n); }); });
+    collapseLongTexts(root);
+  };
+  SCREEN_TITLES["settings-g-"+g.id] = g.title;
+});
 
 window.__cph = { h:h, icon:icon, clear:clear, toast:toast, openSheet:openSheet, closeSheet:closeSheet, copyText:copyText,
   state:state, saveState:saveState, go:go, goBack:goBack, render:render, renderers:renderers,
