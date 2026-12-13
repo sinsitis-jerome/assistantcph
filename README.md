@@ -13,7 +13,8 @@ Responsable : Jérôme Piquer — presidence.cph.beziers@gmail.com. Politique de
 - `manifest.json`, `icons/` — installation sur l'écran d'accueil.
 - `fonts/` — polices Fraunces et JetBrains Mono (licence OFL), hébergées ici pour ne pas dépendre de Google Fonts.
 - `images/filigrane.webp` — filigrane de l'écran d'accueil.
-- `lib/firebase-12.18.0.js` — logiciel Firebase (modules app et firestore, licence Apache 2.0), hébergé ici.
+- `lib/firebase-12.18.0-ac.js` — logiciel Firebase (modules app, firestore et app-check, licence Apache 2.0), hébergé ici.
+- `data/idcc.json` — table des conventions collectives (IDCC → section), chargée par l'outil « Identification IDCC/Section ».
 - `privacy-policy.html` — politique de confidentialité (exigée aussi par le Play Store).
 - `firestore.rules` — copie de référence des règles de sécurité publiées dans la console Firebase.
 - `.well-known/assetlinks.json` — lien avec l'application Android.
@@ -28,5 +29,5 @@ Responsable : Jérôme Piquer — presidence.cph.beziers@gmail.com. Politique de
 
 1. Sur GitHub, **Add file > Upload files**, glisser les fichiers modifiés (et les dossiers s'il y en a), puis **Commit changes**.
 2. Les appareils récupèrent la nouvelle page à leur prochaine ouverture (ou via le bandeau « Nouvelle version disponible »).
-3. Si `sw.js`, `manifest.json`, les icônes, les polices, le filigrane ou le fichier Firebase changent, la valeur `CACHE_NAME` de `sw.js` doit changer aussi (c'est fait dans les fichiers livrés).
+3. Si `sw.js`, `manifest.json`, les icônes, les polices, le filigrane, le fichier Firebase ou la table IDCC changent, la valeur `CACHE_NAME` de `sw.js` doit changer aussi (c'est fait dans les fichiers livrés).
 4. Si les règles Firestore changent : les publier dans la console Firebase (Firestore > Règles) **et** remplacer `firestore.rules` ici.

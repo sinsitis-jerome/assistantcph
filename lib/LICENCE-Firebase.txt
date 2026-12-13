@@ -1,7 +1,8 @@
-Logiciel Firebase JS SDK 12.18.0 (modules app et firestore), copyright Google LLC,
-regroupé en un seul fichier (lib/firebase-12.18.0.js) avec esbuild à partir du
-paquet npm « firebase@12.18.0 ». Distribué sous licence Apache 2.0, dont le texte
-suit. Les mentions de licence des composants inclus figurent à la fin du fichier.
+Logiciel Firebase JS SDK 12.18.0 (modules app, firestore et app-check),
+copyright Google LLC, regroupé en un seul fichier (lib/firebase-12.18.0-ac.js)
+avec esbuild à partir du paquet npm « firebase@12.18.0 ». Distribué sous
+licence Apache 2.0, dont le texte suit. Les mentions de licence des
+composants inclus figurent à la fin du fichier.
 
                                  Apache License
                            Version 2.0, January 2004

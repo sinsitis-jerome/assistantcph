@@ -7,10 +7,10 @@
    index.html.
 
    CACHE_NAME n'a besoin d'être incrémenté que si ce fichier, le
-   manifeste, les icônes, les polices, le filigrane ou le logiciel
-   Firebase changent : la page index.html est toujours revérifiée auprès
+   manifeste, les icônes, les polices, le filigrane, le logiciel
+   Firebase ou la table IDCC (data/idcc.json) changent : la page index.html est toujours revérifiée auprès
    du réseau quand l'appareil est en ligne. */
-var CACHE_NAME = "cph-toolbox-v27";
+var CACHE_NAME = "cph-toolbox-v28";
 var INDEX_KEY = "./index.html";
 var CORE_ASSETS = [
   "./index.html",
@@ -21,7 +21,8 @@ var CORE_ASSETS = [
   "./fonts/jetbrains-mono-latin-500-normal.woff2",
   "./fonts/jetbrains-mono-latin-600-normal.woff2",
   "./images/filigrane.webp",
-  "./lib/firebase-12.18.0.js"
+  "./lib/firebase-12.18.0-ac.js",
+  "./data/idcc.json"
 ];
 
 /* OUVERTURE PLUS RAPIDE (décembre 2026, point 4 du contrôle complet) :
