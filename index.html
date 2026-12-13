@@ -437,6 +437,12 @@
   input:focus, select:focus, textarea:focus, button:focus-visible, .row-click:focus-visible, .chip:focus-visible{
     outline:2px solid var(--accent); outline-offset:1px;
   }
+  /* Point 11 du contrôle complet : contour doré sur tout élément atteint
+     au clavier (jamais au toucher ni à la souris : :focus-visible). */
+  a:focus-visible, [data-kb]:focus-visible, [tabindex]:focus-visible, summary:focus-visible{
+    outline:2px solid var(--accent); outline-offset:2px;
+  }
+  #sheet:focus{ outline:none; }
 
   /* Revue UI : avec l'ancien `float:right` sur .copy-mini, le bouton
      "Copier" n'était positionné qu'APRÈS la mise en page du texte de la
@@ -7197,6 +7203,7 @@ function h(tag, attrs){
       else e.setAttribute(k, attrs[k]);
     }
   }
+  makeKeyboardReachable(e, attrs);
   function append(c){
     if(c===undefined || c===null || c===false) return;
     if(Array.isArray(c)){ c.forEach(append); return; }
@@ -7205,6 +7212,38 @@ function h(tag, attrs){
   children.forEach(append);
   return e;
 }
+/* CLAVIER SUR PC (décembre 2026, point 11 du contrôle complet) : les
+   éléments cliquables qui ne sont pas des boutons ou des liens (lignes
+   .row-click, pastilles .chip, div/span/tr avec onclick) deviennent
+   atteignables avec Tab ; Entrée ou Espace les activent (gestionnaire
+   global plus bas, KEYBOARD_ACTIVATE_SELECTOR). Rien ne change au toucher
+   ni à la souris. Les éléments désactivés (.disabled, aria-disabled)
+   restent hors de la tabulation. */
+var NATIVE_INTERACTIVE_TAGS = { BUTTON:1, A:1, INPUT:1, SELECT:1, TEXTAREA:1, LABEL:1, SUMMARY:1, OPTION:1 };
+function makeKeyboardReachable(e, attrs){
+  if(NATIVE_INTERACTIVE_TAGS[e.tagName]) return;
+  var cls = " "+(e.className||"")+" ";
+  var clickable = (attrs && typeof attrs.onclick==="function") || cls.indexOf(" row-click ")>=0 || cls.indexOf(" chip ")>=0;
+  if(!clickable) return;
+  if(cls.indexOf(" disabled ")>=0 || (attrs && String(attrs["aria-disabled"])==="true")) return;
+  if(!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "0");
+  if(!e.hasAttribute("role") && e.tagName!=="TR") e.setAttribute("role", "button");
+  /* Élément qui gère déjà Entrée lui-même (onkeydown) : le gestionnaire
+     global n'ajoute que la touche Espace, sans double déclenchement. */
+  e.setAttribute("data-kb", (attrs && typeof attrs.onkeydown==="function") ? "space" : "1");
+}
+document.addEventListener("keydown", function(ev){
+  if(ev.key!=="Enter" && ev.key!==" " && ev.key!=="Spacebar") return;
+  if(ev.defaultPrevented) return;   /* déjà traité par l'élément lui-même */
+  var t = ev.target;
+  var kb = t && t.getAttribute ? t.getAttribute("data-kb") : null;
+  if(!kb) return;
+  if(kb==="space" && ev.key==="Enter") return;
+  if(ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  ev.preventDefault();   /* Espace ne fait pas défiler la page */
+  t.click();
+});
+
 function icon(id, cls){
   var span = document.createElement("span");
   span.className = "icn" + (cls ? " "+cls : "");
@@ -7244,15 +7283,50 @@ function runSheetCloseHook(){
   sheetCloseHook = null;
   if(fn){ try{ fn(); }catch(e){ if(window.console && console.warn) console.warn(e); } }
 }
+/* Point 11 du contrôle complet : le panneau porte le nom de son titre
+   (lecteurs d'écran), reçoit le focus à l'ouverture, le rend à l'élément
+   qui l'avait ouvert à la fermeture, et Tab reste à l'intérieur tant
+   qu'il est ouvert. Échap le ferme partout (gestionnaire plus bas). */
+var sheetReturnFocus = null;
 function openSheet(title, contentEl){
   runSheetCloseHook();
+  var overlay = document.getElementById("sheet-overlay");
+  var sheet = document.getElementById("sheet");
   var wrap = document.getElementById("sheet-content");
+  if(!overlay.classList.contains("open")) sheetReturnFocus = document.activeElement;
   clear(wrap);
-  if(title) wrap.appendChild(h("h2", null, title));
+  if(title) wrap.appendChild(h("h2", {id:"sheet-title"}, title));
   wrap.appendChild(contentEl);
-  document.getElementById("sheet-overlay").classList.add("open");
+  if(title){ sheet.setAttribute("aria-labelledby", "sheet-title"); sheet.removeAttribute("aria-label"); }
+  else { sheet.removeAttribute("aria-labelledby"); sheet.setAttribute("aria-label", "Panneau"); }
+  sheet.setAttribute("tabindex", "-1");
+  overlay.classList.add("open");
+  try{ sheet.focus({preventScroll:true}); }catch(e){}
 }
-function closeSheet(){ document.getElementById("sheet-overlay").classList.remove("open"); runSheetCloseHook(); }
+function closeSheet(){
+  document.getElementById("sheet-overlay").classList.remove("open");
+  runSheetCloseHook();
+  var back = sheetReturnFocus; sheetReturnFocus = null;
+  if(back && back.focus && document.body.contains(back)){ try{ back.focus({preventScroll:true}); }catch(e){} }
+}
+function sheetFocusables(){
+  return Array.prototype.filter.call(
+    document.getElementById("sheet").querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+    function(el){ return !el.disabled && el.offsetParent!==null; }
+  );
+}
+document.addEventListener("keydown", function(e){
+  var overlay = document.getElementById("sheet-overlay");
+  if(!overlay || !overlay.classList.contains("open")) return;
+  if(e.key==="Escape"){ e.preventDefault(); closeSheet(); return; }
+  if(e.key!=="Tab") return;
+  var items = sheetFocusables();
+  if(!items.length){ e.preventDefault(); return; }
+  var first = items[0], last = items[items.length-1], cur = document.activeElement;
+  var inside = document.getElementById("sheet").contains(cur);
+  if(e.shiftKey && (cur===first || !inside || cur===document.getElementById("sheet"))){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && (cur===last || !inside)){ e.preventDefault(); first.focus(); }
+});
 document.getElementById("sheet-overlay").addEventListener("click", function(e){
   if(e.target.id==="sheet-overlay") closeSheet();
 });
@@ -7310,7 +7384,7 @@ var SCREEN_TITLES = {
   "sysadmin-referes-planning":"Planning des référés",
   "section-audience-ranking":"Classement de la section",
   "cph-syndicat-stats":"Répartition par syndicat",
-  "mes-redactions":"Mes rédactions à faire", "deliberations-section":"Délibérés et rédactions",
+  "mes-redactions":"Mes rédactions", "deliberations-section":"Délibérés et rédactions",
   "sysadmin-deliberations":"Délibérés et rédactions",
   "cph-deliberations-stats":"Délibérés et rédactions du CPH",
   "cph-vacation-stats":"Durées moyennes des vacations",
@@ -7404,7 +7478,7 @@ function render(screenId){
      l'espace GREFFIER (voir GREFFIER_HOME_SCREEN ci-dessus) : un greffier
      n'a pas de profil de conseiller, rien à y régler — se déconnecter se
      fait directement depuis renderers["greffier-home"]. */
-  document.getElementById("btn-settings").style.display = (ONBOARDING_SCREENS.indexOf(screenId)!==-1 || screenId===GREFFIER_HOME_SCREEN || screenId.indexOf("greffier-section")===0) ? "none" : "flex";
+  document.getElementById("btn-settings").style.display = (ONBOARDING_SCREENS.indexOf(screenId)!==-1 || screenId===GREFFIER_HOME_SCREEN || screenId.indexOf("greffier-section")===0 || screenId==="settings") ? "none" : "flex";
   var main = document.getElementById("main");
   clear(main);
   var screen = h("div", {class:"screen active", id:"screen-"+screenId});
@@ -7471,13 +7545,10 @@ function adminWideLayout(){ return !!(adminWideMql && adminWideMql.matches); }
   if(adminWideMql.addEventListener) adminWideMql.addEventListener("change", onWideChange);
   else if(adminWideMql.addListener) adminWideMql.addListener(onWideChange);
 })();
-/* Sur PC, Échap referme le panneau latéral ouvert (même effet qu'un clic
-   sur la zone grisée). Limité à l'espace administrateur. */
-document.addEventListener("keydown", function(e){
-  if(e.key!=="Escape") return;
-  if(!document.body.classList.contains("admin-wide")) return;
-  if(document.getElementById("sheet-overlay").classList.contains("open")) closeSheet();
-});
+/* Échap referme le panneau ouvert : désormais partout, voir le
+   gestionnaire placé après openSheet/closeSheet (point 11 du contrôle
+   complet). L'ancien gestionnaire, limité à l'espace administrateur, est
+   retiré. */
 
 /* --- Petits outils de présentation partagés par les rendus larges --- */
 /* État d'affichage (filtres, recherche) d'un écran large, conservé tant
@@ -10371,7 +10442,7 @@ renderers.home = function(root){
     h("div", {class:"eyebrow"}, "Conseil de prud’hommes"),
     heroTitleRow,
     h("div", {class:"lede", style:"margin-top:4px"},
-      activeFunctionLabels.length ? "Fonctions reconnues sur cet appareil : "+activeFunctionLabels.join(" · ") : "Aucune fonction particulière reconnue sur cet appareil.")
+      activeFunctionLabels.length ? "Fonctions reconnues sur cet appareil : "+activeFunctionLabels.join(" · ") : ("Conseiller"+(state.profile.section ? " · section "+state.profile.section : "")))
   ));
 
   function quickLinkAction(icon_id, label, onClick, opts){
@@ -10449,7 +10520,7 @@ renderers.home = function(root){
   var actPanel = h("div", {class:"panel"});
   actPanel.appendChild(activityRow("ic-clock", "Mes vacations", "Saisir vos vacations et générer le relevé du mois (RITA)", "vacations"));
   actPanel.appendChild(activityRow("ic-calendar", "Mon planning", "Consulter vos audiences prévues, demander un échange", "mon-planning"));
-  actPanel.appendChild(activityRow("ic-copy", "Mes dossiers", "Dossiers de délibéré dont vous êtes le rédacteur ou la rédactrice", "mes-redactions"));
+  actPanel.appendChild(activityRow("ic-copy", "Mes rédactions", "Dossiers de délibéré dont vous êtes le rédacteur ou la rédactrice", "mes-redactions"));
   /* "Phrases rituelles" et "Textes de référence" déplacés dans la section
      "Outils" de Liens utiles (voir renderers["liens-utiles"], demande
      explicite de l'utilisateur, décembre 2026) — plus ici. "Site web"
@@ -12970,6 +13041,9 @@ var planningViewMonth = monthKey(todayISO());
    "incomplete", qui a toujours montré toutes les audiences incomplètes,
    passées ou futures (voir le filtre de renderers["planification"]). */
 var planningShowPast = false;
+/* « Mon planning » : même principe, audiences passées masquées par défaut
+   (point 12 du contrôle complet) ; jamais enregistré. */
+var myPlanningShowPast = false;
 /* Tri du tableau des conseillers dans « Acteurs de ma section » (côté
    président uniquement) : "college" (regroupement par collège, comme
    auparavant) ou "syndicat" (regroupement par organisation syndicale). */
@@ -14488,9 +14562,8 @@ renderers.phrases = function(root){
    ================================================================= */
 
 renderers["admin-section"] = function(root){
-  root.appendChild(h("div", {class:"banner blue"},
-    h("span", null, h("b", null, "Module en construction. "), "Un espace pour piloter votre section — à construire ensemble.")
-  ));
+  /* Bandeau « Module en construction… à construire ensemble » retiré le
+     13/12/2026 (point 10 du contrôle complet, demande de l'utilisateur). */
 
   root.appendChild(h("div", {class:"section-title"}, "Acteurs de ma section"));
   var membersPanel = h("div", {class:"panel"});
@@ -14549,7 +14622,8 @@ renderers["admin-section"] = function(root){
   ));
   root.appendChild(pcaPanel);
 
-  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Dites-moi ce qui vous serait le plus utile ici — je construis ce module avec vous."));
+  /* Note « Dites-moi ce qui vous serait le plus utile ici » retirée le
+     13/12/2026 (point 10 du contrôle complet). */
 };
 
 /* Vue de pilotage, pour la présidence de section (et l'administrateur
@@ -18600,23 +18674,33 @@ renderers["mon-planning"] = function(root){
   function updateField(){
     clear(fieldBox);
     if(mode==="month"){
-      fieldBox.appendChild(h("label", {class:"field-label"}, "Mois"));
-      monthInput = h("input", {type:"month", value: monthVal, onchange:function(){ monthVal = monthInput.value; renderList(); }});
+      fieldBox.appendChild(h("label", {class:"field-label", "for":"mp-month"}, "Mois"));
+      monthInput = h("input", {id:"mp-month", type:"month", value: monthVal, onchange:function(){ monthVal = monthInput.value; renderList(); }});
       fieldBox.appendChild(monthInput);
     } else {
-      fieldBox.appendChild(h("label", {class:"field-label"}, "Année"));
-      yearInput = h("input", {type:"number", value: yearVal, min:"2000", max:"2100", step:"1", inputmode:"numeric", onchange:function(){ yearVal = yearInput.value; renderList(); }});
+      fieldBox.appendChild(h("label", {class:"field-label", "for":"mp-year"}, "Année"));
+      yearInput = h("input", {id:"mp-year", type:"number", value: yearVal, min:"2000", max:"2100", step:"1", inputmode:"numeric", onchange:function(){ yearVal = yearInput.value; renderList(); }});
       fieldBox.appendChild(yearInput);
     }
   }
   function renderList(){
     clear(listBox);
-    var entries = (mine.entries||[]).concat(refereEntries).concat(myDeliberationPlanningEntries()).concat(manualEntries).filter(function(e){
+    var inPeriod = (mine.entries||[]).concat(refereEntries).concat(myDeliberationPlanningEntries()).concat(manualEntries).filter(function(e){
       return mode==="month" ? monthKey(e.date)===monthVal : e.date.slice(0,4)===String(yearVal);
     }).sort(function(a,b){ return a.date<b.date ? -1 : a.date>b.date ? 1 : 0; });
+    /* Point 12 du contrôle complet : audiences passées masquées par
+       défaut, comme dans l'outil de planification (bouton ci-dessous). */
+    var today = todayISO();
+    var pastCount = inPeriod.filter(function(e){ return e.date < today; }).length;
+    var entries = myPlanningShowPast ? inPeriod : inPeriod.filter(function(e){ return e.date >= today; });
+    if(pastCount){
+      listBox.appendChild(h("div", {class:"btn-row", style:"margin-bottom:10px"},
+        h("button", {class:"sheet-btn small "+(myPlanningShowPast ? "danger" : "ghost"), onclick:function(){ myPlanningShowPast = !myPlanningShowPast; renderList(); }},
+          myPlanningShowPast ? "Masquer les audiences passées" : "Afficher aussi les audiences passées ("+pastCount+")")));
+    }
     var panel = h("div", {class:"panel"});
     if(entries.length===0){
-      panel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucune audience vous concernant sur cette période."));
+      panel.appendChild(h("p", {class:"lede", style:"margin:0"}, pastCount ? "Aucune audience à venir vous concernant sur cette période." : "Aucune audience vous concernant sur cette période."));
     } else {
       entries.forEach(function(e){
         var roleTxt = e.role==="president" ? "Vous présidez" : "Vous êtes assesseur";
@@ -18678,7 +18762,7 @@ renderers["mon-planning"] = function(root){
   /* Suivi des délibérés et rédactions (voir module dédié) : indisponible
      sans synchronisation Firebase active, comme le reste de cet écran. */
   if(syncActive){
-    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ go("mes-redactions"); }}, "Mes rédactions à faire"));
+    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ go("mes-redactions"); }}, "Mes rédactions"));
   }
 };
 
@@ -20730,6 +20814,10 @@ renderers["probite-deport"] = function(root){
    deux autres je te renseignerai plus tard"). En attendant, ces écrans
    restent de simples pages d'attente, sur le même modèle que
    renderers["admin-cph"] avant désignation d'un administrateur. */
+/* Outils pas encore prêts : leurs entrées sont masquées tant que cette
+   valeur est false (point 10 du contrôle complet, 13/12/2026) — la passer
+   à true pour les faire réapparaître avec la mention « Bientôt ». */
+var SHOW_UNFINISHED_TOOLS = false;
 renderers["probite-pression"] = function(root){
   root.appendChild(paAnonBanner());
   root.appendChild(h("div", {class:"banner blue"},
@@ -20755,7 +20843,11 @@ renderers["probite-assist"] = function(root){
     ),
     icon("ic-chev", "chev")
   ));
-  panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("probite-pression"); }},
+  /* Les deux outils suivants ne sont pas encore prêts (contenu à fournir
+     par l'utilisateur) : masqués tant que SHOW_UNFINISHED_TOOLS vaut
+     false (point 10 du contrôle complet, 13/12/2026). Leurs écrans
+     d'attente restent définis plus haut. */
+  if(SHOW_UNFINISHED_TOOLS) panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("probite-pression"); }},
     h("div", {class:"ic"}, icon("ic-shield")),
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Je me sens sous pression ou fragilisé"),
@@ -20763,7 +20855,7 @@ renderers["probite-assist"] = function(root){
     ),
     icon("ic-chev", "chev")
   ));
-  panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("probite-irregularite"); }},
+  if(SHOW_UNFINISHED_TOOLS) panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("probite-irregularite"); }},
     h("div", {class:"ic"}, icon("ic-question")),
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Je pense que je vais faire une chose pas réglo"),
@@ -20985,7 +21077,8 @@ renderers["liens-utiles"] = function(root){
      web" ci-dessus) : déplacé ici depuis "Mes activités" sur l'accueil —
      toujours désactivé, aucun renderers["bco"] n'existe encore (rubrique
      réellement en construction, pas seulement déplacée). */
-  toolsPanel.appendChild(h("div", {class:"row-click disabled", "aria-disabled":"true"},
+  /* Masqué tant que la rubrique n'existe pas (point 10, 13/12/2026). */
+  if(SHOW_UNFINISHED_TOOLS) toolsPanel.appendChild(h("div", {class:"row-click disabled", "aria-disabled":"true"},
     h("div", {class:"ic"}, icon("ic-handshake")),
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Présider un BCO"),
@@ -21051,14 +21144,12 @@ renderers["admin-cph"] = function(root){
      leur sont désormais ouverts aussi (voir leurs propres gardes). */
   if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
     root.appendChild(h("div", {class:"banner"},
-      h("span", null, h("b", null, "Bientôt disponible. "), "Cette rubrique est encore en cours de construction et n’est pas encore ouverte.")
+      h("span", null, "Cette rubrique est réservée à la présidence du conseil et à l’administrateur de l’application.")
     ));
     return;
   }
 
-  root.appendChild(h("div", {class:"banner blue"},
-    h("span", null, h("b", null, "Module en construction. "), "Un espace pour coordonner l’ensemble du conseil — à construire ensemble.")
-  ));
+  /* Bandeau « Module en construction » retiré le 13/12/2026 (point 10). */
 
   root.appendChild(h("div", {class:"section-title"}, "Prise de fonction"));
   var pfPanel = h("div", {class:"panel"});
@@ -21193,9 +21284,12 @@ function updatePriseFonctionProgress(){
   if(label) label.textContent = done+" / "+items.length+" étapes réalisées";
 }
 renderers["prise-fonction"] = function(root){
-  if(!isDesignatedAdmin()){
+  /* Même condition que l'écran « Administrer le CPH » qui y mène
+     (corrigé le 13/12/2026 : seul l'administrateur désigné y avait
+     accès, la présidence du conseil voyait « Bientôt disponible »). */
+  if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
     root.appendChild(h("div", {class:"banner"},
-      h("span", null, h("b", null, "Bientôt disponible. "), "Cette rubrique est encore en cours de construction et n’est pas encore ouverte.")
+      h("span", null, "Cette rubrique est réservée à la présidence du conseil et à l’administrateur de l’application.")
     ));
     return;
   }
@@ -21207,7 +21301,7 @@ renderers["prise-fonction"] = function(root){
 
   if(items.length===0){
     root.appendChild(h("div", {class:"banner blue"},
-      h("span", null, h("b", null, "Contenu à venir. "), "Cette checklist sera complétée avec les étapes de prise de fonction — dites-moi lesquelles inclure et je les ajoute ici.")
+      h("span", null, "Aucune étape n’est encore prévue pour votre fonction.")
     ));
     return;
   }
