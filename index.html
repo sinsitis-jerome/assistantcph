@@ -383,7 +383,11 @@
 
   label.field-label{ display:block; font-size:.76rem; color:var(--text-muted); margin:14px 0 6px; font-weight:600; }
   label.field-label:first-child{ margin-top:0; }
-  input[type=text], input[type=date], input[type=number], select, textarea{
+  /* password, email, tel, url, month, time ajoutés en décembre 2026 : ces
+     champs (Email/Téléphone des fiches, Mois de « Mon planning », phrase
+     de passe administrateur) restaient des cases natives blanches. */
+  input[type=text], input[type=date], input[type=number], input[type=password], input[type=email],
+  input[type=tel], input[type=url], input[type=month], input[type=time], select, textarea{
     width:100%; background:var(--panel-2); border:1px solid var(--divider); border-radius:var(--radius-sm);
     padding:10px 12px; font-size:.9rem; color:var(--text); font-family:var(--font-body);
   }
@@ -567,6 +571,13 @@
   #toast.show{ opacity:1; transform:translate(-50%,0); }
 
   .footnote{ font-size:.7rem; color:var(--text-faint); line-height:1.5; margin-top:18px; }
+  /* Fenêtre de conflit de l'ENVOI SANS ÉCRASEMENT : deux versions à choisir. */
+  .sync-choice{ border:1px solid var(--divider); border-radius:var(--radius-md); padding:10px 12px; margin-top:8px; cursor:pointer; }
+  .sync-choice.selected{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-glow); }
+  .sync-choice:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .sync-choice-head{ font-weight:600; font-size:.85rem; margin-bottom:4px; }
+  .sync-line{ font-size:.85rem; line-height:1.45; color:var(--text-muted); }
+  .sync-line.diff{ color:var(--text); font-weight:600; }
   /* Petit bouton icône discret, en bas de certaines pages (ex. import
      JSON de la liste des conseillers) : volontairement peu visible,
      pour une action secondaire réservée à qui la cherche. */
@@ -1960,7 +1971,7 @@ var DEFAULT_STATE = {
 function normalizeRefereMembers(arr){
   return (Array.isArray(arr) ? arr : []).map(function(m){
     m = m || {};
-    return {
+    return Object.assign({
       id: typeof m.id==="string" && m.id ? m.id : uid(),
       nom: typeof m.nom==="string" ? m.nom : "",
       prenom: typeof m.prenom==="string" ? m.prenom : "",
@@ -1972,8 +1983,16 @@ function normalizeRefereMembers(arr){
       origineMemberId: typeof m.origineMemberId==="string" ? m.origineMemberId : "",
       pinHash: (typeof m.pinHash==="string" && m.pinHash) ? m.pinHash : null,
       sectionRole: m.sectionRole==="president" ? "president" : null
-    };
+    }, syncTraceFieldsOf(m));
   });
+}
+/* Trace « Dernière modification » (voir ENVOI SANS ÉCRASEMENT) : conservée
+   par les mises en forme des référés, qui ne gardent sinon que les champs
+   connus. */
+function syncTraceFieldsOf(src){
+  var out = {};
+  ["majPar","majLe","majVia"].forEach(function(k){ if(src && typeof src[k]==="string" && src[k]) out[k] = src[k]; });
+  return out;
 }
 /* Même principe que normalizeRefereMembers ci-dessus, pour une audience de
    référé (référePlanning) — même forme qu'une ligne de state.planning mais
@@ -1982,7 +2001,7 @@ function normalizeReferePlanning(arr){
   var refDateRe = /^\d{4}-\d{2}-\d{2}$/;
   return (Array.isArray(arr) ? arr : []).map(function(pl){
     pl = pl || {};
-    return {
+    return Object.assign({
       id: typeof pl.id==="string" && pl.id ? pl.id : uid(),
       type: typeof pl.type==="string" && pl.type ? pl.type : "refere",
       date: typeof pl.date==="string" && refDateRe.test(pl.date) ? pl.date : "",
@@ -1990,7 +2009,7 @@ function normalizeReferePlanning(arr){
       presidence: COLLEGES.indexOf(pl.presidence)!==-1 ? pl.presidence : "",
       president: typeof pl.president==="string" && pl.president ? pl.president : null,
       assesseurs: Array.isArray(pl.assesseurs) ? pl.assesseurs.filter(function(a){ return typeof a==="string" && a; }).slice(0,2) : []
-    };
+    }, syncTraceFieldsOf(pl));
   }).filter(function(pl){ return pl.date; });
 }
 
@@ -2942,13 +2961,12 @@ function pullSectionSync(sectionCode){
   });
 }
 
-/* Chiffre puis envoie l'état courant (conseillers + planning) vers le
-   document de la section, en écrasant son contenu précédent. */
-/* Variante paramétrée par les données à envoyer plutôt que de toujours lire
-   syncPayloadFromState() : réutilisée par l'espace administrateur (voir
-   module ADMINISTRATION GÉNÉRALE plus bas) pour envoyer les modifications
-   apportées à la section d'UN AUTRE appareil, sans jamais toucher à
-   l'état local (state) de l'appareil administrateur lui-même. */
+/* Écriture DIRECTE du document d'une section, sans relecture : réservée à
+   la CRÉATION d'un espace tout neuf (code de section qui vient d'être
+   généré, donc aucun document existant à préserver — voir
+   createReferesSection et la création de section de l'espace
+   administrateur). Toute autre écriture passe par l'ENVOI SANS
+   ÉCRASEMENT ci-dessous. */
 function pushSectionSyncPayload(sectionCode, cph, sectionName, payloadObj){
   if(!syncAvailable()) return Promise.reject(new Error("sync-unavailable"));
   return encryptSyncPayload(sectionCode, payloadObj).then(function(envelope){
@@ -2958,8 +2976,589 @@ function pushSectionSyncPayload(sectionCode, cph, sectionName, payloadObj){
     });
   });
 }
-function pushSectionSync(sectionCode, cph, sectionName){
-  return pushSectionSyncPayload(sectionCode, cph, sectionName, syncPayloadFromState());
+
+/* =================================================================
+   ENVOI SANS ÉCRASEMENT (décembre 2026)
+   ---------------------------------------------------------------
+   Demande de l'utilisateur après le contrôle complet du 13/12/2026
+   (point 1) : jusqu'ici, chaque envoi remplaçait le document de la
+   section par la copie locale ENTIÈRE de l'appareil qui envoyait. Une
+   copie en retard (le vice-président modifie pendant que le président
+   vient d'ajouter une audience, un conseiller fait un échange sur un
+   planning pas encore rechargé...) effaçait donc sans bruit le travail
+   de l'autre.
+
+   Désormais, avant chaque envoi, la version en ligne est relue et seules
+   les modifications de CET appareil y sont appliquées, élément par
+   élément : audience par audience et fiche par fiche (identifiant
+   « id »), délibéré par délibéré, réglage de section par réglage, et
+   ajouts/retraits du journal des échanges. La référence est l'instantané
+   de la dernière synchronisation réussie (lastSyncedSnapshot) : ce qui
+   diffère entre cet instantané et la copie locale est « ma
+   modification », ce qui diffère entre cet instantané et la version en
+   ligne est « la modification de quelqu'un d'autre ». Lecture et
+   écriture se font en une seule opération Firestore (transaction,
+   transactSectionDoc dans le pont Firebase) : personne ne peut écrire
+   entre les deux.
+
+   Choix de l'utilisateur :
+   - même audience/fiche modifiée des deux côtés → la personne qui
+     envoie voit les deux versions côte à côte et choisit celle à garder
+     (syncOpenConflictSheet) ;
+   - échange (ou remplacement) d'un conseiller devenu impossible parce
+     que le planning a changé entre-temps → refusé avec un message clair,
+     planning actualisé (voir performExchange/performReplacement) ;
+   - trace « Dernière modification : NOM Prénom, le … à … » posée sur
+     chaque audience et chaque fiche modifiée (champs majPar/majLe/majVia),
+     visible UNIQUEMENT des présidents et vice-présidents de section, du
+     président et du vice-président du conseil et de l'administrateur
+     (canSeeEditTrace) ;
+   - combinaison sans conflit → silencieuse.
+   ================================================================= */
+var SYNC_TRACE_FIELDS = ["majPar", "majLe", "majVia"];
+var SYNC_TRACED_LISTS = { sectionMembers:true, planning:true };
+var SYNC_ID_LISTS = ["sectionMembers", "planning", "deliberations"];
+
+/* Écriture stable (clés triées, champs undefined ignorés) : deux contenus
+   identiques donnent toujours la même chaîne, quel que soit l'ordre dans
+   lequel leurs champs ont été créés. */
+function syncCanon(v){
+  if(v===undefined) return "undefined";
+  if(v===null || typeof v!=="object") return JSON.stringify(v);
+  if(Array.isArray(v)) return "["+v.map(function(x){ return x===undefined ? "null" : syncCanon(x); }).join(",")+"]";
+  return "{"+Object.keys(v).sort().filter(function(k){ return v[k]!==undefined; }).map(function(k){
+    return JSON.stringify(k)+":"+syncCanon(v[k]);
+  }).join(",")+"}";
+}
+/* Empreinte d'un élément SANS sa trace de modification : deux personnes
+   qui font exactement le même changement ne sont pas en conflit. */
+function syncSig(item){
+  if(item===undefined || item===null) return "∅";
+  if(typeof item!=="object" || Array.isArray(item)) return syncCanon(item);
+  var copy = {};
+  Object.keys(item).forEach(function(k){ if(SYNC_TRACE_FIELDS.indexOf(k)===-1) copy[k] = item[k]; });
+  return syncCanon(copy);
+}
+function syncItemKey(item){
+  return (item && typeof item.id==="string" && item.id) ? "id:"+item.id : "v:"+syncSig(item);
+}
+function syncClone(x){ return x===undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+function syncParseSnapshot(str){
+  if(typeof str!=="string" || !str) return null;
+  try{ return JSON.parse(str); }catch(e){ return null; }
+}
+/* Empreinte d'un contenu complet, traces exclues (sert à savoir si la
+   version en ligne a apporté quelque chose de neuf à l'écran). */
+function syncPayloadSig(p){
+  if(!p || typeof p!=="object") return syncCanon(p);
+  var out = {};
+  Object.keys(p).forEach(function(f){
+    out[f] = (SYNC_ID_LISTS.indexOf(f)!==-1 && Array.isArray(p[f])) ? p[f].map(syncSig) : p[f];
+  });
+  return syncCanon(out);
+}
+function syncStampEntry(entry, stamp){
+  if(!entry || !stamp || !stamp.by) return entry;
+  entry.majPar = stamp.by;
+  entry.majLe = stamp.at;
+  if(stamp.via) entry.majVia = stamp.via; else delete entry.majVia;
+  return entry;
+}
+
+/* Décision pour UN élément, à partir de sa version de référence (b), de
+   la mienne (l) et de celle en ligne (r). Renvoie {pick, base, fromLocal}
+   ou {conflict:true}. "pick" = valeur retenue (undefined = élément
+   absent/supprimé), "base" = nouvelle référence pour cet élément. */
+function syncDecide(key, b, l, r, ctx){
+  var sb = syncSig(b), sl = syncSig(l), sr = syncSig(r);
+  if(sl===sb) return { pick:r, base:r, fromLocal:false };         // je n'y ai pas touché
+  if(sr===sb) return { pick:l, base:r, fromLocal:true };          // personne d'autre n'y a touché
+  if(sl===sr) return { pick:r, base:r, fromLocal:false };         // même changement des deux côtés
+  var res = ctx.resolutions && ctx.resolutions[key];
+  if(res && res.remoteSig===sr){
+    return res.choice==="local" ? { pick:l, base:r, fromLocal:true } : { pick:r, base:r, fromLocal:false };
+  }
+  if(ctx.mode==="keepLocal") return { pick:l, base:b, fromLocal:false };
+  return { conflict:true, sigRemote:sr };
+}
+
+function syncMergeList(name, b, l, r, ctx){
+  b = Array.isArray(b) ? b : []; l = Array.isArray(l) ? l : []; r = Array.isArray(r) ? r : [];
+  var bm = {}, lm = {}, rm = {}, keys = [], seen = {};
+  function index(arr, map){
+    arr.forEach(function(it){
+      var k = syncItemKey(it);
+      if(!(k in map)) map[k] = it;
+      if(!seen[k]){ seen[k] = true; keys.push(k); }
+    });
+  }
+  index(r, rm); index(l, lm); index(b, bm);
+  var items = [], base = [], changed = false;
+  keys.forEach(function(k){
+    var ck = name+"|"+k;
+    var d = syncDecide(ck, bm[k], lm[k], rm[k], ctx);
+    if(d.conflict){
+      ctx.conflicts.push({ key:ck, list:name, base:bm[k], local:lm[k], remote:rm[k], remoteSig:d.sigRemote });
+      if(rm[k]!==undefined){ items.push(rm[k]); base.push(rm[k]); }
+      return;
+    }
+    var pick = d.pick;
+    if(d.fromLocal){
+      changed = true;
+      if(pick && ctx.stamp && SYNC_TRACED_LISTS[name]) pick = syncStampEntry(syncClone(pick), ctx.stamp);
+    }
+    if(pick!==undefined) items.push(pick);
+    if(d.base!==undefined) base.push(d.base);
+  });
+  return { items:items, base:base, changed:changed };
+}
+
+function syncMergeObject(name, b, l, r, ctx){
+  b = (b && typeof b==="object") ? b : {}; l = (l && typeof l==="object") ? l : {}; r = (r && typeof r==="object") ? r : {};
+  var keys = [], seen = {};
+  [l, r, b].forEach(function(o){ Object.keys(o).forEach(function(k){ if(!seen[k]){ seen[k] = true; keys.push(k); } }); });
+  var out = {}, base = {}, changed = false;
+  keys.forEach(function(k){
+    var ck = name+"|"+k;
+    var d = syncDecide(ck, b[k], l[k], r[k], ctx);
+    if(d.conflict){
+      ctx.conflicts.push({ key:ck, list:name, field:k, base:b[k], local:l[k], remote:r[k], remoteSig:d.sigRemote });
+      if(r[k]!==undefined){ out[k] = r[k]; base[k] = r[k]; }
+      return;
+    }
+    if(d.fromLocal) changed = true;
+    if(d.pick!==undefined) out[k] = d.pick;
+    if(d.base!==undefined) base[k] = d.base;
+  });
+  return { items:out, base:base, changed:changed };
+}
+
+/* Journal sans identifiants (exchangeLog) : on ajoute mes nouvelles
+   lignes et on retire celles que j'ai retirées, sans jamais de conflit. */
+function syncMergeMultiset(b, l, r){
+  b = Array.isArray(b) ? b : []; l = Array.isArray(l) ? l : []; r = Array.isArray(r) ? r : [];
+  function counts(arr){ var c = {}; arr.forEach(function(it){ var k = syncCanon(it); c[k] = (c[k]||0)+1; }); return c; }
+  var cb = counts(b), cl = counts(l), out = r.slice(), changed = false;
+  var addedSeen = {};
+  l.forEach(function(it){
+    var k = syncCanon(it);
+    addedSeen[k] = (addedSeen[k]||0)+1;
+    if(addedSeen[k] > (cb[k]||0)){ out.push(it); changed = true; }
+  });
+  Object.keys(cb).forEach(function(k){
+    var removed = cb[k]-(cl[k]||0);
+    for(var i=out.length-1; i>=0 && removed>0; i--){
+      if(syncCanon(out[i])===k){ out.splice(i, 1); removed--; changed = true; }
+    }
+  });
+  return { items:out, base:out, changed:changed };
+}
+
+/* Combine trois versions complètes d'une section (référence, mienne, en
+   ligne). ctx.mode : "report" (envoi : les conflits sont renvoyés pour
+   que la personne choisisse) ou "keepLocal" (remise à jour de la copie
+   locale après coup : en cas de conflit, la saisie locale est gardée et
+   l'ancienne référence conservée pour cet élément, de sorte que le
+   prochain envoi le signale bien comme conflit). */
+function syncMergePayload(base, local, remote, ctx){
+  ctx = ctx || {};
+  ctx.conflicts = [];
+  base = base || {}; local = local || {}; remote = remote || {};
+  var out = {}, newBase = {}, changed = false, fields = [], seen = {};
+  [local, remote].forEach(function(o){ Object.keys(o).forEach(function(f){ if(!seen[f]){ seen[f] = true; fields.push(f); } }); });
+  fields.forEach(function(f){
+    if(!(f in local)){ out[f] = remote[f]; newBase[f] = remote[f]; return; } // champ que cet appareil ne gère pas : conservé tel quel
+    var m;
+    if(SYNC_ID_LISTS.indexOf(f)!==-1) m = syncMergeList(f, base[f], local[f], remote[f], ctx);
+    else if(f==="sectionSettings") m = syncMergeObject(f, base[f], local[f], remote[f], ctx);
+    else if(f==="exchangeLog") m = syncMergeMultiset(base[f], local[f], remote[f]);
+    else {
+      var d = syncDecide(f, base[f], local[f], remote[f], { mode:"keepLocal", resolutions:{} });
+      m = { items:d.pick, base:d.base, changed:!!d.fromLocal };
+    }
+    out[f] = m.items; newBase[f] = m.base;
+    if(m.changed) changed = true;
+  });
+  return { payload:out, base:newBase, changed:changed, conflicts:ctx.conflicts };
+}
+
+/* Mises en forme identiques à celles appliquées à la réception
+   (applySyncPayloadToState, refreshAdminBuffer, applyRefereSyncPayloadToState),
+   pour comparer la version en ligne à la copie locale sur un pied d'égalité. */
+function syncNormalizeSectionPayload(p){
+  p = p || {};
+  return {
+    sectionMembers: Array.isArray(p.sectionMembers) ? p.sectionMembers : [],
+    planning: Array.isArray(p.planning) ? p.planning : [],
+    sectionSettings: sanitizeSectionSettings(p.sectionSettings),
+    deliberations: sanitizeDeliberationsArray(p.deliberations),
+    exchangeLog: sanitizeExchangeLogArray(p.exchangeLog)
+  };
+}
+function syncNormalizeReferePayload(p){
+  p = p || {};
+  var out = {};
+  Object.keys(p).forEach(function(k){ out[k] = p[k]; }); // l'administrateur peut y avoir écrit d'autres champs : conservés
+  out.sectionMembers = normalizeRefereMembers(Array.isArray(p.sectionMembers) ? p.sectionMembers : []);
+  out.planning = normalizeReferePlanning(Array.isArray(p.planning) ? p.planning : []);
+  return out;
+}
+function syncIdentityPayload(p){ return p || {}; }
+
+/* Nom affiché dans la trace « Dernière modification ». */
+function syncEditorLabel(asAdmin){
+  var p = state.profile || {};
+  var name = memberDisplayName({ nom:p.nom||"", prenom:p.prenom||"" });
+  if(asAdmin) return name ? name+" (administrateur)" : "Administrateur";
+  return name || "Un appareil sans profil";
+}
+
+/* Un seul envoi à la fois par section depuis cet appareil : deux envois
+   automatiques rapprochés ne doivent jamais se considérer mutuellement
+   comme « la modification de quelqu'un d'autre ». */
+var syncQueues = {};
+var syncConflictOpen = {};
+function syncRunExclusive(key, fn){
+  var prev = syncQueues[key] || Promise.resolve();
+  var next = prev.catch(function(){}).then(fn);
+  syncQueues[key] = next.catch(function(){});
+  return next;
+}
+
+/* Relit le document, appelle compute(version en ligne mise en forme, ou
+   null si le document n'existe pas) qui renvoie {payload, write}, puis
+   chiffre et écrit — le tout en une seule transaction. */
+function syncTransactSection(code, cphHint, sectionHint, normalize, compute){
+  if(!syncAvailable() || !window.__fbFirestore.transactSectionDoc) return Promise.reject(new Error("sync-unavailable"));
+  var result = null;
+  return window.__fbFirestore.transactSectionDoc(code, function(cur){
+    result = null;
+    var read = cur ? decryptSyncPayload(code, { iv:cur.iv, ciphertext:cur.ciphertext }) : Promise.resolve(null);
+    return read.then(function(raw){
+      var r = compute(raw ? normalize(raw) : null);
+      result = r;
+      if(!r.write) return null;
+      return encryptSyncPayload(code, r.payload).then(function(env){
+        return { cph: cphHint || (cur && cur.cph) || "", section: sectionHint || (cur && cur.section) || "",
+          schemaVersion: SYNC_SCHEMA_VERSION, iv: env.iv, ciphertext: env.ciphertext };
+      });
+    });
+  }).then(function(){ return result; });
+}
+
+/* Envoi d'une copie locale (section de l'appareil, référés, section
+   ouverte dans l'espace administrateur) : voir les « cibles » plus bas.
+   Résout une fois la version combinée écrite ET reprise localement ;
+   rejette avec err.syncCancelled si la personne a remis son choix à plus
+   tard dans la fenêtre de conflit. */
+function syncPushMerged(t){
+  return syncRunExclusive(t.key, function(){
+    return new Promise(function(resolve, reject){
+      function attempt(resolutions){
+        var sentLocal = syncClone(t.getLocal());
+        var base = t.getBase();
+        var stamp = { by: t.editor(), at: new Date().toISOString(), via: t.via || "" };
+        syncTransactSection(t.code, t.cph, t.section, t.normalize, function(remote){
+          var b = base || remote || sentLocal;   // aucune référence connue : la version en ligne en tient lieu
+          var r = remote || b;                   // document absent : rien à préserver
+          var m = syncMergePayload(b, sentLocal, r, { mode:"report", resolutions:resolutions, stamp:stamp });
+          if(m.conflicts.length){
+            var e = new Error("sync-conflict");
+            e.syncConflicts = m.conflicts;
+            e.syncRemote = r;
+            throw e;
+          }
+          return { payload:m.payload, write: m.changed || !remote };
+        }).then(function(res){
+          var merged = res.payload;
+          /* Saisies faites PENDANT l'envoi (quelques secondes) : reportées
+             sur la version combinée plutôt qu'effacées. */
+          var rb = syncMergePayload(sentLocal, t.getLocal(), merged, { mode:"keepLocal" });
+          t.adopt(rb.payload, rb.base, { sentLocal:sentLocal, merged:merged,
+            remoteChanged: syncPayloadSig(merged)!==syncPayloadSig(sentLocal), notify:true });
+          resolve(res);
+        }).catch(function(err){
+          if(err && err.syncConflicts){
+            syncConflictOpen[t.key] = true;
+            syncOpenConflictSheet(t, err.syncConflicts, err.syncRemote, sentLocal, function(choices){
+              syncConflictOpen[t.key] = false;
+              attempt(Object.assign({}, resolutions, choices));
+            }, function(){
+              syncConflictOpen[t.key] = false;
+              var c = new Error("sync-cancelled");
+              c.syncCancelled = true;
+              reject(c);
+            });
+            return;
+          }
+          reject(err);
+        });
+      }
+      attempt({});
+    });
+  });
+}
+
+/* Opération précise appliquée directement sur la version en ligne la
+   plus récente (échange ou remplacement d'un conseiller), puis reprise
+   dans la copie locale de la cible. op(contenu, trace) modifie le
+   contenu ou lève une erreur (err.syncImpossible) pour tout annuler. */
+function syncApplyOperation(t, via, op){
+  return syncRunExclusive(t.key, function(){
+    var stamp = { by: t.editor(), at: new Date().toISOString(), via: via || "" };
+    return syncTransactSection(t.code, t.cph, t.section, t.normalize, function(remote){
+      if(!remote){ var e = new Error("introuvable"); e.syncImpossible = true; throw e; }
+      var p = syncClone(remote);
+      op(p, stamp);
+      return { payload:p, write:true };
+    }).then(function(res){
+      var now = t.getLocal();
+      var base = t.getBase() || now;
+      var rb = syncMergePayload(base, now, res.payload, { mode:"keepLocal" });
+      t.adopt(rb.payload, rb.base, { sentLocal:now, merged:res.payload, remoteChanged:true, notify:false });
+      return res;
+    });
+  });
+}
+
+/* Même chose pour une section qui n'est PAS celle de cet appareil
+   (espace administrateur : propagation d'un réglage à toutes les
+   sections ; PCA météo : remplacement dans n'importe quelle section).
+   Contenu brut, sans mise en forme, pour ne rien retirer à ce que
+   d'autres versions de l'application y auraient écrit. Résout false si
+   le document n'existe pas (rien n'est créé). */
+function syncMutateRemote(code, cphHint, sectionHint, op){
+  return syncRunExclusive("remote:"+code, function(){
+    return syncTransactSection(code, cphHint, sectionHint, syncIdentityPayload, function(remote){
+      if(!remote) return { payload:null, write:false };
+      var p = syncClone(remote);
+      op(p);
+      return { payload:p, write:true };
+    }).then(function(res){ return !!(res && res.write); });
+  });
+}
+
+/* ---------- Cibles : où se trouvent la copie locale et sa référence ---------- */
+
+function sectionSyncTarget(){
+  return {
+    key: "section:"+state.sync.sectionCode,
+    code: state.sync.sectionCode,
+    cph: cphLabel(state.profile) || state.profile.cph || "",
+    section: state.profile.section || "",
+    normalize: syncNormalizeSectionPayload,
+    getLocal: syncPayloadFromState,
+    getBase: function(){ return syncParseSnapshot(state.sync.lastSyncedSnapshot); },
+    editor: function(){ return syncEditorLabel(false); },
+    members: function(){ return state.sectionMembers; },
+    adopt: function(newLocal, newBase, info){
+      var myBefore = myInvolvedPlanningSnapshot((info.sentLocal && info.sentLocal.planning) || []);
+      applySyncPayloadToState(newLocal);
+      if(state.sync.revoked){ saveState(); render("home"); return; }
+      markSyncDone(syncCanon(newLocal)===syncCanon(newBase) ? null : newBase);
+      if(info.notify) notifyMyPlanningChanges(myBefore, myInvolvedPlanningSnapshot(state.planning));
+      if(info.remoteChanged) syncRerenderIfShowing(["home","planification","mon-planning","section-membres","admin-section","deliberations-section","mes-redactions","section-stats"]);
+    }
+  };
+}
+function refereSyncTarget(){
+  return {
+    key: "refere:"+state.refereSync.sectionCode,
+    code: state.refereSync.sectionCode,
+    cph: cphLabel(state.profile) || state.profile.cph || "",
+    section: REFERE_SECTION_KEY,
+    normalize: syncNormalizeReferePayload,
+    getLocal: refereSyncPayloadFromState,
+    getBase: function(){ return syncParseSnapshot(state.refereSync.lastSyncedSnapshot); },
+    editor: function(){ return syncEditorLabel(false); },
+    members: function(){ return state.refereMembers; },
+    adopt: function(newLocal, newBase, info){
+      applyRefereSyncPayloadToState(newLocal);
+      if(state.refereSync.revoked){ saveState(); render("settings"); return; }
+      markRefereSyncDone(syncCanon(newLocal)===syncCanon(newBase) ? null : newBase);
+      if(info.remoteChanged) syncRerenderIfShowing(["mon-planning","referes-planification","settings"]);
+    }
+  };
+}
+function adminPayloadFromBuffer(buf){
+  buf = buf || adminBuffer;
+  return { sectionMembers: buf.sectionMembers, planning: buf.planning, sectionSettings: buf.sectionSettings,
+    deliberations: buf.deliberations, exchangeLog: buf.exchangeLog };
+}
+function adminSyncTarget(){
+  var buf = adminBuffer;
+  return {
+    key: "admin:"+buf.sectionCode,
+    code: buf.sectionCode,
+    cph: buf.cph,
+    section: buf.section,
+    normalize: syncNormalizeSectionPayload,
+    getLocal: function(){ return adminPayloadFromBuffer(buf); },
+    getBase: function(){ return syncParseSnapshot(buf.baseSnapshot); },
+    editor: function(){ return syncEditorLabel(true); },
+    members: function(){ return buf.sectionMembers; },
+    adopt: function(newLocal, newBase, info){
+      buf.sectionMembers = newLocal.sectionMembers || [];
+      buf.planning = newLocal.planning || [];
+      buf.sectionSettings = sanitizeSectionSettings(newLocal.sectionSettings);
+      buf.deliberations = sanitizeDeliberationsArray(newLocal.deliberations);
+      buf.exchangeLog = sanitizeExchangeLogArray(newLocal.exchangeLog);
+      buf.baseSnapshot = JSON.stringify(newBase);
+      if(info.remoteChanged && adminBuffer===buf){
+        var current = navStack[navStack.length-1] || "";
+        if(current.indexOf("sysadmin-")===0) syncRerenderIfShowing([current]);
+      }
+    }
+  };
+}
+function syncRerenderIfShowing(screens){
+  var current = navStack[navStack.length-1];
+  if(screens.indexOf(current)===-1) return;
+  if(document.getElementById("sheet-overlay").classList.contains("open")) return; // ne jamais bousculer une fenêtre ouverte
+  render(current);
+}
+
+/* Envoi de la section de CET appareil (président(e), vice-président(e),
+   conseiller qui gère un délibéré...) : reprend localement la version
+   combinée et marque la synchronisation comme faite (inutile d'appeler
+   markSyncDone ensuite). */
+function pushSectionSync(){
+  if(!state.sync.sectionCode) return Promise.reject(new Error("no-section"));
+  var t = sectionSyncTarget();
+  if(syncConflictOpen[t.key]){ var e = new Error("sync-cancelled"); e.syncCancelled = true; return Promise.reject(e); }
+  return syncPushMerged(t);
+}
+function isSyncCancelled(err){ return !!(err && err.syncCancelled); }
+
+/* ---------- Fenêtre de conflit ---------- */
+
+function syncConflictTitle(c, lookup){
+  var it = c.local || c.remote || c.base || {};
+  if(c.list==="planning"){
+    var col = it.college ? " — collège "+String(it.college).toLowerCase() : "";
+    var typeLabel = it.type==="refere" ? "Référé" : planningTypeLabel(it.type);
+    return typeLabel+(it.date ? " du "+planningDateLabel(it.date).toLowerCase() : "")+col;
+  }
+  if(c.list==="sectionMembers") return "Fiche de "+(memberDisplayName(it) || "(sans nom)");
+  if(c.list==="deliberations") return "Dossier en délibéré"+(it.rgAnnee && it.rgNumero ? " RG "+it.rgAnnee+"/"+it.rgNumero : "");
+  if(c.list==="sectionSettings"){
+    var labels = { links:"Liens utiles", defaultTimes:"Horaires habituels", contacts:"Contacts de la section",
+      cphGreffiers:"Greffiers du CPH", cphDirectoryCode:"Annuaire du CPH", weatherDepartment:"Département surveillé (alerte météo)" };
+    return "Réglages de la section — "+(labels[c.field] || c.field);
+  }
+  return "Élément modifié";
+}
+function syncConflictLines(c, item, lookup){
+  if(item===undefined || item===null) return ["Supprimé(e)"];
+  if(c.list==="planning"){
+    var lines = [];
+    if(item.date) lines.push(planningDateLabel(item.date));
+    lines.push((item.type==="refere" ? "Référé" : planningTypeLabel(item.type))+(item.presidence ? " · présidence "+(item.presidence==="Salarié" ? "salariée" : "employeur") : ""));
+    lines.push("Président : "+(item.president ? resolveMemberNameIn(lookup, item.president) : "—"));
+    var ass = (item.assesseurs||[]).filter(Boolean).map(function(a){ return resolveMemberNameIn(lookup, a); });
+    lines.push("Assesseur"+(ass.length>1 ? "s" : "")+" : "+(ass.length ? ass.join(", ") : "—"));
+    return lines;
+  }
+  if(c.list==="sectionMembers"){
+    var role = sectionRoleLabel(item.sectionRole);
+    return [memberDisplayName(item) || "(sans nom)",
+      "Collège : "+(item.college || "—")+(item.syndicat ? " · "+item.syndicat : ""),
+      "Téléphone : "+(item.tel || "—"),
+      "Courriel : "+(item.email || "—"),
+      "Fonction : "+(role || "aucune"),
+      "Code personnel : "+(item.pinHash ? "réf. "+String(item.pinHash).slice(0,4) : "aucun")];
+  }
+  if(c.list==="deliberations"){
+    return ["RG "+(item.rgAnnee||"")+"/"+(item.rgNumero||""),
+      "Délibéré le "+(item.dateDelibere ? planningDateLabel(item.dateDelibere).toLowerCase() : "—"),
+      "Prononcé le "+(item.datePrononce ? planningDateLabel(item.datePrononce).toLowerCase() : "—"),
+      "Rédacteur : "+(item.redacteurId ? resolveMemberNameIn(lookup, item.redacteurId) : "—"),
+      item.remis ? "Rédaction remise" : "Rédaction non remise"];
+  }
+  var txt = typeof item==="string" ? item : JSON.stringify(item);
+  return [txt.length>160 ? txt.slice(0,157)+"…" : (txt || "(vide)")];
+}
+function syncConflictBlock(label, lines, otherLines, traceItem, selected, onPick){
+  var box = h("div", {class:"sync-choice"+(selected ? " selected" : ""), role:"button", tabindex:"0",
+    onclick:onPick, onkeydown:function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); onPick(); } }});
+  box.appendChild(h("div", {class:"sync-choice-head"}, (selected ? "✓ " : "")+label));
+  lines.forEach(function(l){
+    box.appendChild(h("div", {class: otherLines.indexOf(l)===-1 ? "sync-line diff" : "sync-line"}, l));
+  });
+  var traceTxt = traceItem ? editTraceText(traceItem) : null;
+  if(traceTxt) box.appendChild(h("div", {class:"footnote", style:"margin-top:6px"}, traceTxt));
+  return box;
+}
+function syncOpenConflictSheet(t, conflicts, remote, sentLocal, onResolve, onCancel){
+  var lookup = [].concat((sentLocal && sentLocal.sectionMembers) || [], (remote && remote.sectionMembers) || []);
+  var choices = {};
+  var body = h("div", null);
+  body.appendChild(h("p", {class:"lede"}, conflicts.length>1
+    ? "Pendant que vous travailliez, quelqu’un d’autre a modifié les mêmes éléments que vous. Choisissez, pour chacun, la version à garder. Vos autres modifications seront envoyées en même temps."
+    : "Pendant que vous travailliez, quelqu’un d’autre a modifié le même élément que vous. Choisissez la version à garder. Vos autres modifications seront envoyées en même temps."));
+  var saveBtn = h("button", {class:"sheet-btn accent", style:"margin-top:12px", disabled:"disabled", onclick:function(){
+    var out = {};
+    conflicts.forEach(function(c){ out[c.key] = { choice: choices[c.key], remoteSig: c.remoteSig }; });
+    sheetCloseHook = null;
+    closeSheet();
+    onResolve(out);
+  }}, "Enregistrer ces choix");
+  function refreshSave(){
+    var all = conflicts.every(function(c){ return !!choices[c.key]; });
+    if(all) saveBtn.removeAttribute("disabled"); else saveBtn.setAttribute("disabled", "disabled");
+  }
+  conflicts.forEach(function(c){
+    var card = h("div", {class:"panel", style:"margin-top:12px"});
+    var localLines = syncConflictLines(c, c.local, lookup);
+    var remoteLines = syncConflictLines(c, c.remote, lookup);
+    function paint(){
+      clear(card);
+      card.appendChild(h("div", {class:"section-title", style:"margin-top:0; font-size:.95rem"}, syncConflictTitle(c, lookup)));
+      var showTrace = canSeeEditTrace();
+      card.appendChild(syncConflictBlock("Ma version", localLines, remoteLines, null, choices[c.key]==="local", function(){ choices[c.key] = "local"; paint(); refreshSave(); }));
+      card.appendChild(syncConflictBlock("Version en ligne", remoteLines, localLines, showTrace ? c.remote : null, choices[c.key]==="remote", function(){ choices[c.key] = "remote"; paint(); refreshSave(); }));
+    }
+    paint();
+    body.appendChild(card);
+  });
+  body.appendChild(saveBtn);
+  body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ closeSheet(); }}, "Décider plus tard"));
+  body.appendChild(h("p", {class:"footnote"}, "« Décider plus tard » : vos modifications restent sur cet appareil, sans être envoyées. La question vous sera reposée au prochain envoi."));
+  openSheet(conflicts.length>1 ? "Modifications simultanées" : "Modification simultanée", body);
+  sheetCloseHook = function(){
+    toast("Modifications gardées sur cet appareil, pas encore envoyées.");
+    onCancel();
+  };
+}
+
+/* ---------- Trace « Dernière modification » ---------- */
+
+/* Réservée aux présidents et vice-présidents de section, au président et
+   au vice-président du conseil, et à l'administrateur (choix de
+   l'utilisateur, 13/12/2026). */
+function canSeeEditTrace(){
+  var p = state.profile || {};
+  return p.sectionRole==="president" || p.sectionRole==="vice-president"
+    || p.cphRole==="president" || p.cphRole==="vice-president"
+    || isDesignatedAdmin() || !!adminSessionCode;
+}
+function editTraceText(item){
+  if(!item || !item.majPar || !item.majLe) return null;
+  var d = new Date(item.majLe);
+  if(isNaN(d)) return null;
+  return "Dernière modification : "+item.majPar+(item.majVia ? " ("+item.majVia+")" : "")+", le "+d.toLocaleDateString("fr-FR")
+    +" à "+String(d.getHours()).padStart(2,"0")+" h "+String(d.getMinutes()).padStart(2,"0")+".";
+}
+/* Note discrète à placer au bas d'un détail d'audience ou d'une fiche :
+   la plus récente des traces des éléments fournis, ou null. */
+function editTraceFootnote(items){
+  if(!canSeeEditTrace()) return null;
+  var latest = null;
+  (items||[]).forEach(function(it){
+    if(it && it.majLe && it.majPar && (!latest || String(it.majLe) > String(latest.majLe))) latest = it;
+  });
+  var txt = editTraceText(latest);
+  return txt ? h("div", {class:"footnote edit-trace", style:"margin-top:10px"}, txt) : null;
 }
 
 /* Appelée après CHAQUE synchronisation réussie, envoi comme réception
@@ -2968,10 +3567,16 @@ function pushSectionSync(sectionCode, cph, sectionName){
    TELS QU'ILS VIENNENT d'être synchronisés (lastSyncedSnapshot) — c'est
    ce qui permet à maybeAutoPullSection, plus bas, de distinguer un
    appareil "propre" (rien de local à perdre) d'un appareil avec des
-   modifications non envoyées. */
-function markSyncDone(){
+   modifications non envoyées, et à l'ENVOI SANS ÉCRASEMENT de savoir ce
+   que cet appareil a modifié. baseOverride (facultatif) : référence à
+   retenir quand elle diffère de la copie locale (saisie faite pendant
+   un envoi, conflit remis à plus tard).
+   */
+function markSyncDone(baseOverride){
   state.sync.lastSyncAt = new Date().toISOString();
-  state.sync.lastSyncedSnapshot = JSON.stringify(syncPayloadFromState());
+  state.sync.lastSyncedSnapshot = baseOverride
+    ? JSON.stringify(syncNormalizeSectionPayload(baseOverride))
+    : JSON.stringify(syncPayloadFromState());
   saveState();
   pingMyPresence();
   /* Voir module NOTIFICATIONS DE CHANGEMENT DE PLANNING : chaque
@@ -3886,6 +4491,10 @@ function maybeAutoPullSection(force){
     if(!result) return;
     var remoteSnapshot = JSON.stringify(result.payload);
     if(remoteSnapshot===localSnapshot) return; // déjà à jour, rien à faire
+    /* Modification locale faite PENDANT le chargement : on ne l'écrase
+       pas — l'envoi automatique qu'elle a déclenché combinera les deux
+       (ENVOI SANS ÉCRASEMENT). */
+    if(JSON.stringify(syncPayloadFromState())!==localSnapshot) return;
     var myBefore = myInvolvedPlanningSnapshot(state.planning);
     applySyncPayloadToState(result.payload);
     if(state.sync.revoked){
@@ -3921,60 +4530,85 @@ setInterval(maybeAutoPullSection, AUTO_PULL_INTERVAL_MS);
 /* =================================================================
    ADMINISTRATION GÉNÉRALE (rôle "Administrateur")
    ------------------------------------------------------------------
-   Un unique code à 8 chiffres protège l'accès à un espace qui permet de
-   consulter et modifier l'annuaire et le planning de N'IMPORTE QUELLE
-   section, sur n'importe quel CPH — réservé en pratique à un usage
-   personnel, depuis un seul appareil, pour répondre aux demandes des
-   utilisateurs (voir échange avec l'utilisateur). Les vacations restent
-   strictement locales à chaque conseiller et ne sont JAMAIS accessibles
-   depuis cet espace, quel que soit le rôle.
+   Une phrase de passe (depuis décembre 2026 ; auparavant un code à 8
+   chiffres) protège l'accès à un espace qui permet de consulter et
+   modifier l'annuaire et le planning de N'IMPORTE QUELLE section, sur
+   n'importe quel CPH — réservé en pratique à un usage personnel, pour
+   répondre aux demandes des utilisateurs (voir échange avec
+   l'utilisateur). Les vacations restent strictement locales à chaque
+   conseiller et ne sont JAMAIS accessibles depuis cet espace, quel que
+   soit le rôle.
 
-   Le code n'est jamais stocké ni transmis en clair : seule son empreinte
-   SHA-256 est comparée (même principe que le code personnel à 4 chiffres
-   des conseillers, voir plus haut) — un hachage à sens unique, et non un
-   chiffrement réversible, puisqu'une clé de déchiffrement embarquée dans
-   le code source public de l'application serait de toute façon lisible
-   par quiconque consulte ce code (l'application est un site statique,
-   sans aucune authentification serveur : rien de ce qui est écrit dans
-   ce fichier n'est réellement secret). L'empreinte de référence est
-   stockée dans un petit document Firestore (admin/config), modifiable
-   depuis l'espace administrateur lui-même (« Sécurité » > « Modifier le
-   code administrateur ») ; à défaut — hors-ligne, ou avant toute
-   modification — l'empreinte du code d'origine (30031990) sert de repli,
-   codée en dur ci-dessous (ADMIN_CODE_BOOTSTRAP_HASH).
-
-   Une fois vérifié, le code reste UNIQUEMENT en mémoire vive
+   La phrase de passe n'est jamais stockée ni transmise : elle ouvre un
+   coffre (collection adminVault) qui contient la CLÉ MAÎTRESSE de
+   l'administration — voir PHRASE DE PASSE ADMINISTRATEUR ci-dessous.
+   Une fois ouverte, la clé maîtresse reste UNIQUEMENT en mémoire vive
    (adminSessionCode) — jamais dans state, donc jamais dans localStorage
-   ni dans une sauvegarde JSON exportée. Il est oublié à la fermeture de
-   l'application ou au rechargement de la page.
+   ni dans une sauvegarde JSON exportée. Elle est oubliée à la fermeture
+   de l'application ou au rechargement de la page.
 
    Pour permettre à l'administrateur de retrouver « n'importe quel CPH,
    n'importe quelle section » sans que Firestore n'autorise à parcourir
    les sections existantes (voir firestore.rules : allow list: if false,
    un choix de confidentialité assumé pour tous les acteurs de l'app), un
-   petit "registre" (collection registry, identifiants déterministes
-   CPH+section) associe chaque section à une copie de son code, ELLE-MÊME
-   chiffrée avec une clé dérivée du code administrateur — de sorte que
-   Firestore ne révèle jamais un code de section en clair, même à qui
-   parcourrait un par un tous les documents du registre (leurs identifiants
-   sont déterministes, donc devinables, contrairement au code d'une
-   section elle-même). Ce registre n'est alimenté que depuis l'espace
-   administrateur (jamais depuis l'appareil d'un président ou d'un
-   conseiller, qui ne connaissent pas le code administrateur) : la
-   première fois qu'une section est consultée depuis l'administration,
-   son code — transmis à l'administrateur par le président, comme
-   n'importe quel autre acteur de la section — est saisi une fois puis
-   indexé ; les fois suivantes, un simple choix CPH + section suffit.
+   petit "registre" (collection registry) associe chaque section à une
+   copie de son code, ELLE-MÊME chiffrée avec une clé dérivée de la clé
+   maîtresse, et rangée sous un identifiant que seuls l'administrateur et
+   le Worker de notifications savent calculer (registryIdV2). Ce registre
+   n'est alimenté que depuis l'espace administrateur : la première fois
+   qu'une section est consultée depuis l'administration, son code —
+   transmis à l'administrateur par le président, comme n'importe quel
+   autre acteur de la section — est saisi une fois puis indexé ; les fois
+   suivantes, un simple choix CPH + section suffit. Changer de phrase de
+   passe ne change pas la clé maîtresse : rien n'est à réindexer. */
 
-   Limite assumée, à annoncer clairement : si le code administrateur est
-   changé, les sections déjà indexées avec l'ancien code deviennent
-   introuvables par CPH+section (leur entrée de registre reste chiffrée
-   avec l'ancienne clé) — il suffit de les réindexer une fois avec leur
-   code pour les retrouver de nouveau. */
-
-var ADMIN_CODE_BOOTSTRAP_HASH = "4548d2ae520b4471017ae5401053b438228ad779b46131c14dd528ab8f161207"; // sha256("admin-code|30031990")
+/* Empreinte du code d'origine de l'ANCIENNE protection (8 chiffres), qui
+   servait de repli tant que le code n'avait jamais été modifié. Ne sert
+   plus qu'à la migration vers la phrase de passe (voir plus bas), et plus
+   du tout une fois celle-ci faite (admin/config.adminVersion = 2). */
+var ADMIN_CODE_BOOTSTRAP_HASH = "4548d2ae520b4471017ae5401053b438228ad779b46131c14dd528ab8f161207";
 var ADMIN_HKDF_INFO = "cph-toolbox-admin-registry-v1";
-var adminSessionCode = null; // en mémoire vive uniquement — jamais persisté
+/* =================================================================
+   PHRASE DE PASSE ADMINISTRATEUR (décembre 2026)
+   ---------------------------------------------------------------
+   Point 2 du contrôle complet du 13/12/2026. L'ancien code à 8 chiffres
+   se retrouvait en une minute à partir de son empreinte, lisible par
+   tous ; il donnait accès à tous les codes de section. Choix de
+   l'utilisateur : une phrase de passe qu'il choisit lui-même (au moins
+   14 caractères), un code de secours à imprimer, et l'impossibilité de
+   modifier la configuration administrateur et le registre sans le secret.
+
+   Principe :
+   - Une CLÉ MAÎTRESSE aléatoire (32 octets, adminSessionCode = sa forme
+     base64url) protège tout ce que protégeait l'ancien code : registre
+     des sections (via la clé du Worker qui en dérive), codes personnels
+     mémorisés (adminPins), clé privée des fiches déplacements.
+   - Elle est rangée chiffrée deux fois dans la collection adminVault :
+     sous la phrase de passe, et sous le code de secours (PBKDF2-SHA256,
+     600 000 itérations, puis AES-GCM). L'IDENTIFIANT de chacun de ces
+     documents est lui-même tiré de la phrase (ou du code) : sans le
+     secret, impossible de savoir où chercher, donc de tester des phrases
+     hors ligne, de modifier ou d'effacer ces documents.
+   - Changer de phrase de passe ne rechiffre rien d'autre (la clé
+     maîtresse ne change pas) : plus de sections « à réindexer » après un
+     changement, contrairement à l'ancien code.
+   - Les entrées du registre et des codes personnels sont rangées sous un
+     identifiant HMAC (registryIdV2/adminPinsIdV2) au lieu de
+     « cph__section » : introuvables, donc non modifiables, sans le secret.
+   - Le Worker de notifications reçoit une CLÉ DU WORKER dérivée de la clé
+     maîtresse (adminWorkerKey) : elle lui suffit pour retrouver les codes
+     de section (alerte météo), sans donner accès aux codes personnels ni
+     aux fiches déplacements.
+   ================================================================= */
+var ADMIN_PBKDF2_ITERATIONS = 600000;
+var ADMIN_PASS_SALT = "cph-toolbox-admin-pass-v2";
+var ADMIN_RECOVERY_SALT = "cph-toolbox-admin-recovery-v2";
+var ADMIN_WORKER_INFO = "cph-toolbox-worker-key-v1";
+var ADMIN_PASSPHRASE_MIN = 14;
+var ADMIN_RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L
+var KEY_CHECK_URL = PLANNING_PUSH_WORKER_URL.replace(/\/notify$/, "/key-check");
+var adminSessionCode = null; // clé maîtresse (base64url) en mémoire vive uniquement — jamais persistée
+var adminWorkerKeyCache = {};
 var adminBuffer = null; // section actuellement ouverte dans l'espace administrateur
 /* Codes personnels en clair générés PENDANT la session administrateur en
    cours (création manuelle, création de section, import JSON), indexés par
@@ -4014,33 +4648,99 @@ var adminGreffierPins = {};
    simplement ré-étiqueté "Responsable des référés" dans cet écran précis. */
 var REFERE_SECTION_KEY = "__referes__";
 
-function hashAdminCode(code){
-  var data = new TextEncoder().encode("admin-code|"+code);
-  return crypto.subtle.digest("SHA-256", data).then(function(buf){
-    var bytes = new Uint8Array(buf), hex = "";
-    for(var i=0;i<bytes.length;i++) hex += bytes[i].toString(16).padStart(2,"0");
-    return hex;
-  });
+/* ---------- Outils cryptographiques ---------- */
+
+function adminHex(bytes){
+  var hex = "";
+  for(var i=0;i<bytes.length;i++) hex += bytes[i].toString(16).padStart(2,"0");
+  return hex;
 }
-function fetchAdminCodeHash(){
-  if(!syncAvailable()) return Promise.resolve(ADMIN_CODE_BOOTSTRAP_HASH);
-  return window.__fbFirestore.getAdminConfig().then(function(cfg){
-    return (cfg && cfg.codeHash) ? cfg.codeHash : ADMIN_CODE_BOOTSTRAP_HASH;
-  }).catch(function(){ return ADMIN_CODE_BOOTSTRAP_HASH; });
-}
-function verifyAdminCode(code){
-  return Promise.all([hashAdminCode(code), fetchAdminCodeHash()]).then(function(results){
-    return results[0]===results[1];
-  });
-}
-function changeAdminCode(newCode){
-  if(!syncAvailable()) return Promise.reject(new Error("sync-unavailable"));
-  return hashAdminCode(newCode).then(function(hash){
-    return window.__fbFirestore.setAdminConfig({codeHash:hash}).then(function(){
-      adminSessionCode = newCode;
+/* Phrase de passe ou code de secours → clé de déchiffrement du coffre +
+   identifiant du document (64 caractères hexadécimaux). Volontairement
+   lent (PBKDF2, 600 000 itérations) : une demi-seconde pour l'utilisateur,
+   des siècles pour qui voudrait essayer toutes les phrases. */
+function adminVaultLocator(secret, salt){
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveBits"]).then(function(base){
+    return crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt:new TextEncoder().encode(salt), iterations:ADMIN_PBKDF2_ITERATIONS}, base, 512);
+  }).then(function(bits){
+    var all = new Uint8Array(bits);
+    return crypto.subtle.importKey("raw", all.slice(0,32), {name:"AES-GCM"}, false, ["encrypt","decrypt"]).then(function(key){
+      return { id: adminHex(all.slice(32)), key: key };
     });
   });
 }
+function adminHmacHex(keyString, message){
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(String(keyString)), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]).then(function(k){
+    return crypto.subtle.sign("HMAC", k, new TextEncoder().encode(message));
+  }).then(function(mac){ return adminHex(new Uint8Array(mac)); });
+}
+/* Clé du Worker (secret ADMIN_CODE du Worker de notifications), dérivée
+   de la clé maîtresse : voir le module ci-dessus. */
+function adminWorkerKey(masterKey){
+  if(adminWorkerKeyCache[masterKey]) return adminWorkerKeyCache[masterKey];
+  var p = crypto.subtle.importKey("raw", new TextEncoder().encode(String(masterKey)), "HKDF", false, ["deriveBits"]).then(function(ikm){
+    return crypto.subtle.deriveBits({name:"HKDF", hash:"SHA-256", salt:new Uint8Array(0), info:new TextEncoder().encode(ADMIN_WORKER_INFO)}, ikm, 256);
+  }).then(function(bits){ return syncBytesToBase64Url(new Uint8Array(bits)); });
+  adminWorkerKeyCache[masterKey] = p;
+  return p;
+}
+function adminNewMasterKey(){
+  return syncBytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+function adminNewRecoveryCode(){
+  var bytes = crypto.getRandomValues(new Uint8Array(24)), out = "";
+  for(var i=0;i<24;i++){
+    out += ADMIN_RECOVERY_ALPHABET[bytes[i] % ADMIN_RECOVERY_ALPHABET.length];
+    if(i%4===3 && i<23) out += "-";
+  }
+  return out;
+}
+function adminNormalizeRecoveryCode(str){
+  var clean = String(str||"").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  var out = "";
+  for(var i=0;i<clean.length;i++){ out += clean[i]; if(i%4===3 && i<clean.length-1) out += "-"; }
+  return out;
+}
+
+/* ---------- Ancienne protection (8 chiffres) : migration uniquement ---------- */
+
+function hashAdminCode(code){
+  var data = new TextEncoder().encode("admin-code|"+code);
+  return crypto.subtle.digest("SHA-256", data).then(function(buf){ return adminHex(new Uint8Array(buf)); });
+}
+/* Vérifie l'ancien code à 8 chiffres, SEULEMENT tant que la migration n'a
+   pas eu lieu. cfg = admin/config tel que lu (null s'il n'existe pas :
+   le code d'origine n'a alors jamais été changé). Jamais de repli
+   silencieux : si admin/config est illisible (hors connexion), l'appelant
+   n'arrive pas jusqu'ici (voir openAdminCodeGateSheet). */
+function verifyLegacyAdminCode(code, cfg){
+  if(cfg && cfg.adminVersion===2) return Promise.resolve(false);
+  var expected = (cfg && cfg.codeHash) || ADMIN_CODE_BOOTSTRAP_HASH;
+  return hashAdminCode(code).then(function(hash){ return hash===expected; });
+}
+function legacyRegistryLookup(oldCode, cph, section){
+  return window.__fbFirestore.getRegistryDoc(registryIdFor(cph, section)).then(function(doc){
+    if(!doc) return { exists:false, code:null };
+    return deriveAdminKey(oldCode).then(function(key){
+      return crypto.subtle.decrypt({name:"AES-GCM", iv:syncBase64UrlToBytes(doc.iv)}, key, syncBase64UrlToBytes(doc.ciphertext));
+    }).then(function(plain){ return { exists:true, code:new TextDecoder().decode(plain) || null }; })
+      .catch(function(){ return { exists:true, code:null }; });
+  });
+}
+function legacyAdminPinsRead(oldCode, cph, section){
+  return window.__fbFirestore.getAdminPinsDoc(registryIdFor(cph, section)).then(function(doc){
+    if(!doc) return { exists:false, pins:null };
+    return deriveAdminKey(oldCode).then(function(key){
+      return crypto.subtle.decrypt({name:"AES-GCM", iv:syncBase64UrlToBytes(doc.iv)}, key, syncBase64UrlToBytes(doc.ciphertext));
+    }).then(function(plain){
+      var pins = null;
+      try{ pins = JSON.parse(new TextDecoder().decode(plain)) || {}; }catch(e){ pins = null; }
+      return { exists:true, pins:pins };
+    }).catch(function(){ return { exists:true, pins:null }; });
+  });
+}
+
+/* ---------- Clé de chiffrement et identifiants ---------- */
 
 function deriveAdminKey(adminCode){
   var keyBytes = new TextEncoder().encode(adminCode);
@@ -4051,10 +4751,8 @@ function deriveAdminKey(adminCode){
     );
   });
 }
-/* Identifiant déterministe (donc devinable — voir plus haut pourquoi ce
-   n'est pas un problème) associé à un couple CPH + section, pour
-   retrouver un document du registre sans jamais avoir besoin de lister
-   la collection. */
+/* Identifiant lisible CPH + section : sert de base aux identifiants HMAC
+   ci-dessous, à l'annuaire partagé du CPH et aux anciens documents. */
 function slugifyForRegistry(str){
   return (str||"").toString().normalize("NFD").replace(/\p{Diacritic}/gu,"")
     .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "x";
@@ -4062,34 +4760,43 @@ function slugifyForRegistry(str){
 function registryIdFor(cph, section){
   return slugifyForRegistry(cph)+"__"+slugifyForRegistry(section);
 }
+/* Identifiant d'une entrée du registre : empreinte HMAC (clé du Worker)
+   de « cph__section » — calculable par l'administrateur et par le Worker
+   (registryIdForKey dans src/admin-crypto.js, à garder identique), par
+   personne d'autre. */
+function registryIdV2(workerKey, cph, section){
+  return adminHmacHex(workerKey, "registry|"+registryIdFor(cph, section));
+}
+function adminPinsIdV2(masterKey, cph, section){
+  return adminHmacHex(masterKey, "pins|"+registryIdFor(cph, section));
+}
 function registerSectionInAdminRegistry(adminCode, cph, section, sectionCode){
   if(!syncAvailable()) return Promise.reject(new Error("sync-unavailable"));
-  return deriveAdminKey(adminCode).then(function(key){
-    var iv = new Uint8Array(12);
-    crypto.getRandomValues(iv);
-    var plaintext = new TextEncoder().encode(sectionCode);
-    return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, plaintext).then(function(cipherBuf){
-      return window.__fbFirestore.setRegistryDoc(registryIdFor(cph, section), {
+  return adminWorkerKey(adminCode).then(function(wk){
+    return Promise.all([registryIdV2(wk, cph, section), deriveAdminKey(wk)]);
+  }).then(function(r){
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, r[1], new TextEncoder().encode(sectionCode)).then(function(cipherBuf){
+      return window.__fbFirestore.setRegistryDoc(r[0], {
         cph: cph||"", section: section||"",
         iv: syncBytesToBase64Url(iv), ciphertext: syncBytesToBase64Url(new Uint8Array(cipherBuf))
       });
     });
   });
 }
-/* Résout `null` si la section n'est pas encore indexée — ou si elle l'a
-   été avec un code administrateur différent de l'actuel (déchiffrement
-   authentifié AES-GCM : échoue proprement plutôt que de renvoyer un
-   code de section corrompu). */
+/* Résout `null` si la section n'est pas encore indexée (déchiffrement
+   authentifié AES-GCM : échoue proprement plutôt que de renvoyer un code
+   de section corrompu). */
 function lookupAdminRegistry(adminCode, cph, section){
   if(!syncAvailable()) return Promise.reject(new Error("sync-unavailable"));
-  return window.__fbFirestore.getRegistryDoc(registryIdFor(cph, section)).then(function(doc){
-    if(!doc) return null;
-    return deriveAdminKey(adminCode).then(function(key){
-      var iv = syncBase64UrlToBytes(doc.iv);
-      var cipherBytes = syncBase64UrlToBytes(doc.ciphertext);
-      return crypto.subtle.decrypt({name:"AES-GCM", iv:iv}, key, cipherBytes).then(function(plainBuf){
-        return new TextDecoder().decode(plainBuf);
-      }).catch(function(){ return null; });
+  return adminWorkerKey(adminCode).then(function(wk){
+    return Promise.all([registryIdV2(wk, cph, section), deriveAdminKey(wk)]);
+  }).then(function(r){
+    return window.__fbFirestore.getRegistryDoc(r[0]).then(function(doc){
+      if(!doc) return null;
+      return crypto.subtle.decrypt({name:"AES-GCM", iv:syncBase64UrlToBytes(doc.iv)}, r[1], syncBase64UrlToBytes(doc.ciphertext))
+        .then(function(plainBuf){ return new TextDecoder().decode(plainBuf); })
+        .catch(function(){ return null; });
     });
   });
 }
@@ -4161,14 +4868,16 @@ function adminPinsBridgeAvailable(){
 }
 function persistAdminPins(cph, section, updates){
   if(!adminPinsBridgeAvailable() || !adminSessionCode || !updates || !Object.keys(updates).length) return Promise.resolve();
+  var master = adminSessionCode;
   try{
-    var registryId = registryIdFor(cph, section);
-    return window.__fbFirestore.getAdminPinsDoc(registryId).then(function(doc){
-      return decryptAdminPinsBlob(adminSessionCode, doc);
-    }).then(function(existing){
-      return encryptAdminPinsBlob(adminSessionCode, Object.assign({}, existing, updates));
-    }).then(function(payload){
-      return window.__fbFirestore.setAdminPinsDoc(registryId, payload);
+    return adminPinsIdV2(master, cph, section).then(function(pinsId){
+      return window.__fbFirestore.getAdminPinsDoc(pinsId).then(function(doc){
+        return decryptAdminPinsBlob(master, doc);
+      }).then(function(existing){
+        return encryptAdminPinsBlob(master, Object.assign({}, existing, updates));
+      }).then(function(payload){
+        return window.__fbFirestore.setAdminPinsDoc(pinsId, payload);
+      });
     }).catch(function(){ /* best-effort, voir ci-dessus */ });
   }catch(e){ return Promise.resolve(); }
 }
@@ -4181,10 +4890,12 @@ function persistAdminPins(cph, section, updates){
 function loadPersistedAdminPins(cph, section, targetMap){
   targetMap = targetMap || adminMemberPins;
   if(!adminPinsBridgeAvailable() || !adminSessionCode) return Promise.resolve();
+  var master = adminSessionCode;
   try{
-    var registryId = registryIdFor(cph, section);
-    return window.__fbFirestore.getAdminPinsDoc(registryId).then(function(doc){
-      return decryptAdminPinsBlob(adminSessionCode, doc);
+    return adminPinsIdV2(master, cph, section).then(function(pinsId){
+      return window.__fbFirestore.getAdminPinsDoc(pinsId);
+    }).then(function(doc){
+      return decryptAdminPinsBlob(master, doc);
     }).then(function(pins){
       Object.keys(pins || {}).forEach(function(id){
         if(!(id in targetMap)) targetMap[id] = pins[id];
@@ -4193,31 +4904,504 @@ function loadPersistedAdminPins(cph, section, targetMap){
   }catch(e){ return Promise.resolve(); }
 }
 
+/* ---------- Coffres (collection adminVault) ---------- */
+
+function adminSealText(key, text){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, new TextEncoder().encode(text)).then(function(ct){
+    return { iv: syncBytesToBase64Url(iv), ciphertext: syncBytesToBase64Url(new Uint8Array(ct)) };
+  });
+}
+function adminOpenText(key, doc){
+  return crypto.subtle.decrypt({name:"AES-GCM", iv:syncBase64UrlToBytes(doc.iv)}, key, syncBase64UrlToBytes(doc.ciphertext))
+    .then(function(pt){ return new TextDecoder().decode(pt); });
+}
+/* Range la clé maîtresse sous une phrase de passe (kind "pass") ou un
+   code de secours (kind "recovery") ; résout l'identifiant du document. */
+function adminWriteSecretVault(kind, secret, salt, masterKey){
+  return adminVaultLocator(secret, salt).then(function(loc){
+    return adminSealText(loc.key, masterKey).then(function(env){
+      return window.__fbFirestore.setAdminVaultDoc(loc.id, { kind:kind, iv:env.iv, ciphertext:env.ciphertext });
+    }).then(function(){ return loc.id; });
+  });
+}
+/* Résout la clé maîtresse, ou null si la phrase (le code) est fausse. */
+function adminUnlockVault(secret, salt){
+  return adminVaultLocator(secret, salt).then(function(loc){
+    return window.__fbFirestore.getAdminVaultDoc(loc.id).then(function(doc){
+      if(!doc) return null;
+      return adminOpenText(loc.key, doc).catch(function(){ return null; });
+    });
+  });
+}
+/* Index (lui aussi introuvable sans la clé maîtresse) : où sont les deux
+   coffres actuels — pour effacer l'ancien à chaque changement — et ce
+   qu'il reste à finir de la migration. */
+function adminIndexId(masterKey){ return adminHmacHex(masterKey, "index"); }
+function adminReadIndex(masterKey){
+  return Promise.all([adminIndexId(masterKey), deriveAdminKey(masterKey)]).then(function(r){
+    return window.__fbFirestore.getAdminVaultDoc(r[0]).then(function(doc){
+      if(!doc) return {};
+      return adminOpenText(r[1], doc).then(function(txt){ try{ return JSON.parse(txt) || {}; }catch(e){ return {}; } }).catch(function(){ return {}; });
+    });
+  });
+}
+function adminWriteIndex(masterKey, index){
+  return Promise.all([adminIndexId(masterKey), deriveAdminKey(masterKey)]).then(function(r){
+    return adminSealText(r[1], JSON.stringify(index||{})).then(function(env){
+      return window.__fbFirestore.setAdminVaultDoc(r[0], { kind:"index", iv:env.iv, ciphertext:env.ciphertext });
+    });
+  });
+}
+function adminUpdateIndex(masterKey, patch){
+  return adminReadIndex(masterKey).then(function(idx){ return adminWriteIndex(masterKey, Object.assign({}, idx, patch)); });
+}
+/* Nouvelle phrase de passe : nouveau coffre, l'ancien est effacé (il
+   ouvrirait encore l'espace avec l'ancienne phrase). */
+function adminSetPassphrase(masterKey, passphrase){
+  return adminReadIndex(masterKey).then(function(idx){
+    return adminWriteSecretVault("pass", passphrase, ADMIN_PASS_SALT, masterKey).then(function(newId){
+      var drop = (idx.pass && idx.pass!==newId) ? window.__fbFirestore.deleteAdminVaultDoc(idx.pass).catch(function(){}) : Promise.resolve();
+      return drop.then(function(){ return adminWriteIndex(masterKey, Object.assign({}, idx, { pass:newId })); });
+    });
+  });
+}
+function adminSetRecoveryCode(masterKey, code){
+  return adminReadIndex(masterKey).then(function(idx){
+    return adminWriteSecretVault("recovery", code, ADMIN_RECOVERY_SALT, masterKey).then(function(newId){
+      var drop = (idx.recovery && idx.recovery!==newId) ? window.__fbFirestore.deleteAdminVaultDoc(idx.recovery).catch(function(){}) : Promise.resolve();
+      return drop.then(function(){ return adminWriteIndex(masterKey, Object.assign({}, idx, { recovery:newId })); });
+    });
+  });
+}
+
+/* Copie de secours de la clé privée des fiches déplacements, rangée dans
+   un document introuvable sans la clé maîtresse : si quelqu'un abîmait le
+   document public pcaKeys (lisible et modifiable par tous, voir
+   firestore.rules), les fiches resteraient lisibles. */
+function pcaBackupId(masterKey, cph){ return adminHmacHex(masterKey, "pca|"+pcaCphId(cph)); }
+function pcaWriteBackup(masterKey, cph, keyDoc){
+  return pcaBackupId(masterKey, cph).then(function(id){
+    return window.__fbFirestore.setAdminVaultDoc(id, { kind:"pca", iv:keyDoc.iv, ciphertext:keyDoc.ciphertext });
+  });
+}
+/* Clé privée du CPH : depuis pcaKeys, ou à défaut depuis la copie de
+   secours (et pcaKeys est alors réparé au passage). */
+function pcaUnwrapWithBackup(masterKey, cph, keyDoc){
+  return pcaUnwrapPrivateKey(masterKey, keyDoc).catch(function(firstErr){
+    return pcaBackupId(masterKey, cph).then(function(id){
+      return window.__fbFirestore.getAdminVaultDoc(id);
+    }).then(function(backup){
+      if(!backup) throw firstErr;
+      return pcaUnwrapPrivateKey(masterKey, backup).then(function(key){
+        window.__fbFirestore.setPcaKeyDoc(pcaCphId(cph), { publicKey:keyDoc.publicKey, iv:backup.iv, ciphertext:backup.ciphertext }).catch(function(){});
+        return key;
+      });
+    });
+  });
+}
+
+/* ---------- Passage de l'ancien code à la phrase de passe ---------- */
+
+/* CPH dont les anciens documents sont repris : celui du profil, Béziers,
+   et ceux déjà consultés depuis les statistiques nationales de
+   l'administrateur. Une section d'un autre CPH se réindexe comme avant
+   (« Indexer avec le code de section »). */
+function adminKnownCphs(){
+  var list = [];
+  function add(c){ c = (c||"").trim(); if(c && list.indexOf(c)===-1) list.push(c); }
+  add(cphLabel(state.profile)); add("Béziers");
+  loadAdminGlobalCphs().forEach(add);
+  return list;
+}
+function adminLegacyRegistryTargets(){
+  var out = [];
+  adminKnownCphs().forEach(function(cph){
+    SECTIONS.concat([REFERE_SECTION_KEY]).forEach(function(sec){ out.push({ cph:cph, section:sec }); });
+  });
+  return out;
+}
+function adminLegacyPinsTargets(){
+  var out = [];
+  adminKnownCphs().forEach(function(cph){
+    SECTIONS.concat([REFERE_SECTION_KEY, "__greffiers__"]).forEach(function(sec){ out.push({ cph:cph, section:sec }); });
+  });
+  return out;
+}
+function adminSectionLabel(cph, section){
+  return cph+" — "+(section===REFERE_SECTION_KEY ? "Référés" : section==="__greffiers__" ? "Greffiers" : section);
+}
+/* Reprend, sous la clé maîtresse, tout ce que protégeait l'ancien code.
+   Peut être relancée sans risque (même contenu réécrit). onStep(texte)
+   suit l'avancement. Résout un compte rendu. */
+function adminMigrateLegacyData(oldCode, masterKey, onStep){
+  var report = { sections:[], pins:[], pca:[], unreadable:[] };
+  var chain = Promise.resolve();
+  adminLegacyRegistryTargets().forEach(function(t){
+    chain = chain.then(function(){
+      return legacyRegistryLookup(oldCode, t.cph, t.section).then(function(r){
+        if(!r.exists) return;
+        if(!r.code){ report.unreadable.push("Section "+adminSectionLabel(t.cph, t.section)); return; }
+        onStep && onStep("Section "+adminSectionLabel(t.cph, t.section));
+        return registerSectionInAdminRegistry(masterKey, t.cph, t.section, r.code).then(function(){ report.sections.push(adminSectionLabel(t.cph, t.section)); });
+      });
+    });
+  });
+  adminLegacyPinsTargets().forEach(function(t){
+    chain = chain.then(function(){
+      return legacyAdminPinsRead(oldCode, t.cph, t.section).then(function(r){
+        if(!r.exists) return;
+        if(!r.pins){ report.unreadable.push("Codes personnels "+adminSectionLabel(t.cph, t.section)); return; }
+        onStep && onStep("Codes personnels "+adminSectionLabel(t.cph, t.section));
+        return Promise.all([adminPinsIdV2(masterKey, t.cph, t.section), encryptAdminPinsBlob(masterKey, r.pins)]).then(function(x){
+          return window.__fbFirestore.setAdminPinsDoc(x[0], x[1]);
+        }).then(function(){ report.pins.push(adminSectionLabel(t.cph, t.section)); });
+      });
+    });
+  });
+  adminKnownCphs().forEach(function(cph){
+    chain = chain.then(function(){
+      return window.__fbFirestore.getPcaKeyDoc(pcaCphId(cph)).then(function(keyDoc){
+        if(!keyDoc) return;
+        onStep && onStep("Fiches déplacements "+cph);
+        return pcaRewrapKeyDoc(oldCode, masterKey, keyDoc).then(function(doc){
+          return window.__fbFirestore.setPcaKeyDoc(pcaCphId(cph), doc).then(function(){ return pcaWriteBackup(masterKey, cph, doc); });
+        }).then(function(){ report.pca.push(cph); }, function(){
+          /* Déjà sous la clé maîtresse (migration relancée) ? */
+          return pcaUnwrapPrivateKey(masterKey, keyDoc).then(function(){
+            return pcaWriteBackup(masterKey, cph, keyDoc).then(function(){ report.pca.push(cph); });
+          }, function(){ report.unreadable.push("Fiches déplacements "+cph); });
+        });
+      });
+    });
+  });
+  return chain.then(function(){ return report; });
+}
+/* Efface les anciens documents (rangés sous « cph__section », lisibles
+   avec l'ancien code) et l'empreinte de l'ancien code. À faire une fois
+   le Worker passé à sa nouvelle clé : jusque-là, il en a encore besoin. */
+function adminCleanupLegacy(masterKey){
+  var jobs = [];
+  adminLegacyRegistryTargets().forEach(function(t){
+    jobs.push(window.__fbFirestore.deleteRegistryDoc(registryIdFor(t.cph, t.section)).catch(function(){}));
+  });
+  adminLegacyPinsTargets().forEach(function(t){
+    jobs.push(window.__fbFirestore.deleteAdminPinsDoc(registryIdFor(t.cph, t.section)).catch(function(){}));
+  });
+  return Promise.all(jobs).then(function(){
+    return window.__fbFirestore.removeAdminCodeHash();
+  }).then(function(){
+    return adminUpdateIndex(masterKey, { legacyPending:false, legacyCleanedAt:new Date().toISOString() });
+  });
+}
+/* Le Worker a-t-il reçu la nouvelle clé ? (aucun envoi, voir /key-check) */
+function adminCheckWorkerKey(masterKey){
+  return adminWorkerKey(masterKey).then(function(wk){
+    return fetch(KEY_CHECK_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ key:wk }) });
+  }).then(function(res){ return res.json(); }).then(function(r){ return !!(r && r.ok); });
+}
+
 /* --- Sheets et écrans de l'espace administrateur --- */
 
+/* Deux champs « phrase de passe / confirmation », avec « Afficher ».
+   read() renvoie la phrase validée, ou null (après un message). */
+function adminPassphraseFields(placeholder){
+  var a = h("input", {type:"password", autocomplete:"new-password", placeholder:placeholder || "Phrase de passe (14 caractères ou plus)"});
+  var b = h("input", {type:"password", autocomplete:"new-password", placeholder:"Confirmez la phrase de passe", style:"margin-top:8px"});
+  var showBox = h("input", {type:"checkbox", onchange:function(){ a.type = b.type = showBox.checked ? "text" : "password"; }});
+  var el = h("div", null, a, b,
+    h("label", {class:"footnote", style:"display:flex; align-items:center; gap:8px; margin-top:8px"}, showBox, "Afficher la phrase"));
+  return {
+    el: el,
+    focus: function(){ a.focus(); },
+    read: function(){
+      var v = a.value.trim();
+      if(v.length < ADMIN_PASSPHRASE_MIN){ toast("Au moins "+ADMIN_PASSPHRASE_MIN+" caractères."); return null; }
+      if(/^\d+$/.test(v)){ toast("Choisissez une phrase avec des lettres, pas seulement des chiffres."); return null; }
+      if(v!==b.value.trim()){ toast("Les deux saisies ne correspondent pas."); return null; }
+      return v;
+    }
+  };
+}
+/* Affichage d'un code de secours tout neuf : copier, télécharger pour
+   l'imprimer, et case « je l'ai rangé » à cocher avant de continuer. */
+function adminRecoveryCodeBlock(code, onConfirmChange){
+  var box = h("input", {type:"checkbox", onchange:function(){ onConfirmChange(box.checked); }});
+  var text = "Mon Assistant CPH — code de secours de l'espace administrateur\n\n"+code+"\n\n"
+    +"Créé le "+new Date().toLocaleDateString("fr-FR")+". À utiliser uniquement si la phrase de passe administrateur est oubliée : "
+    +"Espace administrateur → « Phrase de passe oubliée ? Utiliser le code de secours ». À garder en lieu sûr, jamais avec la phrase de passe.";
+  var html = "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>Code de secours</title></head>"
+    +"<body style=\"font-family:Georgia,serif; max-width:640px; margin:40px auto; line-height:1.5\">"
+    +"<h1 style=\"font-size:20px\">Mon Assistant CPH — code de secours de l’espace administrateur</h1>"
+    +"<p style=\"font-family:monospace; font-size:24px; letter-spacing:2px; border:2px solid #000; padding:16px; text-align:center\">"+code+"</p>"
+    +"<p>Créé le "+new Date().toLocaleDateString("fr-FR")+".</p>"
+    +"<p>À utiliser uniquement si la phrase de passe administrateur est oubliée : Espace administrateur → « Phrase de passe oubliée ? Utiliser le code de secours ».</p>"
+    +"<p><strong>À garder en lieu sûr (par exemple au coffre du CPH), jamais avec la phrase de passe.</strong></p></body></html>";
+  return h("div", null,
+    h("div", {class:"panel", style:"font-family:var(--font-mono); font-size:1.05rem; letter-spacing:1px; text-align:center; word-break:break-all; user-select:all"}, code),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ copyText(code); }}, "Copier le code"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ saveFile("code-secours-administrateur", "html", "txt", html, text); }}, "Télécharger pour l’imprimer"),
+    h("label", {style:"display:flex; align-items:flex-start; gap:10px; margin-top:12px; font-size:.9rem; line-height:1.4"}, box,
+      h("span", null, "J’ai noté ou imprimé ce code de secours, et je le range en lieu sûr, séparé de la phrase de passe."))
+  );
+}
+
 function openAdminCodeGateSheet(onVerified){
-  var codeIn = h("input", {type:"password", inputmode:"numeric", pattern:"[0-9]*", maxlength:"8",
-    placeholder:"8 chiffres", style:"font-family:var(--font-mono); letter-spacing:3px; text-align:center"});
+  var input = h("input", {type:"password", autocomplete:"current-password", placeholder:"Phrase de passe administrateur"});
+  var showBox = h("input", {type:"checkbox", onchange:function(){ input.type = showBox.checked ? "text" : "password"; }});
   var btn;
-  openSheet("Code administrateur", h("div", null,
+  function submit(){
+    var v = input.value.trim();
+    if(!v){ toast("Saisissez la phrase de passe."); return; }
+    if(!syncAvailable()){ toast("Connexion nécessaire pour ouvrir l’espace administrateur."); return; }
+    btn.disabled = true; btn.textContent = "Vérification…";
+    function done(){ btn.disabled = false; btn.textContent = "Ouvrir"; }
+    /* Ancien code à 8 chiffres : accepté UNE dernière fois, pour passer à
+       la phrase de passe (rien d'autre n'est possible avec lui). */
+    if(/^\d{8}$/.test(v)){
+      window.__fbFirestore.getAdminConfig().then(function(cfg){
+        if(cfg && cfg.adminVersion===2){ done(); toast("Le code à 8 chiffres n’est plus valable : saisissez votre phrase de passe."); return; }
+        return verifyLegacyAdminCode(v, cfg).then(function(ok){
+          done();
+          if(!ok){ toast("Code incorrect."); return; }
+          sheetCloseHook = null;
+          openAdminMigrationSheet(v, onVerified);
+        });
+      }).catch(function(){ done(); toast("Vérification impossible pour le moment (vérifiez votre connexion)."); });
+      return;
+    }
+    if(v.length < ADMIN_PASSPHRASE_MIN){ done(); toast("Phrase de passe incorrecte."); return; }
+    adminUnlockVault(v, ADMIN_PASS_SALT).then(function(master){
+      done();
+      if(!master){ toast("Phrase de passe incorrecte."); return; }
+      adminSessionCode = master;
+      closeSheet();
+      onVerified();
+    }).catch(function(){ done(); toast("Vérification impossible pour le moment (vérifiez votre connexion)."); });
+  }
+  input.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); submit(); } });
+  openSheet("Espace administrateur", h("div", null,
     h("p", {class:"lede"}, "Cette zone donne un accès complet — annuaire, liens et planning — à n'importe quelle section, sur n'importe quel CPH. Réservée à l'administrateur de l'application."),
-    codeIn,
+    input,
+    h("label", {class:"footnote", style:"display:flex; align-items:center; gap:8px; margin-top:8px"}, showBox, "Afficher la phrase"),
+    btn = h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:submit}, "Ouvrir"),
+    h("button", {class:"sheet-btn ghost", onclick:function(){ openAdminRecoverySheet(onVerified); }}, "Phrase de passe oubliée ? Utiliser le code de secours"),
+    h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler")
+  ));
+  setTimeout(function(){ input.focus(); }, 50);
+}
+
+function openAdminRecoverySheet(onVerified){
+  var input = h("input", {type:"text", autocomplete:"off", autocapitalize:"characters", spellcheck:"false",
+    placeholder:"XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", style:"font-family:var(--font-mono); letter-spacing:1px; text-align:center"});
+  var btn;
+  openSheet("Code de secours", h("div", null,
+    h("p", {class:"lede"}, "Saisissez le code de secours imprimé lors de la mise en place de la phrase de passe. Vous choisirez ensuite une nouvelle phrase de passe."),
+    input,
     btn = h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:function(){
-      var code = codeIn.value.trim();
-      if(!/^\d{8}$/.test(code)){ toast("Le code comporte 8 chiffres."); return; }
-      btn.disabled = true;
-      verifyAdminCode(code).then(function(ok){
-        btn.disabled = false;
-        if(!ok){ toast("Code incorrect."); return; }
-        adminSessionCode = code;
-        closeSheet();
-        onVerified();
-      }).catch(function(){
-        btn.disabled = false;
-        toast("Vérification impossible pour le moment (vérifiez votre connexion).");
-      });
+      var code = adminNormalizeRecoveryCode(input.value);
+      if(code.replace(/-/g,"").length!==24){ toast("Le code de secours comporte 24 caractères."); return; }
+      btn.disabled = true; btn.textContent = "Vérification…";
+      adminUnlockVault(code, ADMIN_RECOVERY_SALT).then(function(master){
+        btn.disabled = false; btn.textContent = "Valider";
+        if(!master){ toast("Code de secours incorrect."); return; }
+        adminSessionCode = master;
+        openAdminNewPassphraseSheet(true, onVerified);
+      }).catch(function(){ btn.disabled = false; btn.textContent = "Valider"; toast("Vérification impossible pour le moment (connexion ?)."); });
     }}, "Valider"),
     h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler")
+  ));
+}
+
+/* Nouvelle phrase de passe (Sécurité, ou obligatoirement après le code de
+   secours). L'ancienne cesse aussitôt de fonctionner. */
+function openAdminNewPassphraseSheet(afterRecovery, onDone){
+  var fields = adminPassphraseFields("Nouvelle phrase de passe (14 caractères ou plus)");
+  var btn;
+  openSheet(afterRecovery ? "Nouvelle phrase de passe" : "Changer la phrase de passe", h("div", null,
+    h("p", {class:"lede"}, afterRecovery
+      ? "Code de secours accepté. Choisissez maintenant une nouvelle phrase de passe : l’ancienne cessera de fonctionner. Votre code de secours reste valable."
+      : "La nouvelle phrase de passe s’applique immédiatement, y compris depuis un autre appareil ; l’ancienne cesse de fonctionner. Rien d’autre ne change : toutes les sections restent accessibles."),
+    fields.el,
+    h("p", {class:"footnote"}, "Une petite phrase que vous seul connaissez, d’au moins 14 caractères. Elle n’est enregistrée nulle part : ne la perdez pas, et gardez votre code de secours à part."),
+    btn = h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
+      var v = fields.read();
+      if(!v) return;
+      btn.disabled = true; btn.textContent = "Enregistrement…";
+      adminSetPassphrase(adminSessionCode, v).then(function(){
+        closeSheet();
+        toast("Nouvelle phrase de passe enregistrée.");
+        if(onDone) onDone();
+      }).catch(function(){ btn.disabled = false; btn.textContent = "Enregistrer"; toast("Enregistrement impossible pour le moment (connexion ?)."); });
+    }}, "Enregistrer"),
+    afterRecovery ? null : h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler")
+  ));
+  setTimeout(fields.focus, 50);
+}
+
+function openAdminNewRecoveryCodeSheet(){
+  var code = adminNewRecoveryCode();
+  var btn;
+  var block = adminRecoveryCodeBlock(code, function(ok){ btn.disabled = !ok; });
+  openSheet("Nouveau code de secours", h("div", null,
+    h("p", {class:"lede"}, "Ce nouveau code remplace l’ancien, qui cessera de fonctionner dès que vous aurez confirmé."),
+    block,
+    btn = h("button", {class:"sheet-btn accent", style:"margin-top:12px", disabled:"disabled", onclick:function(){
+      btn.disabled = true; btn.textContent = "Enregistrement…";
+      adminSetRecoveryCode(adminSessionCode, code).then(function(){
+        closeSheet(); toast("Nouveau code de secours enregistré.");
+      }).catch(function(){ btn.disabled = false; btn.textContent = "Remplacer l’ancien code"; toast("Enregistrement impossible pour le moment (connexion ?)."); });
+    }}, "Remplacer l’ancien code"),
+    h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler")
+  ));
+}
+
+/* Clé du Worker de notifications (alerte météo rouge) : à copier une
+   fois dans le secret ADMIN_CODE du Worker. Si l'ancienne migration
+   attend encore cette étape, une vérification réussie efface aussitôt
+   les anciens documents et l'empreinte de l'ancien code. */
+function adminWorkerKeyPanel(onFinished){
+  var keyBox = h("div", {class:"panel", style:"font-family:var(--font-mono); font-size:.85rem; word-break:break-all; user-select:all"}, "…");
+  var status = h("p", {class:"lede", style:"margin-top:10px"});
+  var wk = null;
+  adminWorkerKey(adminSessionCode).then(function(k){ wk = k; keyBox.textContent = k; });
+  var checkBtn;
+  var el = h("div", null,
+    h("p", {class:"lede"}, "Sur le PC, dans le dossier cph-push-worker : tapez la commande ci-dessous, puis collez la clé quand elle est demandée et validez."),
+    h("div", {class:"panel", style:"font-family:var(--font-mono); font-size:.85rem"}, "npx wrangler secret put ADMIN_CODE"),
+    keyBox,
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ if(wk) copyText(wk); }}, "Copier la clé"),
+    checkBtn = h("button", {class:"sheet-btn accent", style:"margin-top:8px", onclick:function(){
+      checkBtn.disabled = true; checkBtn.textContent = "Vérification…";
+      adminCheckWorkerKey(adminSessionCode).then(function(ok){
+        if(!ok){
+          checkBtn.disabled = false; checkBtn.textContent = "Vérifier la clé du Worker";
+          status.textContent = "Le Worker n’a pas encore la nouvelle clé. Refaites la commande ci-dessus, attendez quelques secondes, puis vérifiez de nouveau.";
+          return;
+        }
+        return adminReadIndex(adminSessionCode).then(function(idx){
+          if(!idx.legacyPending) return;
+          status.textContent = "Clé reconnue. Suppression des anciennes copies…";
+          return adminCleanupLegacy(adminSessionCode);
+        }).then(function(){
+          checkBtn.textContent = "Clé reconnue";
+          status.textContent = "Le Worker a la nouvelle clé : l’alerte météo rouge fonctionne avec la nouvelle protection. Les anciennes copies protégées par le code à 8 chiffres sont supprimées.";
+          if(onFinished) onFinished();
+        });
+      }).catch(function(){
+        checkBtn.disabled = false; checkBtn.textContent = "Vérifier la clé du Worker";
+        status.textContent = "Vérification impossible pour le moment (connexion ?).";
+      });
+    }}, "Vérifier la clé du Worker"),
+    status
+  );
+  return el;
+}
+function openAdminWorkerKeySheet(){
+  openSheet("Clé de l’alerte météo (Worker)", h("div", null,
+    adminWorkerKeyPanel(function(){ if(navStack[navStack.length-1]==="sysadmin-panel") render("sysadmin-panel"); }),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer")
+  ));
+}
+
+/* Passage de l'ancien code à 8 chiffres à la phrase de passe : choix de
+   la phrase, code de secours, reprise de toutes les données protégées,
+   puis clé du Worker. */
+function openAdminMigrationSheet(oldCode, onDone){
+  var body = h("div", null);
+  var master = adminNewMasterKey();
+  var passphrase = null, recovery = adminNewRecoveryCode();
+  function stepPassphrase(){
+    clear(body);
+    var fields = adminPassphraseFields();
+    body.appendChild(h("p", {class:"lede"}, "L’espace administrateur passe à une protection plus solide : une phrase de passe que vous choisissez remplace définitivement le code à 8 chiffres."));
+    body.appendChild(fields.el);
+    body.appendChild(h("p", {class:"footnote"}, "Une petite phrase que vous seul connaissez, d’au moins 14 caractères, avec des lettres. Elle n’est enregistrée nulle part."));
+    body.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
+      var v = fields.read();
+      if(!v) return;
+      passphrase = v;
+      stepRecovery();
+    }}, "Continuer"));
+    body.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Plus tard"));
+    setTimeout(fields.focus, 50);
+  }
+  function stepRecovery(){
+    clear(body);
+    var go;
+    body.appendChild(h("p", {class:"lede"}, "Voici votre code de secours. Il permet, si vous oubliez la phrase de passe, d’en choisir une nouvelle sans rien perdre. Sans lui, un oubli rendrait les fiches déplacements illisibles et obligerait à ressaisir le code de chaque section."));
+    body.appendChild(adminRecoveryCodeBlock(recovery, function(ok){ go.disabled = !ok; }));
+    body.appendChild(go = h("button", {class:"sheet-btn accent", style:"margin-top:12px", disabled:"disabled", onclick:run}, "Protéger l’espace administrateur"));
+    body.appendChild(h("button", {class:"sheet-btn ghost", onclick:stepPassphrase}, "Retour"));
+  }
+  function run(){
+    clear(body);
+    var log = h("div", {class:"footnote", style:"margin-top:8px"});
+    body.appendChild(h("p", {class:"lede"}, "Mise en place en cours… ne fermez pas l’application."));
+    body.appendChild(log);
+    function line(t){ log.appendChild(h("div", null, "✓ "+t)); }
+    /* Les coffres d'abord : la clé maîtresse est ainsi récupérable même si
+       la suite est interrompue. Les anciens documents ne sont effacés
+       qu'à la toute fin (adminCleanupLegacy), une fois le Worker à jour. */
+    adminWriteSecretVault("pass", passphrase, ADMIN_PASS_SALT, master).then(function(passId){
+      return adminWriteSecretVault("recovery", recovery, ADMIN_RECOVERY_SALT, master).then(function(recId){
+        return adminWriteIndex(master, { pass:passId, recovery:recId, legacyPending:true, migratedAt:new Date().toISOString() });
+      });
+    }).then(function(){
+      line("Phrase de passe et code de secours enregistrés");
+      return adminMigrateLegacyData(oldCode, master, line);
+    }).then(function(report){
+      return window.__fbFirestore.setAdminConfig({ adminVersion:2 }).then(function(){ return report; });
+    }).then(function(report){
+      adminSessionCode = master;
+      clear(body);
+      body.appendChild(h("p", {class:"lede"}, "La phrase de passe protège désormais l’espace administrateur. Le code à 8 chiffres ne fonctionne plus."));
+      var summary = h("div", {class:"panel", style:"display:flex; flex-direction:column; gap:8px"});
+      summary.appendChild(h("div", {class:"rc-sub"}, report.sections.length ? "Sections reprises : "+report.sections.join(", ")+"." : "Aucune section indexée trouvée."));
+      if(report.pins.length) summary.appendChild(h("div", {class:"rc-sub"}, "Codes personnels mémorisés repris : "+report.pins.join(", ")+"."));
+      if(report.pca.length) summary.appendChild(h("div", {class:"rc-sub"}, "Fiches déplacements reprises : "+report.pca.join(", ")+"."));
+      if(report.unreadable.length) summary.appendChild(h("div", {class:"rc-sub"}, "Illisibles avec l’ancien code (à réindexer avec le code de section si besoin) : "+report.unreadable.join(", ")+"."));
+      body.appendChild(summary);
+      body.appendChild(h("div", {class:"section-title"}, "Dernière étape : la clé de l’alerte météo"));
+      body.appendChild(h("p", {class:"lede"}, "Le Worker de notifications doit recevoir sa nouvelle clé, sinon l’alerte météo rouge s’arrête. Vous pouvez aussi le faire plus tard depuis Espace administrateur → Sécurité."));
+      body.appendChild(adminWorkerKeyPanel());
+      body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:function(){ closeSheet(); if(onDone) onDone(); }}, "Continuer vers l’espace administrateur"));
+    }).catch(function(err){
+      clear(body);
+      body.appendChild(h("p", {class:"lede"}, "La mise en place s’est interrompue (connexion ?). Rien n’a été supprimé : saisissez de nouveau l’ancien code à 8 chiffres pour reprendre."));
+      body.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Fermer"));
+    });
+  }
+  openSheet("Nouvelle protection de l’espace administrateur", body);
+  stepPassphrase();
+}
+
+/* « Reprendre les anciennes données » (Sécurité), tant que les anciens
+   documents n'ont pas été effacés : par exemple pour un CPH consulté
+   depuis un autre appareil. Demande l'ancien code une dernière fois. */
+function openAdminResumeLegacySheet(){
+  var input = h("input", {type:"password", inputmode:"numeric", maxlength:"8", placeholder:"Ancien code (8 chiffres)", style:"font-family:var(--font-mono); letter-spacing:3px; text-align:center"});
+  var log = h("div", {class:"footnote"});
+  var btn;
+  openSheet("Reprendre les anciennes données", h("div", null,
+    h("p", {class:"lede"}, "Saisissez l’ancien code à 8 chiffres pour reprendre sous la phrase de passe ce qu’il protégeait encore."),
+    input,
+    btn = h("button", {class:"sheet-btn accent", style:"margin-top:12px", onclick:function(){
+      var v = input.value.trim();
+      if(!/^\d{8}$/.test(v)){ toast("8 chiffres attendus."); return; }
+      btn.disabled = true;
+      window.__fbFirestore.getAdminConfig().then(function(cfg){
+        var expected = (cfg && cfg.codeHash) || ADMIN_CODE_BOOTSTRAP_HASH;
+        return hashAdminCode(v).then(function(hash){
+          if(hash!==expected){ btn.disabled = false; toast("Ce n’est pas l’ancien code."); return; }
+          return adminMigrateLegacyData(v, adminSessionCode, function(t){ log.appendChild(h("div", null, "✓ "+t)); }).then(function(report){
+            log.appendChild(h("div", null, "Terminé : "+(report.sections.length+report.pins.length+report.pca.length)+" élément(s) repris."));
+          });
+        });
+      }).catch(function(){ btn.disabled = false; toast("Impossible pour le moment (connexion ?)."); });
+    }}, "Reprendre"),
+    log,
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer")
   ));
 }
 
@@ -4237,27 +5421,6 @@ function openAdminCodeGateSheet(onVerified){
 function openAdminEntryPoint(){
   if(adminSessionCode){ go("sysadmin-panel"); return; }
   openAdminCodeGateSheet(function(){ go("sysadmin-panel"); });
-}
-
-function openChangeAdminCodeSheet(){
-  var codeIn = h("input", {type:"password", inputmode:"numeric", pattern:"[0-9]*", maxlength:"8",
-    placeholder:"Nouveau code (8 chiffres)", style:"font-family:var(--font-mono); letter-spacing:3px; text-align:center"});
-  var confirmIn = h("input", {type:"password", inputmode:"numeric", pattern:"[0-9]*", maxlength:"8",
-    placeholder:"Confirmez le nouveau code", style:"font-family:var(--font-mono); letter-spacing:3px; text-align:center; margin-top:8px"});
-  openSheet("Modifier le code administrateur", h("div", null,
-    h("p", {class:"lede"}, "Le nouveau code s'applique immédiatement, y compris depuis un autre appareil. Les sections déjà indexées avec l'ancien code ne seront retrouvables par CPH + section qu'après avoir été réindexées avec leur code."),
-    codeIn, confirmIn,
-    h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:function(){
-      var code = codeIn.value.trim();
-      if(!/^\d{8}$/.test(code)){ toast("Le code comporte 8 chiffres."); return; }
-      if(code!==confirmIn.value.trim()){ toast("Les deux codes ne correspondent pas."); return; }
-      changeAdminCode(code).then(function(){
-        closeSheet();
-        toast("Code administrateur modifié.");
-      }).catch(function(){ toast("Impossible de modifier le code pour le moment (connexion ?)."); });
-    }}, "Valider le nouveau code"),
-    h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler")
-  ));
 }
 
 /* Désignation de LA personne administrateur de l'application (voir échange
@@ -4492,6 +5655,9 @@ function refreshAdminBuffer(){
          le commentaire sur state.exchangeLog (DEFAULT_STATE). */
       adminBuffer.exchangeLog = sanitizeExchangeLogArray(result.payload && result.payload.exchangeLog);
     }
+    /* Référence de l'ENVOI SANS ÉCRASEMENT : ce qui diffère d'elle au
+       moment d'un envoi est « ce que l'administrateur a modifié ». */
+    adminBuffer.baseSnapshot = result ? JSON.stringify(adminPayloadFromBuffer(adminBuffer)) : null;
     adminBuffer.presence = (presenceDoc && presenceDoc.members) || {};
     adminBuffer.loaded = true;
     render("sysadmin-section");
@@ -4501,12 +5667,19 @@ function refreshAdminBuffer(){
     render("sysadmin-section");
   });
 }
+/* ENVOI SANS ÉCRASEMENT (décembre 2026) : la version en ligne est relue
+   et seules les modifications faites ici depuis le dernier chargement
+   (adminBuffer.baseSnapshot) y sont appliquées — voir syncPushMerged. */
 function pushAdminBuffer(){
   if(!adminBuffer) return Promise.reject(new Error("no-admin-buffer"));
-  return pushSectionSyncPayload(adminBuffer.sectionCode, adminBuffer.cph, adminBuffer.section, {
-    sectionMembers: adminBuffer.sectionMembers, planning: adminBuffer.planning, sectionSettings: adminBuffer.sectionSettings,
-    deliberations: adminBuffer.deliberations, exchangeLog: adminBuffer.exchangeLog
-  });
+  /* Jamais d'envoi tant que la section n'a pas été chargée avec succès :
+     une copie vide (chargement échoué, hors connexion) serait sinon prise
+     pour « tout supprimer ». baseSnapshot vaut null (et non undefined)
+     pour une section dont le document n'existe pas encore. */
+  if(adminBuffer.baseSnapshot===undefined) return Promise.reject(new Error("not-loaded"));
+  var t = adminSyncTarget();
+  if(syncConflictOpen[t.key]){ var e = new Error("sync-cancelled"); e.syncCancelled = true; return Promise.reject(e); }
+  return syncPushMerged(t);
 }
 
 /* Pendant, côté espace administrateur, de scheduleSectionAutoPush /
@@ -4537,7 +5710,8 @@ function runAdminAutoPush(){
     if(buf.sectionSettings.cphDirectoryCode){
       publishCphDirectoryEntry(buf.cph, buf.section, buf.sectionSettings.cphDirectoryCode, buf.sectionMembers);
     }
-  }).catch(function(){
+  }).catch(function(err){
+    if(isSyncCancelled(err) || adminBuffer!==buf) return;
     adminAutoPushRetryTimer = setTimeout(runAdminAutoPush, SECTION_AUTO_PUSH_RETRY_MS);
   });
 }
@@ -4780,6 +5954,9 @@ function openAdminMemberForm(existing){
   }
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
   form.appendChild(actions);
+  /* Trace « Dernière modification » (ENVOI SANS ÉCRASEMENT), visible des
+     seules présidences et de l'administrateur — voir canSeeEditTrace. */
+  if(isEdit){ var traceNote = editTraceFootnote([existing]); if(traceNote) form.appendChild(traceNote); }
 
   openSheet(isEdit ? "Modifier le conseiller" : "Nouveau conseiller", form);
 }
@@ -4797,27 +5974,10 @@ function openAdminMemberForm(existing){
 
 /* --- Écrans (sheets) et actions déclenchés depuis Réglages > Synchronisation --- */
 
-function openCreateSectionSyncSheet(){
-  if(!syncAvailable()){ toast("Synchronisation indisponible pour le moment (vérifiez votre connexion)."); return; }
-  var cph = cphLabel(state.profile) || state.profile.cph || "";
-  var section = state.profile.section || "";
-  openSheet("Créer un espace pour ma section", h("div", null,
-    h("p", {class:"lede"}, "Un nouveau code va être généré pour "+(section ? ("la section "+section+(cph?" — "+cph:"")) : (cph||"votre section"))+". Partagez-le ensuite avec le vice-président et les conseillers : en le saisissant à leur tour (« Rejoindre avec un code »), ils recevront automatiquement l'annuaire et le planning, et resteront à jour par la suite."),
-    h("button", {class:"sheet-btn accent", onclick:function(){
-      var code = generateSectionCode();
-      pushSectionSync(code, cph, section).then(function(){
-        state.sync.sectionCode = code;
-        markSyncDone();
-        closeSheet();
-        toast("Espace créé — pensez à partager le code ci-dessous.");
-        render(navStack[navStack.length-1]);
-      }).catch(function(err){
-        toast("Impossible de créer l'espace pour le moment (pas de connexion ?).");
-      });
-    }}, "Générer et activer"),
-    h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler")
-  ));
-}
+/* openCreateSectionSyncSheet (création d'un espace depuis Réglages)
+   n'était plus appelée nulle part — retirée lors de l'ENVOI SANS
+   ÉCRASEMENT (décembre 2026) : la création d'une section se fait depuis
+   l'espace administrateur. */
 
 /* onJoined (optionnel) est prévenu une fois l'ensemble du parcours terminé :
    espace rejoint ET fiche personnelle choisie (ou explicitement passée via
@@ -4968,12 +6128,15 @@ function runSectionAutoPush(){
   if(state.sync.revoked || !state.sync.sectionCode || !syncAvailable()) return;
   var cph = cphLabel(state.profile) || state.profile.cph || "";
   var section = state.profile.section || "";
-  pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
-    markSyncDone();
+  pushSectionSync().then(function(){
     if(state.sectionSettings.cphDirectoryCode){
       publishCphDirectoryEntry(cph, section, state.sectionSettings.cphDirectoryCode, state.sectionMembers);
     }
-  }).catch(function(){
+  }).catch(function(err){
+    /* Choix remis à plus tard dans la fenêtre de conflit : on ne relance
+       pas tout seul (la question reviendrait aussitôt) — la prochaine
+       modification locale, ou le bouton d'envoi, la reposera. */
+    if(isSyncCancelled(err)) return;
     /* Best-effort et silencieux : un échec ponctuel (hors ligne...) ne
        doit ni bloquer l'utilisateur ni le harceler de toasts d'erreur à
        chaque tentative — une nouvelle tentative reprendra automatiquement
@@ -4989,14 +6152,14 @@ function pushToSectionNow(){
   clearTimeout(sectionAutoPushRetryTimer);
   var cph = cphLabel(state.profile) || state.profile.cph || "";
   var section = state.profile.section || "";
-  pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
-    markSyncDone();
+  pushSectionSync().then(function(){
     toast("Données envoyées — les autres acteurs les recevront à leur prochaine récupération.");
     render("settings");
     if(state.sectionSettings.cphDirectoryCode){
       publishCphDirectoryEntry(cph, section, state.sectionSettings.cphDirectoryCode, state.sectionMembers);
     }
   }).catch(function(err){
+    if(isSyncCancelled(err)) return;
     toast("Échec de l'envoi — vérifiez votre connexion.");
   });
 }
@@ -5219,9 +6382,11 @@ function refereSyncPayloadFromState(){
   return { sectionMembers: state.refereMembers, planning: state.referePlanning };
 }
 
-function markRefereSyncDone(){
+function markRefereSyncDone(baseOverride){
   state.refereSync.lastSyncAt = new Date().toISOString();
-  state.refereSync.lastSyncedSnapshot = JSON.stringify(refereSyncPayloadFromState());
+  state.refereSync.lastSyncedSnapshot = baseOverride
+    ? JSON.stringify({ sectionMembers: normalizeRefereMembers(baseOverride.sectionMembers), planning: normalizeReferePlanning(baseOverride.planning) })
+    : JSON.stringify(refereSyncPayloadFromState());
   saveState();
 }
 
@@ -5782,14 +6947,25 @@ function hideToastNow(){
   if(t) t.classList.remove("show");
 }
 
+/* Fonction appelée une seule fois quand la fenêtre en cours se ferme
+   SANS que son propre bouton de validation ait été utilisé (zone grisée,
+   « Décider plus tard », ou remplacement par une autre fenêtre) — sert à
+   la fenêtre de conflit de l'ENVOI SANS ÉCRASEMENT. */
+var sheetCloseHook = null;
+function runSheetCloseHook(){
+  var fn = sheetCloseHook;
+  sheetCloseHook = null;
+  if(fn){ try{ fn(); }catch(e){ if(window.console && console.warn) console.warn(e); } }
+}
 function openSheet(title, contentEl){
+  runSheetCloseHook();
   var wrap = document.getElementById("sheet-content");
   clear(wrap);
   if(title) wrap.appendChild(h("h2", null, title));
   wrap.appendChild(contentEl);
   document.getElementById("sheet-overlay").classList.add("open");
 }
-function closeSheet(){ document.getElementById("sheet-overlay").classList.remove("open"); }
+function closeSheet(){ document.getElementById("sheet-overlay").classList.remove("open"); runSheetCloseHook(); }
 document.getElementById("sheet-overlay").addEventListener("click", function(e){
   if(e.target.id==="sheet-overlay") closeSheet();
 });
@@ -6199,7 +7375,7 @@ renderers.onboarding = function(root){
       state.profile.cphRole = "president";
       completeOnboarding("president-cph", "settings");
     }),
-    roleCard("ic-gear", "Administrateur", "Accès réservé — code à 8 chiffres requis", function(){
+    roleCard("ic-gear", "Administrateur", "Accès réservé — phrase de passe requise", function(){
       openAdminCodeGateSheet(function(){
         completeOnboarding("admin", "sysadmin-panel");
       });
@@ -6584,7 +7760,7 @@ renderers["sysadmin-panel"] = function(root){
       h("p", null, "Session administrateur expirée."),
       h("button", {class:"btn", style:"margin-top:14px", onclick:function(){
         openAdminCodeGateSheet(function(){ render("sysadmin-panel"); });
-      }}, "Revalider le code")
+      }}, "Saisir la phrase de passe")
     ));
     return;
   }
@@ -6651,9 +7827,24 @@ renderers["sysadmin-panel"] = function(root){
 
   colSecurity.appendChild(h("div", {class:"section-title"}, "Sécurité"));
   var secPanel = h("div", {class:"panel"});
-  secPanel.appendChild(h("p", {class:"lede", style:"margin:0 0 12px"}, "Modifier le code à 8 chiffres qui protège cet espace."));
-  secPanel.appendChild(h("button", {class:"sheet-btn ghost", onclick:openChangeAdminCodeSheet}, "Modifier le code administrateur"));
-  secPanel.appendChild(h("p", {class:"lede", style:"margin:12px 0"}, "Désigner la seule personne, pour tous les CPH et toutes les sections, qui voit le bouton Administrateur sur son profil et dans ses Réglages. Le code à 8 chiffres reste seul responsable de la protection de cet espace."));
+  /* Étape restante de la migration (clé du Worker, puis suppression des
+     anciennes copies) : signalée en tête tant qu'elle n'est pas faite. */
+  var pendingBox = h("div", null);
+  secPanel.appendChild(pendingBox);
+  adminReadIndex(adminSessionCode).then(function(idx){
+    if(!idx || !idx.legacyPending) return;
+    pendingBox.appendChild(h("div", {class:"panel", style:"border-color:var(--accent); margin:0 0 12px"},
+      h("div", {class:"section-title", style:"margin-top:0"}, "Étape restante"),
+      h("p", {class:"lede"}, "Donner sa nouvelle clé au Worker de notifications (alerte météo rouge). Les anciennes copies protégées par le code à 8 chiffres seront alors supprimées."),
+      h("button", {class:"sheet-btn accent", onclick:openAdminWorkerKeySheet}, "Clé de l’alerte météo (Worker)"),
+      h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:openAdminResumeLegacySheet}, "Reprendre d’autres anciennes données")
+    ));
+  }).catch(function(){});
+  secPanel.appendChild(h("p", {class:"lede", style:"margin:0 0 12px"}, "La phrase de passe protège cet espace ; le code de secours permet d’en choisir une nouvelle en cas d’oubli."));
+  secPanel.appendChild(h("button", {class:"sheet-btn ghost", onclick:function(){ openAdminNewPassphraseSheet(false); }}, "Changer la phrase de passe"));
+  secPanel.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:openAdminNewRecoveryCodeSheet}, "Nouveau code de secours"));
+  secPanel.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:openAdminWorkerKeySheet}, "Clé de l’alerte météo (Worker)"));
+  secPanel.appendChild(h("p", {class:"lede", style:"margin:12px 0"}, "Désigner la seule personne, pour tous les CPH et toutes les sections, qui voit le bouton Administrateur sur son profil et dans ses Réglages. La phrase de passe reste seule responsable de la protection de cet espace."));
   secPanel.appendChild(h("button", {class:"sheet-btn ghost", onclick:openDesignateAdminSheet}, "Désigner l'administrateur"));
   secPanel.appendChild(h("button", {class:"sheet-btn danger", style:"margin-top:8px", onclick:function(){
     adminSessionCode = null; adminBuffer = null; clearAdminAutoPush();
@@ -6832,8 +8023,9 @@ renderers["sysadmin-section"] = function(root){
       if(adminBuffer.sectionSettings.cphDirectoryCode){
         publishCphDirectoryEntry(adminBuffer.cph, adminBuffer.section, adminBuffer.sectionSettings.cphDirectoryCode, adminBuffer.sectionMembers);
       }
-    }).catch(function(){
+    }).catch(function(err){
       saveBtn.disabled = false;
+      if(isSyncCancelled(err)) return;
       toast("Envoi impossible pour le moment (connexion ?).");
     });
   }}, "Enregistrer et synchroniser"));
@@ -7059,8 +8251,9 @@ function renderAdminReferesLanding(root){
     pushAdminBuffer().then(function(){
       saveBtn.disabled = false;
       toast("Modifications envoyées.");
-    }).catch(function(){
+    }).catch(function(err){
       saveBtn.disabled = false;
+      if(isSyncCancelled(err)) return;
       toast("Envoi impossible pour le moment (connexion ?).");
     });
   }}, "Enregistrer et synchroniser"));
@@ -7703,19 +8896,17 @@ function activateCphDirectory(){
   others.forEach(function(sectionName){
     lookupAdminRegistry(adminSessionCode, cph, sectionName).then(function(sectionCode){
       if(!sectionCode){ missCount++; if(--pending===0) finish(); return; }
-      pullSectionSync(sectionCode).then(function(result){
-        var payload = (result && result.payload) || {};
-        var members = Array.isArray(payload.sectionMembers) ? payload.sectionMembers : [];
-        var planning = Array.isArray(payload.planning) ? payload.planning : [];
-        var settings = sanitizeSectionSettings(payload.sectionSettings);
-        settings.cphDirectoryCode = code;
-        var deliberations = Array.isArray(payload.deliberations) ? payload.deliberations : [];
-        var exchangeLog = Array.isArray(payload.exchangeLog) ? payload.exchangeLog : [];
-        return pushSectionSyncPayload(sectionCode, cph, sectionName, {
-          sectionMembers: members, planning: planning, sectionSettings: settings, deliberations: deliberations, exchangeLog: exchangeLog
-        }).then(function(){
-          return publishCphDirectoryEntry(cph, sectionName, code, members);
-        });
+      /* ENVOI SANS ÉCRASEMENT : réglage modifié directement sur la
+         version en ligne (relue et réécrite en une seule opération), sans
+         toucher au reste de la section. */
+      var membersAfter = [];
+      syncMutateRemote(sectionCode, cph, sectionName, function(payload){
+        payload.sectionSettings = sanitizeSectionSettings(payload.sectionSettings);
+        payload.sectionSettings.cphDirectoryCode = code;
+        membersAfter = Array.isArray(payload.sectionMembers) ? payload.sectionMembers : [];
+      }).then(function(written){
+        if(!written) throw new Error("introuvable");
+        return publishCphDirectoryEntry(cph, sectionName, code, membersAfter);
       }).then(function(){
         okCount++; if(--pending===0) finish();
       }).catch(function(){
@@ -8279,19 +9470,13 @@ function propagateSectionSettingsPatchToAllSections(cph, patchSettings, onDone){
   others.forEach(function(sectionName){
     lookupAdminRegistry(adminSessionCode, cph, sectionName).then(function(sectionCode){
       if(!sectionCode){ settle(); return; }
-      pullSectionSync(sectionCode).then(function(result){
-        var payload = (result && result.payload) || {};
-        var members = Array.isArray(payload.sectionMembers) ? payload.sectionMembers : [];
-        var planning = Array.isArray(payload.planning) ? payload.planning : [];
-        var settings = sanitizeSectionSettings(payload.sectionSettings);
-        patchSettings(settings);
-        var deliberations = Array.isArray(payload.deliberations) ? payload.deliberations : [];
-        var exchangeLog = Array.isArray(payload.exchangeLog) ? payload.exchangeLog : [];
-        return pushSectionSyncPayload(sectionCode, cph, sectionName, {
-          sectionMembers: members, planning: planning, sectionSettings: settings, deliberations: deliberations, exchangeLog: exchangeLog
-        });
-      }).then(function(){
-        okCount++; settle();
+      /* ENVOI SANS ÉCRASEMENT : voir activateCphDirectory ci-dessus. */
+      syncMutateRemote(sectionCode, cph, sectionName, function(payload){
+        payload.sectionSettings = sanitizeSectionSettings(payload.sectionSettings);
+        patchSettings(payload.sectionSettings);
+      }).then(function(written){
+        if(written) okCount++;
+        settle();
       }).catch(settle);
     }).catch(settle);
   });
@@ -9365,20 +10550,19 @@ function deliberationCountsStatRow(counts){
 function saveAndPushDeliberations(successMsg, failureNoun){
   saveState();
   toast(successMsg+" — envoi à la section en cours…");
-  var cph = cphLabel(state.profile) || state.profile.cph || "";
-  var section = state.profile.section || "";
-  pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
-    markSyncDone();
+  pushSectionSync().then(function(){
     toast(successMsg+" et envoyé à la section.");
     render(navStack[navStack.length-1]);
-  }).catch(function(){
+  }).catch(function(err){
     render(navStack[navStack.length-1]);
+    if(isSyncCancelled(err)) return;
     openSheet("Envoi à la section échoué", h("div", null,
       h("p", {class:"lede"}, failureNoun+" est bien enregistré sur cet appareil, mais l’envoi à la section a échoué — vérifiez votre connexion."),
       h("button", {class:"sheet-btn accent", onclick:function(){
-        pushSectionSync(state.sync.sectionCode, cphLabel(state.profile) || state.profile.cph || "", state.profile.section || "").then(function(){
-          markSyncDone(); closeSheet(); toast("Envoyé à la section.");
-        }).catch(function(){ toast("Échec de l’envoi — réessayez plus tard."); });
+        closeSheet();
+        pushSectionSync().then(function(){
+          toast("Envoyé à la section.");
+        }).catch(function(e2){ if(!isSyncCancelled(e2)) toast("Échec de l’envoi — réessayez plus tard."); });
       }}, "Réessayer l’envoi"),
       h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Plus tard")
     ));
@@ -10229,10 +11413,10 @@ renderers["cph-section-stats"] = function(root){
   var cph = state.profile.cph || "Béziers";
 
   if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Choisissez une section du CPH de "+cph+" pour voir son détail complet — cette vue demande le code administrateur à 8 chiffres, seule clé permettant de déchiffrer une autre section que la vôtre."));
+    root.appendChild(h("p", {class:"lede"}, "Choisissez une section du CPH de "+cph+" pour voir son détail complet — cette vue demande la phrase de passe administrateur, seule clé permettant de déchiffrer une autre section que la vôtre."));
     root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
       openAdminCodeGateSheet(function(){ cphSectionStatsState = { loading:false, cph:null, section:null, data:null, year:null }; render("cph-section-stats"); });
-    }}, "Entrer le code administrateur"));
+    }}, "Saisir la phrase de passe administrateur"));
     return;
   }
 
@@ -10361,10 +11545,10 @@ renderers["cph-overview-stats"] = function(root){
   var cph = cphOverviewStatsState.cph || state.profile.cph || "Béziers";
 
   if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc le code administrateur à 8 chiffres, seule clé permettant de déchiffrer les autres sections."));
+    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
     root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
       openAdminCodeGateSheet(function(){ cphOverviewStatsState = { loading:false, cph:cph, data:null, year:null }; render("cph-overview-stats"); });
-    }}, "Entrer le code administrateur"));
+    }}, "Saisir la phrase de passe administrateur"));
     return;
   }
 
@@ -10557,10 +11741,10 @@ renderers["cph-sections-presidents"] = function(root){
   var cph = state.profile.cph || "Béziers";
 
   if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc le code administrateur à 8 chiffres, seule clé permettant de déchiffrer les autres sections."));
+    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
     root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
       openAdminCodeGateSheet(function(){ cphSectionsPresidentsState = { loading:false, data:null, cph:null }; render("cph-sections-presidents"); });
-    }}, "Entrer le code administrateur"));
+    }}, "Saisir la phrase de passe administrateur"));
     return;
   }
 
@@ -11215,10 +12399,10 @@ renderers["cph-syndicat-stats"] = function(root){
   var cph = state.profile.cph || "Béziers";
 
   if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc le code administrateur à 8 chiffres, seule clé permettant de déchiffrer les autres sections."));
+    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
     root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
       openAdminCodeGateSheet(function(){ cphSyndicatStatsState = { loading:false, data:null, cph:null }; render("cph-syndicat-stats"); });
-    }}, "Entrer le code administrateur"));
+    }}, "Saisir la phrase de passe administrateur"));
     return;
   }
 
@@ -11288,10 +12472,10 @@ renderers["cph-deliberations-stats"] = function(root){
   var cph = state.profile.cph || "Béziers";
 
   if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc le code administrateur à 8 chiffres, seule clé permettant de déchiffrer les autres sections."));
+    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
     root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
       openAdminCodeGateSheet(function(){ cphDeliberationsStatsState = { loading:false, data:null, cph:null }; render("cph-deliberations-stats"); });
-    }}, "Entrer le code administrateur"));
+    }}, "Saisir la phrase de passe administrateur"));
     return;
   }
 
@@ -11398,10 +12582,10 @@ renderers["cph-vacation-stats"] = function(root){
   var cph = state.profile.cph || "Béziers";
 
   if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc le code administrateur à 8 chiffres, seule clé permettant de déchiffrer les autres sections."));
+    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
     root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
       openAdminCodeGateSheet(function(){ cphVacationStatsState = { loading:false, data:null, cph:null }; render("cph-vacation-stats"); });
-    }}, "Entrer le code administrateur"));
+    }}, "Saisir la phrase de passe administrateur"));
     return;
   }
 
@@ -13329,6 +14513,9 @@ function openSectionMemberForm(existing){
   }
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
   form.appendChild(actions);
+  /* Trace « Dernière modification » (ENVOI SANS ÉCRASEMENT), visible des
+     seules présidences et de l'administrateur — voir canSeeEditTrace. */
+  if(isEdit){ var traceNote = editTraceFootnote([existing]); if(traceNote) form.appendChild(traceNote); }
 
   openSheet(isEdit ? "Modifier le conseiller" : "Nouveau conseiller", form);
 }
@@ -14305,6 +15492,7 @@ function openPlanningForm(existing, defaultType, prefill){
   }
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
   form.appendChild(actions);
+  if(isEdit){ var traceNote = editTraceFootnote([existing]); if(traceNote) form.appendChild(traceNote); }
 
   openSheet(isEdit ? "Modifier la date" : "Nouvelle date", form);
 }
@@ -14924,92 +16112,121 @@ function openExchangeTargetPicker(myEntry, meMember, candidateMember){
   openSheet("Choisir l’audience", body);
 }
 
-/* Applique réellement l'échange : remplace, dans chacune des deux lignes
-   réelles de state.planning, l'un des deux conseillers par l'autre (rôle
-   et collège de la ligne inchangés — voir commentaire du module) puis
-   enregistre et pousse immédiatement vers Firestore (comme « Envoyer ma
-   version actuelle » en Réglages, ouvert à tout acteur synchronisé). En
-   cas d'échec d'envoi (hors ligne, par exemple), l'échange reste appliqué
-   localement — jamais perdu — avec une invitation claire à renvoyer
-   depuis Réglages dès que possible, plutôt que de faire disparaître
-   silencieusement le travail de négociation qui vient d'aboutir. */
+/* Applique réellement l'échange — depuis l'ENVOI SANS ÉCRASEMENT
+   (décembre 2026), directement sur la version EN LIGNE la plus récente
+   du planning, et non plus sur la copie de cet appareil : la copie
+   locale d'un conseiller peut dater de plusieurs heures, et l'envoyer
+   entière effaçait les modifications faites entre-temps par la
+   présidence. Avant d'échanger, on vérifie sur cette version fraîche que
+   l'échange tient toujours (choix de l'utilisateur, 13/12/2026) : les
+   deux audiences existent encore aux mêmes dates, chacun y occupe
+   toujours sa place, et personne n'est désormais pris ailleurs le même
+   jour. Sinon l'échange est refusé avec un message clair et le planning
+   de l'appareil est actualisé. Rien n'est appliqué localement tant que
+   l'écriture n'a pas réussi (hors connexion : rien ne change, on
+   réessaie plus tard). */
+function exchangeEntryHas(entry, id){
+  return !!entry && (entry.president===id || (entry.assesseurs||[]).indexOf(id)!==-1);
+}
+function exchangeBusyElsewhere(planning, memberId, date, exceptIds){
+  return (planning||[]).some(function(p){
+    return p.date===date && exceptIds.indexOf(p.id)===-1 && exchangeEntryHas(p, memberId);
+  });
+}
+function exchangeSwapIn(entry, oldId, newId){
+  if(entry.president===oldId) entry.president = newId;
+  entry.assesseurs = (entry.assesseurs||[]).map(function(id){ return id===oldId ? newId : id; });
+}
+function exchangeImpossibleError(){
+  var e = new Error("echange-impossible");
+  e.syncImpossible = true;
+  return e;
+}
+function openExchangeNoLongerPossibleSheet(kindLabel){
+  maybeAutoPullSection(true);
+  openSheet(kindLabel+" impossible", h("div", null,
+    h("p", {class:"lede"}, "Le planning de la section a changé entre-temps : "+(kindLabel==="Échange" ? "cet échange" : "ce remplacement")+" n’est plus possible tel quel. Rien n’a été modifié."),
+    h("p", {class:"lede"}, "Votre planning vient d’être actualisé : vérifiez votre audience, puis refaites une demande si besoin."),
+    h("button", {class:"sheet-btn primary", style:"margin-top:8px", onclick:function(){ closeSheet(); render("mon-planning"); }}, "Voir mon planning")
+  ));
+}
+function openExchangeOfflineSheet(kindLabel, retry){
+  openSheet(kindLabel+" non enregistré", h("div", null,
+    h("p", {class:"lede"}, "L’envoi à la section a échoué — vérifiez votre connexion. Rien n’a été modifié pour l’instant."),
+    h("button", {class:"sheet-btn accent", onclick:function(){ closeSheet(); retry(); }}, "Réessayer"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Plus tard")
+  ));
+}
 function performExchange(myEntry, meMember, candidateEntry, candidateMember){
   if(state.sync.revoked) return; // écran de blocage géré par render() — ne devrait jamais être atteignable ici
-  function swapIn(entry, oldId, newId){
-    if(entry.president===oldId) entry.president = newId;
-    entry.assesseurs = (entry.assesseurs||[]).map(function(id){ return id===oldId ? newId : id; });
-  }
-  swapIn(myEntry, meMember.id, candidateMember.id);
-  swapIn(candidateEntry, candidateMember.id, meMember.id);
+  var myId = meMember.id, candId = candidateMember.id;
+  var mine0 = { id:myEntry.id, date:myEntry.date, type:myEntry.type };
+  var theirs0 = { id:candidateEntry.id, date:candidateEntry.date, type:candidateEntry.type };
   var cph = cphLabel(state.profile) || state.profile.cph || "";
-  var section = state.profile.section || "";
-  notifySectionLeadersOfExchange(state.sync.sectionCode, cph, meMember.college, [meMember.id, candidateMember.id], [
-    {type:myEntry.type, date:myEntry.date},
-    {type:candidateEntry.type, date:candidateEntry.date}
-  ]);
-  state.exchangeLog.push({ date: todayISO(), kind:"exchange", college: meMember.college||"" });
-  saveState();
   closeSheet();
-  toast("Échange enregistré — envoi à la section en cours…");
-  pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
-    markSyncDone();
+  toast("Échange en cours d’enregistrement…");
+  syncApplyOperation(sectionSyncTarget(), "échange", function(payload, stamp){
+    var plan = payload.planning || [];
+    var mine = plan.filter(function(p){ return p.id===mine0.id; })[0];
+    var theirs = plan.filter(function(p){ return p.id===theirs0.id; })[0];
+    if(!mine || !theirs || mine.date!==mine0.date || mine.type!==mine0.type || theirs.date!==theirs0.date || theirs.type!==theirs0.type) throw exchangeImpossibleError();
+    if(!exchangeEntryHas(mine, myId) || !exchangeEntryHas(theirs, candId)) throw exchangeImpossibleError();
+    /* Le collègue a été ajouté entre-temps à MON audience (ou moi à la
+       sienne) : l'échange y mettrait deux fois la même personne. */
+    if(exchangeEntryHas(mine, candId) || exchangeEntryHas(theirs, myId)) throw exchangeImpossibleError();
+    var both = [mine.id, theirs.id];
+    if(exchangeBusyElsewhere(plan, candId, mine.date, both) || exchangeBusyElsewhere(plan, myId, theirs.date, both)) throw exchangeImpossibleError();
+    exchangeSwapIn(mine, myId, candId);
+    exchangeSwapIn(theirs, candId, myId);
+    syncStampEntry(mine, stamp);
+    syncStampEntry(theirs, stamp);
+    payload.exchangeLog = (payload.exchangeLog||[]).concat([{ date: todayISO(), kind:"exchange", college: meMember.college||"" }]);
+  }).then(function(){
+    notifySectionLeadersOfExchange(state.sync.sectionCode, cph, meMember.college, [myId, candId], [
+      {type:mine0.type, date:mine0.date},
+      {type:theirs0.type, date:theirs0.date}
+    ]);
     toast("Échange enregistré et envoyé à la section.");
     render("mon-planning");
   }).catch(function(err){
-    /* Un simple renvoi vers « Réglages > Synchronisation > Envoyer mes
-       modifications » ne convient plus ici : ce bouton est désormais
-       réservé à président(e)/vice-président(e) (voir Réglages), alors
-       que n'importe quel conseiller synchronisé peut se retrouver ici.
-       Offrir un vrai bouton « Réessayer » sur place évite ce problème,
-       quel que soit le rôle de la personne. */
     render("mon-planning");
-    openSheet("Envoi à la section échoué", h("div", null,
-      h("p", {class:"lede"}, "L’échange est bien enregistré sur cet appareil, mais l’envoi à la section a échoué — vérifiez votre connexion."),
-      h("button", {class:"sheet-btn accent", onclick:function(){
-        pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
-          markSyncDone(); closeSheet(); toast("Échange envoyé à la section.");
-        }).catch(function(){ toast("Échec de l’envoi — réessayez plus tard."); });
-      }}, "Réessayer l’envoi"),
-      h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Plus tard")
-    ));
+    if(err && err.syncImpossible){ openExchangeNoLongerPossibleSheet("Échange"); return; }
+    openExchangeOfflineSheet("Échange", function(){ performExchange(myEntry, meMember, candidateEntry, candidateMember); });
   });
 }
 
 /* Variante à sens unique de performExchange, réservée à l'étape 1 (même
    syndicat) : le candidat prend la place de l'utilisateur sur myEntry,
    mais aucune audience ne lui est reprise en retour — donc une seule
-   ligne de state.planning est modifiée, jamais deux. Mêmes garanties que
-   performExchange par ailleurs (rôle et collège de la ligne inchangés,
-   enregistrement local immédiat puis envoi à Firestore, échange jamais
-   perdu en cas d'échec réseau). */
+   ligne du planning est modifiée, jamais deux. Mêmes garanties que
+   performExchange (appliqué sur la version en ligne, refusé si le
+   planning a changé entre-temps ou si le remplaçant est désormais pris
+   ce jour-là). */
 function performReplacement(myEntry, meMember, candidateMember){
   if(state.sync.revoked) return; // écran de blocage géré par render() — ne devrait jamais être atteignable ici
-  if(myEntry.president===meMember.id) myEntry.president = candidateMember.id;
-  myEntry.assesseurs = (myEntry.assesseurs||[]).map(function(id){ return id===meMember.id ? candidateMember.id : id; });
+  var myId = meMember.id, candId = candidateMember.id;
+  var mine0 = { id:myEntry.id, date:myEntry.date, type:myEntry.type };
   var cph = cphLabel(state.profile) || state.profile.cph || "";
-  var section = state.profile.section || "";
-  notifySectionLeadersOfExchange(state.sync.sectionCode, cph, meMember.college, [meMember.id, candidateMember.id], [
-    {type:myEntry.type, date:myEntry.date}
-  ]);
-  state.exchangeLog.push({ date: todayISO(), kind:"replacement", college: meMember.college||"" });
-  saveState();
   closeSheet();
-  toast("Remplacement enregistré — envoi à la section en cours…");
-  pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
-    markSyncDone();
+  toast("Remplacement en cours d’enregistrement…");
+  syncApplyOperation(sectionSyncTarget(), "remplacement", function(payload, stamp){
+    var plan = payload.planning || [];
+    var mine = plan.filter(function(p){ return p.id===mine0.id; })[0];
+    if(!mine || mine.date!==mine0.date || mine.type!==mine0.type || !exchangeEntryHas(mine, myId)) throw exchangeImpossibleError();
+    if(exchangeBusyElsewhere(plan, candId, mine.date, []) ) throw exchangeImpossibleError();
+    exchangeSwapIn(mine, myId, candId);
+    syncStampEntry(mine, stamp);
+    payload.exchangeLog = (payload.exchangeLog||[]).concat([{ date: todayISO(), kind:"replacement", college: meMember.college||"" }]);
+  }).then(function(){
+    notifySectionLeadersOfExchange(state.sync.sectionCode, cph, meMember.college, [myId, candId], [
+      {type:mine0.type, date:mine0.date}
+    ]);
     toast("Remplacement enregistré et envoyé à la section.");
     render("mon-planning");
   }).catch(function(err){
     render("mon-planning");
-    openSheet("Envoi à la section échoué", h("div", null,
-      h("p", {class:"lede"}, "Le remplacement est bien enregistré sur cet appareil, mais l’envoi à la section a échoué — vérifiez votre connexion."),
-      h("button", {class:"sheet-btn accent", onclick:function(){
-        pushSectionSync(state.sync.sectionCode, cph, section).then(function(){
-          markSyncDone(); closeSheet(); toast("Remplacement envoyé à la section.");
-        }).catch(function(){ toast("Échec de l’envoi — réessayez plus tard."); });
-      }}, "Réessayer l’envoi"),
-      h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Plus tard")
-    ));
+    if(err && err.syncImpossible){ openExchangeNoLongerPossibleSheet("Remplacement"); return; }
+    openExchangeOfflineSheet("Remplacement", function(){ performReplacement(myEntry, meMember, candidateMember); });
   });
 }
 
@@ -15920,7 +17137,7 @@ function pcaLoadCphData(cph){
     var data = { cph: cph, sections: r[0], referes: r[1], keyDoc: r[2], privateKey: null, keyError: false, profiles: {}, alert: null };
     var dep = pcaWeatherDepartment(data.sections);
     var alertP = dep ? window.__fbFirestore.getWeatherAlertStateDoc(dep).catch(function(){ return null; }) : Promise.resolve(null);
-    var unwrapP = data.keyDoc ? pcaUnwrapPrivateKey(adminSessionCode, data.keyDoc).then(function(k){ data.privateKey = k; }).catch(function(){ data.keyError = true; }) : Promise.resolve();
+    var unwrapP = data.keyDoc ? pcaUnwrapWithBackup(adminSessionCode, cph, data.keyDoc).then(function(k){ data.privateKey = k; }).catch(function(){ data.keyError = true; }) : Promise.resolve();
     return Promise.all([alertP, unwrapP]).then(function(rr){
       data.alert = pcaAlertFromState(rr[0], dep, Date.now());
       return pcaDecryptAllProfiles(data).then(function(){ return data; });
@@ -16114,9 +17331,10 @@ function pcaRecordLog(item){
 
 function pcaApplyReplacement(audience, seat, candidate){
   var data = pcaToolState.data;
-  return pullSectionSync(audience.code).then(function(pull){
-    if(!pull) throw new Error("introuvable");
-    var payload = pull.payload || {};
+  /* ENVOI SANS ÉCRASEMENT : vérification et remplacement faits sur la
+     version en ligne, relue et réécrite en une seule opération. */
+  var stamp = { by: syncEditorLabel(!!adminSessionCode && isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)), at: new Date().toISOString(), via: "PCA météo" };
+  return syncMutateRemote(audience.code, "", "", function(payload){
     var planning = payload.planning || [];
     var entry = planning.filter(function(e){ return e.id===seat.entryId; })[0];
     if(!entry) throw new Error("modifiee");
@@ -16127,8 +17345,9 @@ function pcaApplyReplacement(audience, seat, candidate){
     if(!newId) throw new Error("referiste");
     if(seat.slot==="president") entry.president = newId;
     else entry.assesseurs[seat.idx] = newId;
-    return pushSectionSyncPayload(audience.code, pull.cph || data.cph, pull.section || audience.sectionLabel, payload);
-  }).then(function(){
+    syncStampEntry(entry, stamp);
+  }).then(function(written){
+    if(!written) throw new Error("introuvable");
     if(seat.person && seat.person.code){
       sendPlanningNotifyBatch({ sectionCode: seat.person.code, cph: data.cph, memberId: seat.person.memberId,
         events: [{ event:"pca-stay-home", type: audience.type, date: audience.date }] });
@@ -16279,7 +17498,7 @@ function pcaKeyGate(root, data, screenId, resetState){
       h("button", {class:"sheet-btn accent", onclick:function(e){
         var b = e.currentTarget; b.disabled = true; b.textContent = "Activation…";
         pcaCreateKeyDoc(adminSessionCode).then(function(created){
-          return window.__fbFirestore.setPcaKeyDoc(pcaCphId(data.cph), created.doc);
+          return window.__fbFirestore.setPcaKeyDoc(pcaCphId(data.cph), created.doc).then(function(){ return pcaWriteBackup(adminSessionCode, data.cph, created.doc); });
         }).then(function(){
           toast("Fiches déplacements activées pour le CPH de "+data.cph+".");
           resetState(); render(screenId);
@@ -16294,14 +17513,14 @@ function pcaKeyGate(root, data, screenId, resetState){
   if(data.keyError){
     var oldIn = h("input", {type:"password", inputmode:"numeric", maxlength:"8", placeholder:"Ancien code (8 chiffres)", style:"font-family:var(--font-mono); letter-spacing:3px; text-align:center"});
     root.appendChild(h("div", {class:"panel"},
-      h("div", {class:"section-title", style:"margin-top:0"}, "Code administrateur changé"),
-      h("p", {class:"lede"}, "Les fiches déplacements de ce CPH ont été protégées avec un ancien code administrateur. Saisissez-le une fois pour les réenregistrer avec le code actuel : aucune fiche n’est perdue."),
+      h("div", {class:"section-title", style:"margin-top:0"}, "Fiches protégées par l’ancien code"),
+      h("p", {class:"lede"}, "Les fiches déplacements de ce CPH sont encore protégées par l’ancien code administrateur à 8 chiffres. Saisissez-le une fois pour les placer sous la phrase de passe : aucune fiche n’est perdue."),
       oldIn,
       h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
         var oldCode = oldIn.value.trim();
         if(!/^\d{8}$/.test(oldCode)){ toast("8 chiffres attendus."); return; }
         pcaRewrapKeyDoc(oldCode, adminSessionCode, data.keyDoc).then(function(doc){
-          return window.__fbFirestore.setPcaKeyDoc(pcaCphId(data.cph), doc);
+          return window.__fbFirestore.setPcaKeyDoc(pcaCphId(data.cph), doc).then(function(){ return pcaWriteBackup(adminSessionCode, data.cph, doc); });
         }).then(function(){
           toast("Fiches déplacements réenregistrées.");
           resetState(); render(screenId);
@@ -16319,10 +17538,10 @@ function pcaGateAndLoad(root, st, screenId, title){
   }
   var cph = st.cph || cphLabel(state.profile) || "Béziers";
   if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, title+" réunit les données de toutes les sections du CPH de "+cph+" : il demande le code administrateur à 8 chiffres."));
+    root.appendChild(h("p", {class:"lede"}, title+" réunit les données de toutes les sections du CPH de "+cph+" : il demande la phrase de passe administrateur."));
     root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
       openAdminCodeGateSheet(function(){ st.cph = cph; st.data = null; render(screenId); });
-    }}, "Entrer le code administrateur"));
+    }}, "Saisir la phrase de passe administrateur"));
     return null;
   }
   if(isDesignatedAdmin()){
@@ -16692,14 +17911,14 @@ function adminPcaMemberEditor(box, cph, sectionCode, memberId){
           h("button", {class:"sheet-btn accent", type:"button", onclick:function(e){
             var b = e.currentTarget; b.disabled = true; b.textContent = "Activation…";
             pcaCreateKeyDoc(adminSessionCode).then(function(created){
-              return window.__fbFirestore.setPcaKeyDoc(pcaCphId(cph), created.doc);
+              return window.__fbFirestore.setPcaKeyDoc(pcaCphId(cph), created.doc).then(function(){ return pcaWriteBackup(adminSessionCode, cph, created.doc); });
             }).then(function(){ toast("Fiches déplacements activées pour le CPH de "+cph+"."); load(); })
               .catch(function(){ toast("Activation impossible pour le moment."); load(); });
           }}, "Activer les fiches déplacements")
         ]);
         return;
       }
-      return pcaUnwrapPrivateKey(adminSessionCode, keyDoc).then(function(privateKey){
+      return pcaUnwrapWithBackup(adminSessionCode, cph, keyDoc).then(function(privateKey){
         return window.__fbFirestore.getPcaProfilesDoc(sectionCode).then(function(entries){
           var e = (entries || {})[memberId];
           if(!e) return null;
@@ -16714,7 +17933,7 @@ function adminPcaMemberEditor(box, cph, sectionCode, memberId){
         st.form = pcaAnswersForm(initial, true);
         show([h("p", {class:"rc-sub", style:"margin:0 0 4px"}, statusTxt+" Visible uniquement par la présidence du Conseil et l’administrateur."), st.form.el]);
       }, function(){
-        show([h("p", {class:"lede"}, "Les fiches déplacements de ce CPH ont été protégées avec un ancien code administrateur : réenregistrez-les depuis Administrer mon CPH → Fiches déplacements.")]);
+        show([h("p", {class:"lede"}, "Les fiches déplacements de ce CPH sont encore protégées par l’ancien code à 8 chiffres : réenregistrez-les depuis Administrer mon CPH → Fiches déplacements.")]);
       });
     }).catch(function(){
       show([h("p", {class:"rc-sub"}, "Fiche déplacements indisponible pour le moment (connexion ?).")]);
@@ -17445,6 +18664,8 @@ function openAudienceDetail(group, opts){
     }
   });
   body.appendChild(panel);
+  var traceNote = editTraceFootnote(COLLEGES.map(function(c){ return group.byCollege[c]; }));
+  if(traceNote) body.appendChild(traceNote);
 
   if(mergedEntryCompleteness(mergedRecordFromGroup(group)).incomplete){
     body.appendChild(h("p", {class:"footnote", style:"margin-top:8px;color:var(--red)"}, "⚠ Audience incomplète — il manque au moins un conseiller."));
@@ -18091,6 +19312,7 @@ function openAdminAudienceForm(group){
   }
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
   form.appendChild(actions);
+  if(isEdit){ var traceNote = editTraceFootnote(COLLEGES.map(function(c){ return group.byCollege[c]; })); if(traceNote) form.appendChild(traceNote); }
 
   openSheet(isEdit ? "Modifier l’audience" : "Nouvelle audience", form);
 }
@@ -18149,12 +19371,21 @@ function scheduleRefereAutoPush(){
 function runRefereAutoPush(){
   refereAutoPushTimer = null;
   if(!state.refereSync.sectionCode || state.refereSync.revoked || !syncAvailable()) return;
-  var cph = cphLabel(state.profile) || state.profile.cph || "";
-  pushSectionSyncPayload(state.refereSync.sectionCode, cph, REFERE_SECTION_KEY, refereSyncPayloadFromState()).then(function(){
-    markRefereSyncDone();
-  }).catch(function(){
+  pushRefereSync().catch(function(err){
+    if(isSyncCancelled(err)) return;
     refereAutoPushRetryTimer = setTimeout(runRefereAutoPush, SECTION_AUTO_PUSH_RETRY_MS);
   });
+}
+/* ENVOI SANS ÉCRASEMENT pour l'espace des référés : la liste des
+   référistes, gérée par l'administrateur, n'est plus renvoyée telle que
+   connue de cet appareil (elle aurait pu effacer un ajout récent) — seules
+   les modifications faites ici depuis la dernière synchronisation sont
+   appliquées à la version en ligne. */
+function pushRefereSync(){
+  if(!state.refereSync.sectionCode) return Promise.reject(new Error("no-refere"));
+  var t = refereSyncTarget();
+  if(syncConflictOpen[t.key]){ var e = new Error("sync-cancelled"); e.syncCancelled = true; return Promise.reject(e); }
+  return syncPushMerged(t);
 }
 /* Bouton de secours (« Envoyer mes modifications maintenant »), sur le
    modèle de pushToSectionNow — jamais indispensable au flux normal
@@ -18163,12 +19394,11 @@ function runRefereAutoPush(){
 function pushRefereNow(){
   if(!syncAvailable()){ toast("Synchronisation indisponible pour le moment (vérifiez votre connexion)."); return; }
   clearRefereAutoPush();
-  var cph = cphLabel(state.profile) || state.profile.cph || "";
-  pushSectionSyncPayload(state.refereSync.sectionCode, cph, REFERE_SECTION_KEY, refereSyncPayloadFromState()).then(function(){
-    markRefereSyncDone();
+  pushRefereSync().then(function(){
     toast("Planning des référés envoyé.");
     render("referes-planification");
-  }).catch(function(){
+  }).catch(function(err){
+    if(isSyncCancelled(err)) return;
     toast("Échec de l'envoi — vérifiez votre connexion.");
   });
 }
@@ -18322,6 +19552,7 @@ function buildRefereAudienceForm(group, ctx){
   }
   actions.appendChild(h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler"));
   form.appendChild(actions);
+  if(isEdit){ var traceNote = editTraceFootnote(COLLEGES.map(function(c){ return group.byCollege[c]; })); if(traceNote) form.appendChild(traceNote); }
 
   openSheet(isEdit ? "Modifier l’audience de référé" : "Nouvelle audience de référé", form);
 }
@@ -18486,8 +19717,9 @@ renderers["sysadmin-referes-planning"] = function(root){
     pushAdminBuffer().then(function(){
       saveBtn.disabled = false;
       toast("Modifications envoyées.");
-    }).catch(function(){
+    }).catch(function(err){
       saveBtn.disabled = false;
+      if(isSyncCancelled(err)) return;
       toast("Envoi impossible pour le moment (connexion ?).");
     });
   }}, "Enregistrer et synchroniser"));
@@ -20219,7 +21451,7 @@ renderers.settings = function(root){
   if(isDesignatedAdmin()){
     root.appendChild(h("div", {class:"section-title"}, "Espace administrateur"));
     var sysAdminPanel = h("div", {class:"panel"});
-    sysAdminPanel.appendChild(h("p", {class:"lede", style:"margin:0 0 12px"}, "Accès réservé, protégé par un code à 8 chiffres : gestion de l'annuaire et du planning de n'importe quelle section, sur n'importe quel CPH."));
+    sysAdminPanel.appendChild(h("p", {class:"lede", style:"margin:0 0 12px"}, "Accès réservé, protégé par une phrase de passe : gestion de l'annuaire et du planning de n'importe quelle section, sur n'importe quel CPH."));
     sysAdminPanel.appendChild(h("button", {class:"sheet-btn ghost", onclick:openAdminEntryPoint},
       adminSessionCode ? "Rouvrir l'espace administrateur" : "Ouvrir l'espace administrateur"));
     root.appendChild(sysAdminPanel);
@@ -20262,7 +21494,7 @@ render(navStack[navStack.length-1]);
      ===================================================================== -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-  import { getFirestore, doc, getDoc, setDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, serverTimestamp, deleteField, runTransaction } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
   /* Ces valeurs ne sont pas secrètes malgré le nom "apiKey" : Firebase les
      conçoit pour être visibles publiquement dans le code d'une
@@ -20313,6 +21545,29 @@ render(navStack[navStack.length-1]);
       var payload = Object.assign({}, data, { updatedAt: serverTimestamp() });
       return setDoc(doc(db, "sections", sectionCode), payload);
     },
+    /* ENVOI SANS ÉCRASEMENT (voir ce module dans le script classique) :
+       lecture puis écriture du document de section en UNE seule opération
+       (transaction Firestore). update(document actuel ou null) renvoie le
+       nouveau contenu {cph, section, schemaVersion, iv, ciphertext}, ou
+       null pour ne rien écrire ; une erreur levée par update annule tout.
+       Si quelqu'un écrit entre la lecture et l'écriture, Firestore relance
+       update avec la version la plus récente (jusqu'à 5 fois). */
+    transactSectionDoc: function(sectionCode, update){
+      var ref = doc(db, "sections", sectionCode);
+      return runTransaction(db, function(tx){
+        return tx.get(ref).then(function(snap){
+          var cur = null;
+          if(snap.exists()){
+            var data = snap.data();
+            cur = { cph: data.cph, section: data.section, iv: data.iv, ciphertext: data.ciphertext, updatedAt: tsToIso(data.updatedAt) };
+          }
+          return Promise.resolve(update(cur)).then(function(next){
+            if(next) tx.set(ref, Object.assign({}, next, { updatedAt: serverTimestamp() }));
+            return !!next;
+          });
+        });
+      });
+    },
     /* Module ADMINISTRATION GÉNÉRALE (voir plus haut dans le script
        classique) : un unique petit document (empreinte du code
        administrateur) et un registre CPH+section -> code de section
@@ -20331,6 +21586,9 @@ render(navStack[navStack.length-1]);
            le code administrateur. */
         return {
           codeHash: data.codeHash,
+          /* 2 = protection par phrase de passe en place (voir PHRASE DE
+             PASSE ADMINISTRATEUR) : l'ancien code à 8 chiffres est refusé. */
+          adminVersion: typeof data.adminVersion==="number" ? data.adminVersion : 1,
           adminRefCph: data.adminRefCph || "",
           adminRefSection: data.adminRefSection || "",
           adminRefMemberId: data.adminRefMemberId || "",
@@ -20339,13 +21597,35 @@ render(navStack[navStack.length-1]);
       });
     },
     setAdminConfig: function(data){
-      /* merge:true — ce document porte à la fois le hash du code (changeAdminCode)
+      /* merge:true — ce document porte à la fois la version de la protection
+         (adminVersion, autrefois le hash du code à 8 chiffres)
          et la référence de l'administrateur désigné (designateAdmin), deux
          écritures indépendantes qui ne doivent jamais s'écraser l'une
          l'autre. */
       var payload = Object.assign({}, data, { updatedAt: serverTimestamp() });
       return setDoc(doc(db, "admin", "config"), payload, { merge: true });
     },
+    /* Fin de la migration vers la phrase de passe : l'empreinte de
+       l'ancien code à 8 chiffres disparaît du document public. */
+    removeAdminCodeHash: function(){
+      return setDoc(doc(db, "admin", "config"), { codeHash: deleteField(), updatedAt: serverTimestamp() }, { merge: true });
+    },
+    /* Coffres de l'administration (PHRASE DE PASSE ADMINISTRATEUR dans le
+       script classique) : identifiants tirés de la phrase de passe, du
+       code de secours ou de la clé maîtresse — introuvables sans eux. */
+    getAdminVaultDoc: function(id){
+      return getDoc(doc(db, "adminVault", id)).then(function(snap){
+        if(!snap.exists()) return null;
+        var data = snap.data();
+        return { kind: data.kind, iv: data.iv, ciphertext: data.ciphertext };
+      });
+    },
+    setAdminVaultDoc: function(id, data){
+      return setDoc(doc(db, "adminVault", id), { kind: data.kind, iv: data.iv, ciphertext: data.ciphertext, updatedAt: serverTimestamp() });
+    },
+    deleteAdminVaultDoc: function(id){ return deleteDoc(doc(db, "adminVault", id)); },
+    deleteRegistryDoc: function(id){ return deleteDoc(doc(db, "registry", id)); },
+    deleteAdminPinsDoc: function(id){ return deleteDoc(doc(db, "adminPins", id)); },
     getRegistryDoc: function(registryId){
       return getDoc(doc(db, "registry", registryId)).then(function(snap){
         if(!snap.exists()) return null;
