@@ -12,11 +12,24 @@
 <link rel="icon" href="icons/favicon.ico">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<!-- Polices hébergées avec l'application (décembre 2026, point 7 du contrôle
+     complet) : plus aucune requête vers Google Fonts à l'ouverture, et
+     polices disponibles hors ligne (gardées par le service worker).
+     Fichiers dans fonts/, licence SIL Open Font License 1.1 (voir
+     fonts/LICENCE-*.txt). Inter, qui ne servait qu'en tout dernier
+     recours après les polices du système, n'est plus chargée. -->
+<link rel="preload" href="fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 
 <style>
+  /* Polices hébergées avec l'application : voir le commentaire du <head>. */
+  @font-face{ font-family:"Fraunces"; font-style:normal; font-weight:100 900; font-display:swap;
+    src:url("fonts/fraunces-latin-opsz-normal.woff2") format("woff2");
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face{ font-family:"JetBrains Mono"; font-style:normal; font-weight:500; font-display:swap;
+    src:url("fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+  @font-face{ font-family:"JetBrains Mono"; font-style:normal; font-weight:600; font-display:swap;
+    src:url("fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2"); }
+
   /* ===================== TOKENS ===================== */
   :root{
     --bg:#F3F1EC;
@@ -43,7 +56,7 @@
     --shadow: 0 1px 2px rgba(28,32,36,0.04), 0 6px 20px rgba(28,32,36,0.06);
 
     --font-display:"Fraunces", Georgia, "Iowan Old Style", serif;
-    --font-body:-apple-system,"SF Pro Rounded","SF Pro Text",ui-rounded,"Segoe UI",Roboto,"Inter",system-ui,sans-serif;
+    --font-body:-apple-system,"SF Pro Rounded","SF Pro Text",ui-rounded,"Segoe UI",Roboto,system-ui,sans-serif;
     --font-mono:"JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
 
     --radius-lg:16px;
@@ -21294,7 +21307,13 @@ renderers.settings = function(root){
   }
 
   root.appendChild(h("div", {class:"section-title"}, "Vos données"));
-  root.appendChild(h("p", {class:"lede"}, "Tout est enregistré uniquement sur cet appareil, sans serveur. Sauvegardez-les manuellement ci-dessous, restaurez une sauvegarde existante, ou réinitialisez l’application."));
+  /* Texte corrigé en décembre 2026 (point 3 du contrôle complet) : il
+     affirmait « uniquement sur cet appareil, sans serveur », ce qui n'est
+     plus vrai depuis la synchronisation des sections. Lien vers la
+     politique de confidentialité (privacy-policy.html, à côté de
+     index.html sur GitHub Pages). */
+  root.appendChild(h("p", {class:"lede"}, "Vos vacations, notes et outils sont enregistrés sur cet appareil. Une copie chiffrée en est gardée avec votre section pour les retrouver sur un autre appareil, et ce que vous partagez avec votre section est chiffré avant envoi. Sauvegardez vos données ci-dessous, restaurez une sauvegarde existante, ou réinitialisez l’application."));
+  root.appendChild(h("p", {class:"footnote", style:"margin:-4px 0 12px"}, h("a", {href:"privacy-policy.html", target:"_blank", rel:"noopener", style:"color:var(--accent)"}, "Politique de confidentialité")));
   var dataPanel = h("div", {class:"panel"});
   /* Bouton de sauvegarde déplacé ici depuis son ancienne section dédiée
      « Sauvegarde », en tête de « Vos données » — à la demande de

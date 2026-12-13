@@ -1,19 +1,23 @@
-/* Service worker minimal pour Mon Assistant CPH.
-   Rôle : rendre l'application installable sur l'écran d'accueil et
-   permettre une ouverture hors-ligne basique (l'app ne dépend d'aucun
-   serveur — toutes les données restent dans le localStorage de
-   l'appareil). Ne gère aucune donnée personnelle.
+/* Service worker de Mon Assistant CPH.
+   Rôle : rendre l'application installable sur l'écran d'accueil,
+   permettre son ouverture hors ligne (page, icônes, polices) et afficher
+   les notifications. Ne gère aucune donnée personnelle : la
+   synchronisation (Firebase) et l'envoi des notifications (Worker) sont
+   faits par la page elle-même, voir index.html.
 
-   Pensez à incrémenter CACHE_NAME à chaque nouvelle version envoyée aux
-   testeurs : cela force la suppression de l'ancien cache et le
-   téléchargement de la nouvelle version au prochain lancement. */
-var CACHE_NAME = "cph-toolbox-v25";
+   CACHE_NAME n'a besoin d'être incrémenté que si ce fichier, le
+   manifeste, les icônes ou les polices changent : la page index.html est
+   toujours redemandée au réseau quand l'appareil est en ligne. */
+var CACHE_NAME = "cph-toolbox-v26";
 var CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  "./fonts/fraunces-latin-opsz-normal.woff2",
+  "./fonts/jetbrains-mono-latin-500-normal.woff2",
+  "./fonts/jetbrains-mono-latin-600-normal.woff2"
 ];
 
 self.addEventListener("install", function(event){
