@@ -210,6 +210,7 @@
     cursor:pointer; flex:none;
   }
   .topbar .tb-btn svg{ width:18px; height:18px; }
+  .topbar .tb-offline{ background:transparent; border:1px solid var(--text-faint); color:var(--text-muted); }
   .topbar h1{ font-size:1.05rem; font-weight:600; flex:1; }
   .topbar .tb-spacer{ width:34px; flex:none; }
 
@@ -823,6 +824,15 @@
   .st-legend-item{ display:inline-flex; align-items:center; gap:6px; }
   .st-swatch{ width:10px; height:10px; border-radius:3px; display:inline-block; }
   .st-bj{ background:var(--st-bj); }
+  .mp-block + .mp-block{ margin-top:14px; padding-top:12px; border-top:1px solid var(--divider); }
+  .mp-title{ font-size:.86rem; font-weight:600; margin-bottom:6px; }
+  .mp-row{ display:flex; align-items:center; gap:10px; margin:4px 0; }
+  .mp-label{ width:72px; flex:none; font-size:.8rem; color:var(--text-muted); }
+  .mp-track{ flex:1; height:12px; background:var(--panel-2); border-radius:6px; overflow:hidden; }
+  .mp-bar{ height:100%; border-radius:6px; min-width:2px; }
+  .mp-mean{ background:var(--text-faint); }
+  .mp-val{ width:38px; flex:none; text-align:right; font-family:var(--font-mono); font-size:.82rem; }
+  .mp-diff{ font-size:.8rem; color:var(--text-muted); margin-top:4px; }
   .st-bco{ background:var(--st-bco); }
 
   .st-chart{ position:relative; }
@@ -899,6 +909,7 @@
   <symbol id="ic-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/><path d="M8 3v4M16 3v4"/></symbol>
   <symbol id="ic-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A2.5 2.5 0 006.5 21h11a2.5 2.5 0 002.5-2.5V15"/></symbol>
   <symbol id="ic-sms" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M8 20l3.3-3h1.4"/><path d="M7.5 9h9M7.5 12.5h6"/></symbol>
+  <symbol id="ic-offline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 00.9-7.9A6 6 0 007.2 8.3"/><path d="M5.3 9.6A4.3 4.3 0 007 18"/><path d="M3 3l18 18"/></symbol>
   <symbol id="ic-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 006.3 6.3L4 8.6"/><path d="M4 4v4.6h4.6"/><path d="M4 13a8 8 0 0013.7 4.7L20 15.4"/><path d="M20 20v-4.6h-4.6"/></symbol>
   <symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.2c0 5-3.1 8.4-7 9.8-3.9-1.4-7-4.8-7-9.8V6l7-3z"/><path d="M9 12l2.1 2.1L15.5 10"/></symbol>
 </svg>
@@ -907,6 +918,7 @@
   <div class="topbar">
     <button class="tb-btn" id="btn-back" style="display:none" aria-label="Retour"><svg><use href="#ic-back"/></svg></button>
     <h1 id="tb-title">Mon Assistant CPH</h1>
+    <button class="tb-btn tb-offline" id="btn-offline" style="display:none" aria-label="Hors ligne — en savoir plus"><svg><use href="#ic-offline"/></svg></button>
     <button class="tb-btn" id="btn-settings" aria-label="Réglages"><svg><use href="#ic-gear"/></svg></button>
   </div>
   <main id="main"></main>
@@ -7309,6 +7321,26 @@ function icon(id, cls){
 function clear(el){ while(el.firstChild) el.removeChild(el.firstChild); }
 
 var toastTimer=null;
+/* INDICATEUR HORS LIGNE (revue UI du 13/12, point 16 — choix c : l'état
+   hors ligne seul, sans état de synchronisation). Nuage barré dans la
+   barre du haut tant que l'appareil n'a pas de connexion ; un message
+   bref quand elle se coupe ou revient. Toucher le nuage explique ce qui
+   marche hors ligne. */
+function updateOfflineIndicator(announce){
+  var btn = document.getElementById("btn-offline");
+  if(!btn) return;
+  var offline = navigator.onLine===false;
+  btn.style.display = offline ? "" : "none";
+  if(announce) toast(offline ? "Vous êtes hors ligne — vos saisies restent gardées sur cet appareil." : "Connexion rétablie.");
+}
+function openOfflineInfo(){
+  openSheet("Hors ligne", h("div", null,
+    h("p", {class:"lede"}, "Votre appareil n’a pas de connexion internet pour le moment."),
+    h("p", {style:"font-size:.9rem;line-height:1.55"}, "Vous pouvez continuer à utiliser l’application : guides, textes de référence, phrases rituelles, feuille de vacation et vos saisies restent disponibles et sont gardées sur cet appareil."),
+    h("p", {style:"font-size:.9rem;line-height:1.55;margin-top:8px"}, "Ce qui demande une connexion (synchronisation avec la section, annuaire du CPH, échanges d’audience, sauvegarde envoyée) reprendra quand la connexion reviendra."),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:14px", onclick:closeSheet}, "Fermer")
+  ));
+}
 function toast(msg){
   var t=document.getElementById("toast");
   t.textContent=msg; t.classList.add("show");
@@ -7440,7 +7472,7 @@ var SCREEN_TITLES = {
   "sysadmin-referes-planning":"Planning des référés",
   "section-audience-ranking":"Classement de la section",
   "cph-syndicat-stats":"Répartition par syndicat",
-  "mes-redactions":"Mes rédactions", "deliberations-section":"Délibérés et rédactions",
+  "mes-redactions":"Mes rédactions", aide:"Aide — premiers pas", "deliberations-section":"Délibérés et rédactions",
   "sysadmin-deliberations":"Délibérés et rédactions",
   "cph-deliberations-stats":"Délibérés et rédactions du CPH",
   "cph-vacation-stats":"Durées moyennes des vacations",
@@ -7580,6 +7612,10 @@ function updateSettingsAttention(){
 
 document.getElementById("btn-back").addEventListener("click", goBack);
 document.getElementById("btn-settings").addEventListener("click", function(){ go("settings"); });
+document.getElementById("btn-offline").addEventListener("click", openOfflineInfo);
+window.addEventListener("offline", function(){ updateOfflineIndicator(true); });
+window.addEventListener("online", function(){ updateOfflineIndicator(true); });
+updateOfflineIndicator(false);
 
 /* =================================================================
    ESPACE ADMINISTRATEUR — AFFICHAGE PC (décembre 2026)
@@ -10741,6 +10777,9 @@ renderers.home = function(root){
 
   wrap.appendChild(activityWrap);
   wrap.appendChild(watermark);
+  /* Revue UI du 13/12, point 20 : lien discret vers la page d'aide. */
+  wrap.appendChild(h("div", {style:"text-align:center;margin:4px 0 12px"},
+    h("button", {type:"button", class:"link-more", onclick:function(){ go("aide"); }}, "Besoin d’aide ?")));
   root.appendChild(wrap);
 };
 
@@ -10763,9 +10802,25 @@ function natureEmoji(id){ return NATURE_EMOJI[id] || "•"; }
 /* Période affichée sur l'écran Statistiques : mois en cours, année en cours,
    ou cumul depuis toujours. Simple préférence d'affichage, non persistée. */
 var statsViewPeriod = "month";
+/* Revue UI du 13/12, point 21 : période choisie pour TOUT l'écran
+   Statistiques (Mon activité + Vacations déclarées) — mois (par défaut,
+   le mois en cours), année, ou cumul total. statsPrefix() donne le début
+   de date à retenir ("2026-12", "2026" ou "" pour tout). */
+var statsViewMonth = monthKey(todayISO());
+var statsViewYear = todayISO().slice(0,4);
+function statsPrefix(){
+  if(statsViewPeriod==="month") return statsViewMonth;
+  if(statsViewPeriod==="year") return statsViewYear;
+  return "";
+}
+function statsPeriodText(){
+  if(statsViewPeriod==="month") return monthLabel(statsViewMonth).toLowerCase();
+  if(statsViewPeriod==="year") return "l’année "+statsViewYear;
+  return "l’ensemble de vos données";
+}
 function statsPeriodEmptyLabel(period){
-  if(period==="month") return "Aucune vacation enregistrée ce mois-ci.";
-  if(period==="year") return "Aucune vacation enregistrée cette année.";
+  if(period==="month") return "Aucune vacation enregistrée en "+monthLabel(statsViewMonth).toLowerCase()+".";
+  if(period==="year") return "Aucune vacation enregistrée en "+statsViewYear+".";
   return "Aucune vacation enregistrée pour l’instant — les statistiques apparaîtront ici au fil de vos saisies.";
 }
 
@@ -11191,11 +11246,11 @@ function eligibleConseillersForSectionAverage(){
    des candidats) sur le planning restreint à l'année en cours. Renvoie
    null si la section n'a aucun conseiller ordinaire (moyenne non
    calculable), plutôt que de diviser par zéro. */
-function sectionAverageAudiencesPerConseiller(){
-  var year = currentYearStr();
+function sectionAverageAudiencesPerConseiller(prefix){
+  var year = prefix==null ? currentYearStr() : prefix;
   var eligible = eligibleConseillersForSectionAverage();
   if(!eligible.length) return null;
-  var planningYear = (state.planning||[]).filter(function(p){ return p.date && p.date.slice(0,4)===year; });
+  var planningYear = (state.planning||[]).filter(function(p){ return p.date && p.date.slice(0,year.length)===year; });
   var total = eligible.reduce(function(sum, m){ return sum + memberTotalAllTypesIn(planningYear, m.id); }, 0);
   return total/eligible.length;
 }
@@ -11588,6 +11643,50 @@ function stMonthChart(s){
       return h("tr", null, h("td", null, ST_MONTHS[i]), h("td", {class:"aw-mono"}, String(m.bj)), h("td", {class:"aw-mono"}, String(m.bco)), h("td", {class:"aw-mono aw-strong"}, String(m.bj+m.bco)));
     })));
   details.appendChild(h("div", {class:"aw-table-wrap", style:"margin-top:8px"}, tbl));
+  wrap.appendChild(details);
+  return wrap;
+}
+
+/* Revue UI du 13/12, point 22 : temps de vacation déclaré, mois par mois,
+   pour le conseiller lui-même (choix b : le temps, pas le nombre
+   d'audiences). Même dessin que l'histogramme de la section ; le mois
+   affiché (mode Mois) ou le mois en cours (mode Année) est mis en
+   évidence. Pas d'action au toucher (choix de l'utilisateur) : seulement
+   l'infobulle et le tableau « Voir les chiffres ». */
+function myVacMonthChart(year, highlightIdx){
+  var minutes = [0,0,0,0,0,0,0,0,0,0,0,0], counts = [0,0,0,0,0,0,0,0,0,0,0,0];
+  state.vacations.forEach(function(v){
+    if(!v.date || v.date.slice(0,4)!==year) return;
+    var i = Number(v.date.slice(5,7))-1;
+    minutes[i] += (v.minutes||0); counts[i]++;
+  });
+  var wrap = h("div", {class:"st-chart"});
+  var max = Math.max.apply(null, minutes.concat([1]));
+  var plot = h("div", {class:"st-months"});
+  var tip = stTooltipFor(wrap);
+  var PLOT_H = 150;
+  minutes.forEach(function(mn, i){
+    var col = h("div", {class:"st-col"+(i===highlightIdx ? " current" : ""), tabindex: mn ? "0" : null,
+      "aria-label": ST_MONTHS[i]+" "+year+" : "+(mn ? minutesLabel(mn)+" de vacation ("+statsPlural(counts[i], "vacation")+")" : "aucune vacation")});
+    var stack = h("div", {class:"st-stack"});
+    if(mn) stack.appendChild(h("div", {class:"st-seg st-bj", style:"height:"+Math.max(3, Math.round((mn/max)*PLOT_H))+"px"}));
+    col.appendChild(h("div", {class:"st-cap"}, mn ? (mn>=60 ? Math.round(mn/60)+"h" : mn+"m") : ""));
+    col.appendChild(stack);
+    col.appendChild(h("div", {class:"st-mlabel"}, ST_MONTHS[i]));
+    function show(){ if(mn) tip.show(stack.firstChild || col, [ST_MONTHS[i].replace(".", "")+" "+year+" — "+minutesLabel(mn), statsPlural(counts[i], "vacation")]); }
+    col.addEventListener("pointerenter", show);
+    col.addEventListener("focus", show);
+    col.addEventListener("pointerleave", tip.hide);
+    col.addEventListener("blur", tip.hide);
+    plot.appendChild(col);
+  });
+  wrap.appendChild(plot);
+  var details = h("details", {class:"st-details"}, h("summary", null, "Voir les chiffres mois par mois"));
+  details.appendChild(h("div", {class:"aw-table-wrap", style:"margin-top:8px"}, h("table", {class:"aw-table st-small-table"},
+    h("thead", null, h("tr", null, h("th", null, "Mois"), h("th", null, "Vacations"), h("th", null, "Temps"))),
+    h("tbody", null, minutes.map(function(mn, i){
+      return h("tr", null, h("td", null, ST_MONTHS[i]), h("td", {class:"aw-mono"}, String(counts[i])), h("td", {class:"aw-mono aw-strong"}, mn ? minutesLabel(mn) : "—"));
+    })))));
   wrap.appendChild(details);
   return wrap;
 }
@@ -12546,11 +12645,11 @@ function loadMultipleCphSectionsForFullStats(cphList){
   });
 }
 
-function computeMyActivityStats(){
-  var year = currentYearStr();
+function computeMyActivityStats(prefix){
+  var year = prefix==null ? currentYearStr() : prefix;   /* "AAAA-MM", "AAAA" ou "" (tout) */
   var today = todayISO();
-  var vacYear = state.vacations.filter(function(v){ return v.date && v.date.slice(0,4)===year; });
-  var planYear = myInvolvedPlanningEntries().filter(function(e){ return e.date && e.date.slice(0,4)===year; });
+  var vacYear = state.vacations.filter(function(v){ return v.date && v.date.slice(0,year.length)===year; });
+  var planYear = myInvolvedPlanningEntries().filter(function(e){ return e.date && e.date.slice(0,year.length)===year; });
   var planFuture = planYear.filter(function(e){ return e.date>=today; });
   var planPast = planYear.filter(function(e){ return e.date<today; });
 
@@ -12615,7 +12714,7 @@ function computeMyActivityStats(){
      l'immense majorité des conseillers, jamais référistes. */
   var refereActive = !!(state.refereSync.sectionCode && !state.refereSync.revoked && state.refereSync.memberId);
   if(refereActive) syncMyReferePlanning();
-  var refereYear = refereActive ? (state.myReferePlanning.entries||[]).filter(function(e){ return e.date && e.date.slice(0,4)===year; }) : [];
+  var refereYear = refereActive ? (state.myReferePlanning.entries||[]).filter(function(e){ return e.date && e.date.slice(0,year.length)===year; }) : [];
   var refereDone = refereYear.filter(function(e){ return e.date<today; }).length;
   var refereUpcoming = refereYear.filter(function(e){ return e.date>=today; }).length;
 
@@ -12624,7 +12723,7 @@ function computeMyActivityStats(){
     bjDone: bjDone, bjUpcoming: bjUpcoming, bjTotal: bjDone+bjUpcoming,
     bcoDone: bcoDone, bcoUpcoming: bcoUpcoming, bcoTotal: bcoDone+bcoUpcoming,
     audiencesDone: audiencesDone, audiencesUpcoming: audiencesUpcoming, audiencesTotal: audiencesDone+audiencesUpcoming,
-    avgPerConseiller: sectionAverageAudiencesPerConseiller(),
+    avgPerConseiller: sectionAverageAudiencesPerConseiller(year),
     avgAudienceMin: avgMinutes(audienceVacYear),
     presidencesDone: presidencesDone, presidencesUpcoming: presidencesUpcoming, presidencesTotal: presidencesDone+presidencesUpcoming,
     redactionsDone: redactionVac.length,
@@ -12635,8 +12734,68 @@ function computeMyActivityStats(){
   };
 }
 
+/* MA POSITION PAR RAPPORT À LA MOYENNE (revue UI du 13/12, point 23) :
+   moyenne de la SECTION seulement (choix a), calculée sur les conseillers
+   du MÊME COLLÈGE (choix « oui »), président(e) et vice-président(e) de
+   section TOUJOURS exclus — numérateur comme dénominateur (consigne de
+   l'utilisateur : ils siègent par nature beaucoup plus, leur charge
+   n'est pas représentative). Audiences (BJ + BCO + BCO MEE, tenues et
+   programmées) et présidences, sur la période choisie. Le temps de
+   vacation n'est pas comparé : aucune donnée par conseiller n'est
+   publiée pour la section (seulement des durées moyennes par nature).
+   Anonyme : aucun nom, seulement la moyenne. */
+function myCollegeAverages(prefix){
+  var college = state.profile.college || "";
+  var peers = eligibleConseillersForSectionAverage().filter(function(m){ return !college || m.college===college; });
+  if(!peers.length) return null;
+  var list = (state.planning||[]).filter(function(p){ return p.date && p.date.slice(0,prefix.length)===prefix; });
+  var aud = 0, pres = 0;
+  peers.forEach(function(m){
+    aud += memberTotalAllTypesIn(list, m.id);
+    list.forEach(function(pl){ if(pl.president===m.id) pres++; });
+  });
+  return { college: college, n: peers.length, audiences: aud/peers.length, presidences: pres/peers.length };
+}
+function renderMyPositionVsAverage(root, s){
+  var avg = myCollegeAverages(s.year);
+  var who = avg && avg.college ? "des conseillers "+(avg.college==="Salarié" ? "salariés" : "employeurs")+" de la section" : "des conseillers de la section";
+  root.appendChild(h("div", {class:"section-title", style:"font-size:.92rem; margin:18px 0 8px;"}, "Moi et la moyenne"));
+  var panel = h("div", {class:"panel"});
+  if(!avg){
+    panel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Moyenne non disponible : aucun autre conseiller de votre collège dans la section."));
+    root.appendChild(panel);
+    return;
+  }
+  function fmt(v){ return v%1===0 ? String(v) : statsFmtNumber(v, 1); }
+  function block(title, mine, mean, unit){
+    var max = Math.max(mine, mean, 1);
+    var diff = mine - mean;
+    var diffTxt = Math.abs(diff) < 0.05 ? "Dans la moyenne"
+      : fmt(Math.round(Math.abs(diff)*10)/10)+" "+unit+(Math.abs(diff)>=2 ? "s" : "")+(diff>0 ? " de plus" : " de moins")+" que la moyenne";
+    function bar(label, val, cls){
+      return h("div", {class:"mp-row"},
+        h("div", {class:"mp-label"}, label),
+        h("div", {class:"mp-track"}, h("div", {class:"mp-bar "+cls, style:"width:"+Math.round((val/max)*100)+"%"})),
+        h("div", {class:"mp-val"}, fmt(val)));
+    }
+    panel.appendChild(h("div", {class:"mp-block", role:"group", "aria-label": title+" : vous "+fmt(mine)+", moyenne "+fmt(mean)+". "+diffTxt+"."},
+      h("div", {class:"mp-title"}, title),
+      bar("Moi", mine, "st-bj"),
+      bar("Moyenne", mean, "mp-mean"),
+      h("div", {class:"mp-diff"}, diffTxt)));
+  }
+  block("Audiences (BJ et BCO)", s.audiencesTotal, avg.audiences, "audience");
+  block("Présidences", s.presidencesTotal, avg.presidences, "présidence");
+  root.appendChild(panel);
+  root.appendChild(h("p", {class:"footnote", style:"margin-top:6px"}, "Moyenne "+who+" ("+avg.n+" conseiller"+(avg.n>1?"s":"")+"), audiences tenues et programmées sur la période choisie. Le président et le vice-président de section ne sont pas comptés : ils siègent par nature beaucoup plus souvent."));
+}
+/* Revue UI du 13/12, point 26 : à la place de « — », dire pourquoi la
+   durée manque — elle vient uniquement des vacations déclarées. */
+function noVacationDeclared(){
+  return h("span", {style:"font-family:var(--font-body);font-size:.8rem;font-weight:400;color:var(--text-muted)"}, "aucune vacation déclarée");
+}
 function renderMyActivity(root){
-  var s = computeMyActivityStats();
+  var s = computeMyActivityStats(statsPrefix());
 
   function panel(title, rows){
     root.appendChild(h("div", {class:"section-title", style:"font-size:.92rem; margin:18px 0 8px;"}, title));
@@ -12671,9 +12830,9 @@ function renderMyActivity(root){
     ["Réalisées", String(s.audiencesDone)],
     ["À venir", String(s.audiencesUpcoming)],
     ["Total", String(s.audiencesTotal)],
-    ["Moyenne par conseiller de la section", s.avgPerConseiller!=null ? s.avgPerConseiller.toFixed(1).replace(".", ",")+" audience"+(s.avgPerConseiller>=2?"s":"") : "—"],
-    ["Durée moyenne d’une audience", s.avgAudienceMin!=null ? minutesLabel(s.avgAudienceMin) : "—"]
+    ["Durée moyenne d’une audience", s.avgAudienceMin!=null ? minutesLabel(s.avgAudienceMin) : noVacationDeclared()]
   ]);
+  renderMyPositionVsAverage(root, s);
   /* Classement complet des conseillers de la section (voir
      sectionAudienceRanking) : réservé au président/vice-président de
      section, sur le même principe que la carte « Administrer ma section »
@@ -12689,7 +12848,7 @@ function renderMyActivity(root){
   ]);
   panel("Rédactions", [
     ["Réalisées", String(s.redactionsDone)],
-    ["Durée moyenne", s.avgRedactionMin!=null ? minutesLabel(s.avgRedactionMin) : "—"]
+    ["Durée moyenne", s.avgRedactionMin!=null ? minutesLabel(s.avgRedactionMin) : noVacationDeclared()]
   ]);
   /* Corrigé (2026-09) : ce panneau affichait silencieusement "0 min"
      partout dès que le partage en/hors temps de travail était impossible
@@ -12715,8 +12874,27 @@ function renderMyActivity(root){
 }
 
 renderers.stats = function(root){
-  root.appendChild(h("div", {class:"section-title"}, "Mon activité"));
-  root.appendChild(h("p", {class:"lede"}, "Chiffres calculés sur l’année en cours ("+currentYearStr()+") à partir de vos déclarations de vacations et de votre planning (Outil de planification, ou Mon planning si vous n’avez pas de droits de présidence)."));
+  var period = statsViewPeriod;
+  /* Choix de la période, en tête : il vaut pour tout l'écran. */
+  var chipRow = h("div", {class:"chip-row", style:"margin-bottom:10px", role:"group", "aria-label":"Période"});
+  [["month","Mois"],["year","Année"],["all","Cumul total"]].forEach(function(pair){
+    chipRow.appendChild(h("button", {type:"button",
+      class:"chip"+(period===pair[0]?" active":""), "aria-pressed": period===pair[0] ? "true" : "false",
+      onclick:function(){
+        if(pair[0]==="year" && statsViewPeriod==="month") statsViewYear = statsViewMonth.slice(0,4);
+        if(pair[0]==="month" && statsViewPeriod==="year" && statsViewMonth.slice(0,4)!==statsViewYear){
+          statsViewMonth = statsViewYear===currentYearStr() ? monthKey(todayISO()) : statsViewYear+"-12";
+        }
+        statsViewPeriod = pair[0]; render("stats");
+      }
+    }, pair[1]));
+  });
+  root.appendChild(chipRow);
+  if(period==="month") root.appendChild(periodStepper("month", statsViewMonth, function(v){ statsViewMonth = v; render("stats"); }));
+  if(period==="year") root.appendChild(periodStepper("year", statsViewYear, function(v){ statsViewYear = v; render("stats"); }));
+
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:14px"}, "Mon activité"));
+  root.appendChild(h("p", {class:"lede"}, "Chiffres de "+statsPeriodText()+", calculés à partir de vos déclarations de vacations et de votre planning (Outil de planification, ou Mon planning si vous n’avez pas de droits de présidence)."));
   renderMyActivity(root);
 
   root.appendChild(h("div", {class:"section-title", style:"margin-top:8px;"}, "Vacations déclarées"));
@@ -12725,29 +12903,23 @@ renderers.stats = function(root){
     root.appendChild(h("div", {class:"init-empty"},
       h("p", null, "Aucune vacation enregistrée pour l’instant — les statistiques apparaîtront ici au fil de vos saisies.")
     ));
+    appendAnnualReportButton(root);
     return;
   }
 
-  var period = statsViewPeriod;
-  var curMonthKey = monthKey(todayISO());
-  var curYear = todayISO().slice(0,4);
-  var entries = vacations.filter(function(v){
-    if(period==="month") return monthKey(v.date)===curMonthKey;
-    if(period==="year") return v.date.slice(0,4)===curYear;
-    return true;
-  });
+  var prefix = statsPrefix();
+  var entries = vacations.filter(function(v){ return v.date && v.date.slice(0,prefix.length)===prefix; });
 
-  var chipRow = h("div", {class:"chip-row", style:"margin-bottom:16px"});
-  [["month","Mois en cours"],["year","Année en cours"],["all","Cumul total"]].forEach(function(pair){
-    chipRow.appendChild(h("span", {
-      class:"chip"+(period===pair[0]?" active":""),
-      onclick:function(){ statsViewPeriod = pair[0]; render("stats"); }
-    }, pair[1]));
-  });
-  root.appendChild(chipRow);
+  if(period==="month" || period==="year"){
+    var chartYear = period==="month" ? statsViewMonth.slice(0,4) : statsViewYear;
+    var hl = period==="month" ? Number(statsViewMonth.slice(5,7))-1 : (chartYear===currentYearStr() ? Number(todayISO().slice(5,7))-1 : -1);
+    root.appendChild(h("div", {class:"section-title", style:"font-size:.92rem; margin:4px 0 8px;"}, "Temps de vacation mois par mois — "+chartYear));
+    root.appendChild(myVacMonthChart(chartYear, hl));
+  }
 
   if(entries.length===0){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, statsPeriodEmptyLabel(period))));
+    appendAnnualReportButton(root);
     return;
   }
 
@@ -12787,7 +12959,15 @@ renderers.stats = function(root){
   root.appendChild(panel);
 
   root.appendChild(h("div", {class:"footnote"}, "Répartition de vos vacations personnelles sur la période sélectionnée."));
+  appendAnnualReportButton(root);
 };
+/* Point 27 : bouton du bilan annuel, en bas de l'écran — année du
+   sélecteur (mode Année), année du mois affiché (mode Mois), année en
+   cours (Cumul). */
+function appendAnnualReportButton(root){
+  var y = statsViewPeriod==="year" ? statsViewYear : statsViewPeriod==="month" ? statsViewMonth.slice(0,4) : currentYearStr();
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:18px", onclick:function(){ exportAnnualReport(y); }}, "Bilan de l’année "+y+" (PDF)"));
+}
 
 /* Écran dédié « Classement de la section » (voir sectionAudienceRanking) —
    réservé au président/vice-président de section, accessible uniquement
@@ -14522,6 +14702,90 @@ function printVacations(mKey, entries, total){
       exportVacationsImage(mKey, entries, total);
     }
   });
+}
+
+/* BILAN ANNUEL (revue UI du 13/12, point 27) : un document A4 autonome,
+   même principe que le relevé de vacations ci-dessus (fichier HTML avec
+   « Imprimer / Enregistrer en PDF »). Année = celle choisie dans l'écran
+   Statistiques (choix a). Sans la comparaison à la moyenne (choix de
+   l'utilisateur). Audiences et présidences : tenues ET programmées de
+   l'année, comme l'écran ; temps : vacations déclarées. */
+function exportAnnualReport(year){
+  var s = computeMyActivityStats(year);
+  var vacs = state.vacations.filter(function(v){ return v.date && v.date.slice(0,4)===year; });
+  var byNature = {}, countNature = {}, months = [0,0,0,0,0,0,0,0,0,0,0,0];
+  vacs.forEach(function(v){
+    byNature[v.nature] = (byNature[v.nature]||0)+(v.minutes||0);
+    countNature[v.nature] = (countNature[v.nature]||0)+1;
+    months[Number(v.date.slice(5,7))-1] += (v.minutes||0);
+  });
+  var natures = Object.keys(byNature).sort(function(a,b){ return byNature[b]-byNature[a]; });
+  var totalMin = vacs.reduce(function(t,v){ return t+(v.minutes||0); }, 0);
+  var maxMonth = Math.max.apply(null, months.concat([1]));
+  var cphDisp = cphLabel(state.profile);
+  var titleTxt = "Bilan d’activité "+year;
+  var subTxt = (fullName(state.profile)||"Conseiller(ère) prud’homal(e)") + (cphDisp ? " · CPH de "+cphDisp : "") + (state.profile.section ? " · Section "+state.profile.section : "") + (state.profile.college ? " · Collège "+state.profile.college.toLowerCase() : "");
+  var isCurrent = year===currentYearStr();
+  function row(label, val){ return "<tr><td>"+escapeHtml(label)+"</td><td class=\"n\">"+escapeHtml(String(val))+"</td></tr>"; }
+  function trio(label, done, up, total){
+    return "<tr><td>"+escapeHtml(label)+"</td><td class=\"n\">"+done+"</td>"+(isCurrent ? "<td class=\"n\">"+up+"</td>" : "")+"<td class=\"n\"><b>"+total+"</b></td></tr>";
+  }
+  var aud = "<table><thead><tr><th></th><th>Tenues</th>"+(isCurrent ? "<th>Programmées</th>" : "")+"<th>Total</th></tr></thead><tbody>"
+    + trio("BJ", s.bjDone, s.bjUpcoming, s.bjTotal)
+    + trio("BCO (BCO MEE inclus)", s.bcoDone, s.bcoUpcoming, s.bcoTotal)
+    + trio("Toutes audiences", s.audiencesDone, s.audiencesUpcoming, s.audiencesTotal)
+    + trio("Dont présidences", s.presidencesDone, s.presidencesUpcoming, s.presidencesTotal)
+    + (s.refereActive ? trio("Référés", s.refereDone, s.refereUpcoming, s.refereTotal) : "")
+    + "</tbody></table>";
+  var temps = "<table><tbody>"
+    + row("Vacations déclarées", vacs.length)
+    + row("Temps total", minutesLabel(totalMin))
+    + row("En temps de travail", minutesLabel(s.inWorkTotal))
+    + row("Hors temps de travail", minutesLabel(s.outWorkTotal))
+    + "</tbody></table>";
+  if(s.incompleteWorkSplit) temps += "<p class=\"meta\">"+s.incompleteWorkSplit+" vacation"+(s.incompleteWorkSplit>1?"s":"")+" sans horaires suffisants n’"+(s.incompleteWorkSplit>1?"ont":"a")+" pas pu être répartie"+(s.incompleteWorkSplit>1?"s":"")+" entre temps de travail et hors temps de travail.</p>";
+  var nat = natures.length ? "<table><thead><tr><th>Type de vacation</th><th>Nombre</th><th>Temps</th></tr></thead><tbody>"
+    + natures.map(function(n){ return "<tr><td>"+escapeHtml(natureLabel(n))+"</td><td class=\"n\">"+countNature[n]+"</td><td class=\"n\">"+escapeHtml(minutesLabel(byNature[n]))+"</td></tr>"; }).join("")
+    + "</tbody></table>" : "<p class=\"meta\">Aucune vacation déclarée en "+escapeHtml(year)+".</p>";
+  var chart = "<div class=\"chart\">" + months.map(function(mn, i){
+    var hgt = mn ? Math.max(2, Math.round((mn/maxMonth)*120)) : 0;
+    return "<div class=\"col\"><div class=\"cap\">"+(mn ? escapeHtml(minutesLabel(mn)) : "")+"</div><div class=\"bar\" style=\"height:"+hgt+"px\"></div><div class=\"lab\">"+ST_MONTHS[i]+"</div></div>";
+  }).join("") + "</div>";
+  var sans = "-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+  var html = "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\">"
+    + "<title>"+escapeHtml(titleTxt)+"</title>"
+    + "<style>"
+    + "@page{size:A4;margin:16mm;}"
+    + "body{font-family:Georgia,'Iowan Old Style',serif;color:#111;margin:32px;max-width:760px;}"
+    + "h1{font-size:22px;margin:0 0 4px;}"
+    + "h2{font-size:13px;color:#444;font-weight:400;margin:0 0 18px;}"
+    + "h3{font-size:14px;margin:20px 0 8px;}"
+    + "p.meta{font-size:12px;color:#666;font-family:"+sans+";}"
+    + "table{width:100%;border-collapse:collapse;font-size:12px;font-family:"+sans+";}"
+    + "th,td{border:1px solid #bbb;padding:5px 8px;text-align:left;}"
+    + "th{background:#f2f2f2;font-weight:600;}"
+    + "td.n{text-align:right;white-space:nowrap;}"
+    + ".chart{display:flex;align-items:flex-end;gap:6px;height:160px;border-bottom:1px solid #999;padding-top:4px;font-family:"+sans+";}"
+    + ".col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}"
+    + ".bar{width:70%;background:#4a6fa5;-webkit-print-color-adjust:exact;print-color-adjust:exact;}"
+    + ".cap{font-size:9px;color:#333;margin-bottom:2px;white-space:nowrap;}"
+    + ".lab{font-size:10px;color:#555;margin-top:4px;position:relative;top:18px;}"
+    + "p.disclaimer{margin-top:34px;font-size:10px;color:#666;font-family:"+sans+";}"
+    + ".no-print{margin-top:24px;}"
+    + ".no-print button{font-family:"+sans+";font-size:14px;padding:10px 18px;border-radius:8px;border:1px solid #222;background:#111;color:#fff;cursor:pointer;}"
+    + "@media print{ .no-print{ display:none; } body{margin:0;} }"
+    + "</style></head><body>"
+    + "<h1>"+escapeHtml(titleTxt)+"</h1>"
+    + "<h2>"+escapeHtml(subTxt)+"</h2>"
+    + "<h3>Audiences</h3>"+aud
+    + "<h3>Temps de vacation déclaré</h3>"+temps
+    + "<h3>Par type de vacation</h3>"+nat
+    + "<h3>Temps de vacation mois par mois</h3>"+chart
+    + "<p class=\"disclaimer\" style=\"margin-top:30px\">Audiences et présidences : d’après le planning de la section"+(isCurrent ? " (tenues et programmées au "+escapeHtml(new Date().toLocaleDateString("fr-FR"))+")" : "")+". Temps : d’après les vacations déclarées dans l’application. Document généré le "+escapeHtml(new Date().toLocaleDateString("fr-FR"))+" par Mon Assistant CPH.</p>"
+    + "<div class=\"no-print\"><button onclick=\"window.print()\">Imprimer / Enregistrer en PDF</button></div>"
+    + "</body></html>";
+  var base = "bilan-activite-"+year+"-"+sanitizeFilenamePart(fullName(state.profile)||"conseiller");
+  saveFile(base, "html", "txt", html);
 }
 
 function exportVacationsCSV(mKey, entries){
@@ -22366,8 +22630,75 @@ renderers.settings = function(root){
       icon("ic-chev", "chev")
     ));
   });
+  /* Revue UI du 13/12, point 20 : 6e rubrique, la page d'aide. */
+  panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("aide"); }},
+    h("div", {class:"ic"}, icon("ic-question")),
+    h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, "Aide"), h("div", {class:"rc-sub"}, "Premiers pas dans l’application")),
+    icon("ic-chev", "chev")
+  ));
   root.appendChild(panel);
   (map[""] || []).forEach(function(n){ root.appendChild(n); });   /* note de crédits */
+};
+
+/* PAGE D'AIDE « PREMIERS PAS » (revue UI du 13/12, point 20) : fiches
+   courtes et repliables, atteintes depuis Réglages > Aide et le lien
+   « Besoin d'aide ? » en bas de l'accueil. Le contact renvoie à
+   l'administrateur de l'application, sans adresse (choix de
+   l'utilisateur). */
+var HELP_TOPICS = [
+  { title:"Mon planning et les échanges d’audience", paras:[
+    "Accueil › Mon planning affiche vos audiences du mois (ou de l’année) telles que la présidence de section les a prévues. Il se met à jour tout seul.",
+    "Si vous ne pouvez pas siéger, touchez « Effectuer un échange » : choisissez l’audience et le conseiller qui vous remplace. L’échange part automatiquement vers la section.",
+    "Touchez une audience puis « Ajouter à mon agenda » pour la mettre dans l’agenda de votre téléphone ; le bouton du bas ajoute d’un coup toutes vos audiences à venir."
+  ]},
+  { title:"Feuille de vacation et envoi du RITA", paras:[
+    "Accueil › Mes vacations : saisissez au fil du mois chaque vacation (date, nature, durée).",
+    "À partir du 20 du mois, le relevé RITA peut être envoyé au greffe directement depuis cet écran. Vérifiez bien vos vacations avant : l’envoi vaut pour le mois entier.",
+    "À partir du 25, un bandeau rouge sur l’accueil vous le rappelle tant que le relevé n’est pas parti."
+  ]},
+  { title:"Mes rédactions (délibérés)", paras:[
+    "Accueil › Mes rédactions liste les dossiers dont vous êtes rédacteur ou rédactrice, avec la date de remise prévue.",
+    "Un bandeau sur l’accueil vous prévient quand une rédaction arrive à échéance dans les 7 jours ou qu’elle est en retard. Une fois votre rédaction rendue, touchez « J’ai remis ma rédaction »."
+  ]},
+  { title:"En audience : guide BJ, phrases et textes", paras:[
+    "Accueil › Outils et liens regroupe « Présider un BJ », les phrases rituelles et les textes de référence.",
+    "Présider un BJ : le sommaire en pastilles et la recherche mènent directement à l’étape voulue (récusation, renvoi…). « Nouvelle audience » remet les cases à zéro.",
+    "Phrases rituelles : touchez une formule pour l’afficher en grand, l’écran reste allumé pendant la lecture."
+  ]},
+  { title:"Notifications", paras:[
+    "Réglages › Notifications et rappels : activez les notifications qui vous concernent (changements de votre planning, vigilance météo rouge) et le rappel des rédactions à remettre.",
+    "Le téléphone vous demande une autorisation la première fois. Si vous l’avez refusée, il faut la rétablir dans les réglages du téléphone ou du navigateur."
+  ]},
+  { title:"Synchronisation, sauvegarde, changement de téléphone", paras:[
+    "Le planning et l’annuaire de votre section se synchronisent tout seuls (à l’ouverture, à chaque écran et au moins une fois par heure). Hors ligne, un nuage barré s’affiche en haut : vos saisies restent gardées sur l’appareil.",
+    "Vos données personnelles (vacations, progression dans les guides, planning personnel…) sont sauvegardées automatiquement, chiffrées.",
+    "Sur un nouveau téléphone : installez l’application, entrez le code de votre section et choisissez votre fiche ; l’application propose alors de restaurer votre sauvegarde. Votre signature, elle, reste sur l’ancien appareil : il faudra la refaire."
+  ]},
+  { title:"Installer l’application sur l’écran d’accueil", paras:[
+    "iPhone : ouvrez l’application dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil ».",
+    "Android : dans Chrome, touchez le menu ⋮ puis « Installer l’application » (ou « Ajouter à l’écran d’accueil »). Le bouton de Réglages › Affichage le propose aussi quand c’est possible."
+  ]},
+  { title:"Qui contacter en cas de problème ?", paras:[
+    "Pour un accès, un code, une fiche à corriger ou un dysfonctionnement, adressez-vous à l’administrateur de l’application.",
+    "Pour votre planning (date, formation, remplacement), voyez d’abord la présidence de votre section."
+  ]}
+];
+renderers.aide = function(root){
+  root.appendChild(h("p", {class:"lede"}, "L’essentiel pour bien démarrer. Touchez un sujet pour l’ouvrir."));
+  HELP_TOPICS.forEach(function(t, i){
+    var card = h("div", {class:"step-card"});
+    var head = h("div", {class:"step-head", tabindex:"0", role:"button", "aria-expanded":"false",
+      onclick:toggle, onkeydown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } }},
+      h("div", {class:"step-num"}, String(i+1)),
+      h("h3", null, t.title),
+      icon("ic-chev", "chev")
+    );
+    function toggle(){ card.classList.toggle("open"); head.setAttribute("aria-expanded", card.classList.contains("open") ? "true" : "false"); }
+    var body = h("div", {class:"step-body"});
+    t.paras.forEach(function(txt, k){ body.appendChild(h("p", {style:"font-size:.88rem;line-height:1.6"+(k ? ";margin-top:8px" : "")}, txt)); });
+    card.appendChild(head); card.appendChild(body);
+    root.appendChild(card);
+  });
 };
 SETTINGS_GROUPS.forEach(function(g){
   renderers["settings-g-"+g.id] = function(root){
