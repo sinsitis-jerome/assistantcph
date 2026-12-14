@@ -196,6 +196,9 @@
     #app{ height:calc(100vh - 48px); height:calc(100dvh - 48px); border-radius:20px; overflow:hidden; }
   }
 
+  .demo-banner{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 16px;
+    background:var(--accent); color:#1a1408; font-size:.8rem; font-weight:600; }
+  .demo-banner button{ font:inherit; font-size:.78rem; font-weight:700; background:rgba(0,0,0,.14); color:inherit; border:0; border-radius:99px; padding:5px 12px; cursor:pointer; }
   .topbar{
     position:sticky; top:0; z-index:20;
     display:flex; align-items:center; gap:10px;
@@ -915,6 +918,10 @@
 </svg>
 
 <div id="app">
+  <div id="demo-banner" class="demo-banner" style="display:none" role="status">
+    <span id="demo-banner-text">Démonstration — données fictives</span>
+    <button type="button" id="demo-banner-btn">Options</button>
+  </div>
   <div class="topbar">
     <button class="tb-btn" id="btn-back" style="display:none" aria-label="Retour"><svg><use href="#ic-back"/></svg></button>
     <h1 id="tb-title">Mon Assistant CPH</h1>
@@ -948,6 +955,16 @@
    ================================================================= */
 
 var STORAGE_KEY = "cph-toolbox.state.v1";
+/* MODE DÉMONSTRATION (voir ce module plus bas) : ouvert par l'adresse
+   …/?demo. Mémoire séparée (l'état réel de l'appareil n'est jamais lu ni
+   modifié) et base de données simulée sur l'appareil, installée avant
+   tout le reste. */
+var CPH_DEMO = (function(){ try{ return /(^|[?&])demo(=|&|$)/.test(location.search); }catch(e){ return false; } })();
+window.CPH_DEMO = CPH_DEMO;
+if(CPH_DEMO){
+  STORAGE_KEY = "cph-toolbox.demo.state.v1";
+  installDemoFirestore();
+}
 
 var NATURES = [
   {id:"preparation-bj", label:"Préparation BJ", hint:"Jusqu’à 1h indemnisable — art. R1423-55 du Code du travail.",
@@ -4383,6 +4400,7 @@ function planningPushSupported(){
   }catch(e){ return false; }
 }
 function planningPushConfigured(){
+  if(CPH_DEMO) return false;   /* démonstration : aucune notification */
   return !!(PLANNING_PUSH_VAPID_PUBLIC_KEY && PLANNING_PUSH_WORKER_URL);
 }
 
@@ -7149,6 +7167,7 @@ function runBackup(isAuto){
   });
 }
 function maybeRunAutoBackup(){
+  if(CPH_DEMO) return;   /* démonstration : pas de fichier de sauvegarde téléchargé */
   if(backupAttemptedThisLoad) return;
   if(!isProfileComplete(state.profile)) return;
   var last = state.lastBackupAt ? new Date(state.lastBackupAt).getTime() : 0;
@@ -7179,6 +7198,7 @@ function isIOSDevice(){
   try{ return /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream; }catch(e){ return false; }
 }
 function installDismissed(){
+  if(CPH_DEMO) return true;   /* pas de proposition d'installation en démonstration */
   try{ return localStorage.getItem(INSTALL_DISMISS_KEY) === "1"; }catch(e){ return false; }
 }
 function dismissInstallBanner(){
@@ -7446,10 +7466,11 @@ applyTheme();
    ni sur celui d'un conseiller — littéral "greffier-home" plutôt que la
    constante GREFFIER_HOME_SCREEN, déclarée plus bas dans le fichier (pas
    encore affectée à ce stade de l'exécution). */
-var navStack = (state.greffierAccess && state.greffierAccess.code) ? ["greffier-home"]
+var navStack = (CPH_DEMO && !(state.onboarding && state.onboarding.done)) ? ["demo-welcome"]
+  : (state.greffierAccess && state.greffierAccess.code) ? ["greffier-home"]
   : (state.onboarding && !state.onboarding.done) ? ["onboarding"] : ["home"];
 var SCREEN_TITLES = {
-  home:"Mon Assistant CPH", onboarding:"Bienvenue", vacations:"Feuille de vacation", bj:"Présider un BJ",
+  home:"Mon Assistant CPH", onboarding:"Bienvenue", "demo-welcome":"Démonstration", vacations:"Feuille de vacation", bj:"Présider un BJ",
   bco:"Présider un BCO", refs:"Textes de référence", phrases:"Phrases rituelles", settings:"Réglages",
   "admin-section":"Administrer ma section", "admin-cph":"Administrer le CPH", stats:"Statistiques",
   "liens-utiles":"Outils et liens", "outil-faute-dirigeant":"Faute du dirigeant", "annuaire-cph":"Annuaire", "section-membres":"Acteurs de ma section",
@@ -7488,7 +7509,7 @@ var SCREEN_TITLES = {
    pouvoir contourner l'activité salariée ou la signature obligatoires en
    sautant directement sur un autre écran (même logique déjà appliquée à
    "onboarding" lui-même). */
-var ONBOARDING_SCREENS = ["onboarding", "onboarding-activite", "onboarding-signature"];
+var ONBOARDING_SCREENS = ["onboarding", "onboarding-activite", "onboarding-signature", "demo-welcome"];
 /* Écran d'accueil de l'espace GREFFIER (voir ACCÈS GREFFIER) : même
    traitement que "home" dans render() ci-dessous (ni bouton retour ni
    icône Réglages) — un greffier n'a pas de profil de conseiller, donc rien
@@ -8299,6 +8320,14 @@ renderers["sysadmin-panel"] = function(root){
     });
   }}, "Accéder à cette section"));
   colAccess.appendChild(panel);
+
+  /* Invitation à la démonstration (demande de l'utilisateur, 14/12/2026) :
+     un SMS avec le lien …/?demo, vers un numéro saisi à la main. */
+  colAccess.appendChild(h("div", {class:"section-title"}, "Démonstration"));
+  colAccess.appendChild(h("div", {class:"panel"},
+    h("p", {class:"lede", style:"margin:0 0 12px"}, "Envoyer à un testeur le lien du mode démonstration : conseil fictif, aucune donnée réelle, aucune inscription."),
+    h("button", {class:"sheet-btn accent", onclick:openDemoInviteSheet}, "Inviter à la démonstration par SMS")
+  ));
 
   colSecurity.appendChild(h("div", {class:"section-title"}, "Sécurité"));
   var secPanel = h("div", {class:"panel"});
@@ -12030,7 +12059,7 @@ renderers["cph-section-stats"] = function(root){
     renderAccessDenied(root, "cph");
     return;
   }
-  var cph = state.profile.cph || "Béziers";
+  var cph = cphLabel(state.profile) || "Béziers";
 
   if(!adminSessionCode){
     root.appendChild(h("p", {class:"lede"}, "Choisissez une section du CPH de "+cph+" pour voir son détail complet — cette vue demande la phrase de passe administrateur, seule clé permettant de déchiffrer une autre section que la vôtre."));
@@ -12162,7 +12191,7 @@ renderers["cph-overview-stats"] = function(root){
     return;
   }
   var isAdmin = isDesignatedAdmin();
-  var cph = cphOverviewStatsState.cph || state.profile.cph || "Béziers";
+  var cph = cphOverviewStatsState.cph || cphLabel(state.profile) || "Béziers";
 
   if(!adminSessionCode){
     root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
@@ -12358,7 +12387,7 @@ renderers["cph-sections-presidents"] = function(root){
     renderAccessDenied(root, "cph");
     return;
   }
-  var cph = state.profile.cph || "Béziers";
+  var cph = cphLabel(state.profile) || "Béziers";
 
   if(!adminSessionCode){
     root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
@@ -13098,7 +13127,7 @@ renderers["cph-syndicat-stats"] = function(root){
     renderAccessDenied(root, "cph");
     return;
   }
-  var cph = state.profile.cph || "Béziers";
+  var cph = cphLabel(state.profile) || "Béziers";
 
   if(!adminSessionCode){
     root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
@@ -13171,7 +13200,7 @@ renderers["cph-deliberations-stats"] = function(root){
     renderAccessDenied(root, "cph");
     return;
   }
-  var cph = state.profile.cph || "Béziers";
+  var cph = cphLabel(state.profile) || "Béziers";
 
   if(!adminSessionCode){
     root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
@@ -13281,7 +13310,7 @@ renderers["cph-vacation-stats"] = function(root){
     renderAccessDenied(root, "cph");
     return;
   }
-  var cph = state.profile.cph || "Béziers";
+  var cph = cphLabel(state.profile) || "Béziers";
 
   if(!adminSessionCode){
     root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
@@ -16449,7 +16478,7 @@ function openPlanningForm(existing, defaultType, prefill){
     } else {
       state.planning.push(entry);
     }
-    notifyPlanningEntryChange(state.sync && state.sync.sectionCode, state.profile.cph, isEdit ? existing : null, entry, state.profile.memberId);
+    notifyPlanningEntryChange(state.sync && state.sync.sectionCode, cphLabel(state.profile) || state.profile.cph, isEdit ? existing : null, entry, state.profile.memberId);
     saveState(); closeSheet();
     planningViewType = entry.type;
     planningViewMonth = monthKey(entry.date);
@@ -16465,7 +16494,7 @@ function openPlanningForm(existing, defaultType, prefill){
   if(isEdit){
     actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
       state.planning = state.planning.filter(function(p){ return p.id!==draft.id; });
-      notifyPlanningEntryChange(state.sync && state.sync.sectionCode, state.profile.cph, draft, null, state.profile.memberId);
+      notifyPlanningEntryChange(state.sync && state.sync.sectionCode, cphLabel(state.profile) || state.profile.cph, draft, null, state.profile.memberId);
       saveState(); closeSheet(); render("planification"); scheduleSectionAutoPush(); toast("Date supprimée.");
     }}, "Supprimer cette date"));
   }
@@ -16728,6 +16757,45 @@ function buildInviteSmsBody(sectionCode, pin){
     "",
     "Puis ce code personnel lorsque demandé : "+pin
   ].join("\n");
+}
+
+/* Invitation au mode démonstration (espace administrateur) : adresse
+   fixe de l'application publiée, comme buildInviteSmsBody ci-dessus. */
+var DEMO_INVITE_URL = "https://sinsitis-jerome.github.io/assistantcph/?demo";
+function buildDemoInviteSmsBody(prenom){
+  return [
+    "Bonjour"+(prenom ? " "+prenom : "")+",",
+    "",
+    "Voici le lien pour découvrir l’application Mon Assistant CPH en mode démonstration (conseil fictif, aucune inscription) : "+DEMO_INVITE_URL,
+    "",
+    "Choisissez ensuite le rôle à essayer : conseiller, président de section ou président du conseil."
+  ].join("\n");
+}
+function openDemoInviteSheet(){
+  var prenomIn = h("input", {type:"text", autocapitalize:"words", autocomplete:"off"});
+  var telIn = h("input", {type:"tel", autocomplete:"off", inputmode:"tel"});
+  bindTelFormatting(telIn);
+  var errBox = h("div", {class:"footnote", style:"min-height:1.2em; margin-top:6px"});
+  var preview = h("div", {class:"quote-block", style:"white-space:pre-line; margin-top:12px; font-size:.85rem"});
+  function refresh(){ preview.textContent = buildDemoInviteSmsBody(prenomIn.value.trim()); }
+  prenomIn.addEventListener("input", refresh);
+  telIn.addEventListener("input", function(){ errBox.textContent = ""; });
+  refresh();
+  openSheet("Inviter à la démonstration", h("div", null,
+    h("label", {class:"field-label"}, "Numéro de téléphone"), telIn,
+    h("label", {class:"field-label"}, "Prénom (facultatif)"), prenomIn,
+    h("div", {class:"field-label", style:"margin-top:14px"}, "Message"), preview,
+    errBox,
+    h("button", {class:"sheet-btn accent", style:"margin-top:12px", onclick:function(){
+      var digits = telDigits(telIn.value);
+      if(digits.replace(/\D/g, "").length < 10){ errBox.textContent = "Saisissez un numéro de téléphone complet."; telIn.focus(); return; }
+      openSmsCompose(digits, buildDemoInviteSmsBody(prenomIn.value.trim()));
+      closeSheet();
+    }}, "Ouvrir le SMS"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ copyText(DEMO_INVITE_URL); }}, "Copier seulement le lien"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler")
+  ));
+  telIn.focus();
 }
 
 /* Message SMS "Demander un échange" (bouton dédié sur chaque fiche de la
@@ -17452,7 +17520,7 @@ function applyPcaReplacement(isAdmin, member, entry, candidate){
     scheduleAdminAutoPush();
   } else {
     state.planning = state.planning.map(function(p){ return p.id===entry.id ? entry : p; });
-    notifyPlanningEntryChange(state.sync && state.sync.sectionCode, state.profile.cph, before, entry, state.profile.memberId);
+    notifyPlanningEntryChange(state.sync && state.sync.sectionCode, cphLabel(state.profile) || state.profile.cph, before, entry, state.profile.memberId);
     saveState();
     closeSheet();
     render("pca-urgences");
@@ -22727,6 +22795,517 @@ window.__cph = { h:h, icon:icon, clear:clear, toast:toast, openSheet:openSheet, 
   pullPersonalBackup:pullPersonalBackup, pushPersonalBackup:pushPersonalBackup,
   personalDataLooksEmpty:personalDataLooksEmpty, schedulePersonalBackupPush:schedulePersonalBackupPush };
 
+/* =================================================================
+   MODE DÉMONSTRATION (décembre 2026)
+   ------------------------------------------------------------------
+   Demande de l'utilisateur : pouvoir confier l'application à des
+   testeurs ou la présenter, sans compte réel ni risque pour les données
+   réelles. Ouverture par une ADRESSE DÉDIÉE (…/?demo — choix de
+   l'utilisateur, plutôt qu'un bouton dans l'application).
+
+   Garanties :
+   - mémoire séparée sur l'appareil (STORAGE_KEY de démonstration, voir
+     plus haut) : un vrai conseiller qui ouvre le lien ne perd jamais son
+     profil réel ;
+   - la vraie base Firebase n'est jamais chargée (le module Firebase
+     s'arrête dès qu'il voit window.CPH_DEMO) : elle est remplacée par une
+     base simulée sur l'appareil (installDemoFirestore), aux mêmes
+     fonctions que le vrai pont ;
+   - aucune requête vers un autre site (fetch limité au site lui-même),
+     aucune notification push (planningPushConfigured renvoie false) ;
+   - données fictives : « CPH de Démonstration », 5 sections de 20
+     conseillers, numéros de téléphone de la plage réservée aux œuvres de
+     fiction par l'ARCEP (06 39 98 xx xx), adresses en @example.org.
+
+   Rôles proposés (choix de l'utilisateur) : conseiller, président(e) de
+   section, président(e) du conseil. Pas d'espace administrateur.
+   ================================================================= */
+
+var DEMO_STORE_KEY = "cph-toolbox.demo.store.v1";
+var DEMO_ROLE_KEY = "cph-toolbox.demo.role.v1";
+var DEMO_CPH = "Démonstration";
+/* Clé maîtresse FICTIVE de la démonstration : sert uniquement à indexer
+   les 5 sections dans le registre simulé, pour que les écrans du conseil
+   (statistiques, PCA météo…) les retrouvent comme en vrai. N'existe que
+   dans la base simulée de l'appareil. */
+var DEMO_MASTER = "ZGVtby1jcGgtZGUtZGVtb25zdHJhdGlvbi1jbGVmLTAx";
+var DEMO_ROLES = [
+  { id:"conseiller", label:"Conseiller ou conseillère", sub:"Planning, échanges, feuille de vacation, rédactions, statistiques" },
+  { id:"president-section", label:"Président(e) de section", sub:"En plus : annuaire et planning de la section à gérer, délibérés" },
+  { id:"president-cph", label:"Président(e) du conseil", sub:"En plus : administration du conseil, statistiques de toutes les sections, alerte météo" }
+];
+
+/* ---------------- Base simulée (même interface que le vrai pont) ---------------- */
+function installDemoFirestore(){
+  var store = {};
+  try{ store = JSON.parse(localStorage.getItem(DEMO_STORE_KEY) || "{}") || {}; }catch(e){ store = {}; }
+  var saveTimer = null;
+  function persist(){
+    if(saveTimer) return;
+    saveTimer = setTimeout(function(){
+      saveTimer = null;
+      try{ localStorage.setItem(DEMO_STORE_KEY, JSON.stringify(store)); }catch(e){}
+    }, 50);
+  }
+  function now(){ return new Date().toISOString(); }
+  function cp(x){ return x==null ? null : JSON.parse(JSON.stringify(x)); }
+  function key(col, id){ return col+"/"+id; }
+  function get(col, id){ return cp(store[key(col,id)] || null); }
+  function put(col, id, data){ store[key(col,id)] = cp(data); persist(); }
+  function merge(col, id, patch){
+    var cur = store[key(col,id)] || {};
+    (function deep(t, p){
+      Object.keys(p).forEach(function(k){
+        var v = p[k];
+        if(v===DEL){ delete t[k]; return; }
+        if(v && typeof v==="object" && !Array.isArray(v)){
+          if(!t[k] || typeof t[k]!=="object") t[k] = {};
+          deep(t[k], v);
+        } else { t[k] = cp(v); }
+      });
+    })(cur, patch);
+    store[key(col,id)] = cur; persist();
+  }
+  function del(col, id){ delete store[key(col,id)]; persist(); }
+  var DEL = {__demoDelete:true};
+  function ok(v){ return Promise.resolve(v===undefined ? undefined : v); }
+  function membersOf(col, id){ var d = get(col, id); return d ? (d.members || {}) : null; }
+
+  window.__fbFirestore = {
+    getSectionDoc: function(c){ var d = get("sections", c); return ok(d ? {cph:d.cph, section:d.section, iv:d.iv, ciphertext:d.ciphertext, updatedAt:d.updatedAt} : null); },
+    getSectionMeta: function(c){ var d = get("sections", c); return ok(d ? {updatedAt:d.updatedAt} : null); },
+    setSectionDoc: function(c, data){ put("sections", c, Object.assign({}, data, {updatedAt:now()})); return ok(); },
+    transactSectionDoc: function(c, update){
+      var d = get("sections", c);
+      var cur = d ? {cph:d.cph, section:d.section, iv:d.iv, ciphertext:d.ciphertext, updatedAt:d.updatedAt} : null;
+      return Promise.resolve(update(cur)).then(function(next){
+        if(next) put("sections", c, Object.assign({}, next, {updatedAt:now()}));
+        return !!next;
+      });
+    },
+    getAdminConfig: function(){ return ok(null); },
+    setAdminConfig: function(){ return ok(); },
+    removeAdminCodeHash: function(){ return ok(); },
+    getAdminVaultDoc: function(id){ return ok(get("adminVault", id)); },
+    setAdminVaultDoc: function(id, d){ put("adminVault", id, d); return ok(); },
+    deleteAdminVaultDoc: function(id){ del("adminVault", id); return ok(); },
+    deleteRegistryDoc: function(id){ del("registry", id); return ok(); },
+    deleteAdminPinsDoc: function(id){ del("adminPins", id); return ok(); },
+    getRegistryDoc: function(id){ return ok(get("registry", id)); },
+    setRegistryDoc: function(id, d){ put("registry", id, d); return ok(); },
+    getAdminPinsDoc: function(id){ return ok(get("adminPins", id)); },
+    setAdminPinsDoc: function(id, d){ put("adminPins", id, d); return ok(); },
+    getCphDirectoryDoc: function(id){ var d = get("cphDirectory", id); return ok(d ? {cph:d.cph||"", sections:d.sections||{}} : null); },
+    setCphDirectorySectionEntry: function(id, slug, entry){
+      var patch = {sections:{}}; patch.cph = entry.cph||""; patch.sections[slug] = {iv:entry.iv, ciphertext:entry.ciphertext, updatedAt:now()};
+      merge("cphDirectory", id, patch); return ok();
+    },
+    getGreffierAccessDoc: function(code){ return ok(get("greffierAccess", code)); },
+    setGreffierAccessDoc: function(code, d){ put("greffierAccess", code, d); return ok(); },
+    getPresenceDoc: function(c){ var m = membersOf("presence", c); return ok(m ? {members:m} : null); },
+    pingSectionPresence: function(c, id){ var p = {members:{}}; p.members[id] = {lastSyncAt:now()}; merge("presence", c, p); return ok(); },
+    getPersonalBackupDoc: function(c){ var m = membersOf("personalBackups", c); return ok(m ? {members:m} : null); },
+    setPersonalBackupEntry: function(c, id, env){ var p = {members:{}}; p.members[id] = {iv:env.iv, ciphertext:env.ciphertext, updatedAt:now()}; merge("personalBackups", c, p); return ok(); },
+    removePersonalBackupEntry: function(c, id){ var p = {members:{}}; p.members[id] = DEL; merge("personalBackups", c, p); return ok(); },
+    getPersonalBackupV2: function(id){ return ok(get("personalBackupsV2", id)); },
+    setPersonalBackupV2: function(id, env){ put("personalBackupsV2", id, {v:2, z:env.z===true, iv:env.iv, ciphertext:env.ciphertext, updatedAt:now()}); return ok(); },
+    getVacationStatsDoc: function(c){ var m = membersOf("vacationStats", c); return ok(m ? {members:m} : null); },
+    setVacationStatsEntry: function(c, id, env){ var p = {members:{}}; p.members[id] = {iv:env.iv, ciphertext:env.ciphertext, updatedAt:now()}; merge("vacationStats", c, p); return ok(); },
+    setPushSubscriptionEntry: function(){ return ok(); },
+    deletePushSubscriptionEntry: function(){ return ok(); },
+    setPushDeviceEntry: function(){ return ok(); },
+    deletePushDeviceEntry: function(){ return ok(); },
+    getPushMemberEntry: function(){ return ok(null); },
+    getCphOfficersDoc: function(id){ return ok(get("cphOfficers", id)); },
+    setCphOfficersDoc: function(id, d){ merge("cphOfficers", id, d); return ok(); },
+    getWeatherWatchDoc: function(){ return ok(null); },
+    setWeatherWatchCph: function(){ return ok(); },
+    removeWeatherWatchCph: function(){ return ok(); },
+    getWeatherAlertStateDoc: function(){ return ok(null); },
+    getPushMembersWithSubscription: function(){ return ok({}); },
+    getPcaKeyDoc: function(id){ return ok(get("pcaKeys", id)); },
+    setPcaKeyDoc: function(id, d){ put("pcaKeys", id, d); return ok(); },
+    getPcaProfilesDoc: function(c){ var m = membersOf("pcaProfiles", c); return ok(m || {}); },
+    setPcaProfileEntry: function(c, id, s){ var p = {members:{}}; p.members[id] = {epk:s.epk, iv:s.iv, ciphertext:s.ciphertext, updatedAt:now()}; merge("pcaProfiles", c, p); return ok(); }
+  };
+
+  /* Aucune requête vers un autre site pendant la démonstration (Worker de
+     notifications, vérification de clé…) : seules les ressources du site
+     lui-même (liste IDCC, polices) restent chargeables. */
+  if(window.fetch){
+    var realFetch = window.fetch.bind(window);
+    window.fetch = function(input, init){
+      try{
+        var url = new URL(typeof input==="string" ? input : (input && input.url) || "", location.href);
+        if(url.origin!==location.origin) return Promise.reject(new Error("demo-offline"));
+      }catch(e){ return Promise.reject(new Error("demo-offline")); }
+      return realFetch(input, init);
+    };
+  }
+  setTimeout(function(){ window.dispatchEvent(new Event("fb-sync-ready")); }, 0);
+}
+
+function demoRole(){ try{ return localStorage.getItem(DEMO_ROLE_KEY) || ""; }catch(e){ return ""; } }
+function demoRoleLabel(id){ var r = DEMO_ROLES.filter(function(x){ return x.id===id; })[0]; return r ? r.label : ""; }
+
+/* ---------------- Données fictives ---------------- */
+var DEMO_PRENOMS = ["Camille","Bernard","Hélène","Julien","Sophie","Marc","Isabelle","Thomas","Nathalie","Pierre",
+  "Claire","Laurent","Émilie","Nicolas","Valérie","Olivier","Sandrine","Philippe","Aurélie","François",
+  "Céline","Stéphane","Martine","Vincent","Anne","Christophe","Sylvie","Frédéric","Caroline","Patrick",
+  "Mélanie","Éric","Laetitia","Didier","Karine","Alain","Delphine","Sébastien","Florence","Jean",
+  "Agnès","Guillaume","Virginie","Thierry","Béatrice","Pascal","Corinne","Gilles","Élodie","Michel"];
+var DEMO_NOMS = ["Durand","Lefèvre","Marchal","Bonnet","Garnier","Roussel","Fabre","Mercier","Blanc","Guérin",
+  "Chevalier","Lambert","Faure","Rousseau","Morel","Fournier","Girard","Andrieu","Clément","Vidal",
+  "Brun","Gauthier","Perrin","Robin","Masson","Sanchez","Muller","Henry","Lemoine","Nicolas",
+  "Picard","Dumas","Lacroix","Barbier","Arnaud","Martel","Renard","Aubert","Collin","Vasseur",
+  "Hubert","Leclerc","Gaillard","Benoît","Carpentier","Rey","Royer","Berger","Huet","Moulin"];
+
+function demoRandom(seed){
+  var s = seed >>> 0;
+  return function(){ s = (s*1664525 + 1013904223) >>> 0; return s/4294967296; };
+}
+function demoISO(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function demoAddDays(iso, n){ var d = parseISODate(iso); d.setDate(d.getDate()+n); return demoISO(d); }
+function demoSlugMail(s){ return normName(s).replace(/[^a-z]+/g, "-").replace(/^-|-$/g, ""); }
+
+/* 5 sections × 20 conseillers (10 par collège). Les trois personnages
+   jouables sont dans la section Commerce. */
+function demoBuildMembers(){
+  var bySection = {}, n = 0, used = {};
+  SECTIONS.forEach(function(section, si){
+    var list = [];
+    for(var i=0; i<20; i++){
+      var prenom, nom, k;
+      do{ prenom = DEMO_PRENOMS[n % DEMO_PRENOMS.length]; nom = DEMO_NOMS[(n*7 + Math.floor(n/DEMO_PRENOMS.length)*13 + 3) % DEMO_NOMS.length]; k = prenom+" "+nom; n++; } while(used[k]);
+      used[k] = true;
+      var college = i<10 ? "Salarié" : "Employeur";
+      var synd = college==="Salarié" ? ["CFDT","CGT","CGT-FO","CFE-CGC","CFTC","UNSA"][i%6] : ["MEDEF","CPME","U2P","MEDEF","CPME"][i%5];
+      var digits = String(1000 + si*20 + i).slice(-4);
+      list.push({
+        id: "demo-"+si+"-"+i, prenom: prenom, nom: nom.toUpperCase(), college: college, syndicat: synd,
+        email: demoSlugMail(prenom)+"."+demoSlugMail(nom)+"@example.org",
+        tel: "063998"+digits, pinHash: null, sectionRole: "none"
+      });
+    }
+    bySection[section] = list;
+  });
+  /* Présidence de chaque section : président(e) employeur, vice-président(e) salarié(e). */
+  SECTIONS.forEach(function(section){
+    bySection[section][10].sectionRole = "president";
+    bySection[section][0].sectionRole = "vice-president";
+  });
+  /* Les trois personnages de la section Commerce, noms fixes. */
+  var c = bySection["Commerce"];
+  Object.assign(c[3], {prenom:"Camille", nom:"DURAND", email:"camille.durand@example.org"});       // conseiller(ère), salarié(e)
+  Object.assign(c[10], {prenom:"Hélène", nom:"MARCHAL", email:"helene.marchal@example.org"});     // présidente de section, employeur
+  Object.assign(c[5], {prenom:"Bernard", nom:"LEFÈVRE", email:"bernard.lefevre@example.org"});     // président du conseil, salarié
+  return bySection;
+}
+var DEMO_PERSONAS = {
+  "conseiller": { section:"Commerce", index:3 },
+  "president-section": { section:"Commerce", index:10 },
+  "president-cph": { section:"Commerce", index:5 }
+};
+
+/* Planning de 3 mois en arrière à 2 mois en avant : BJ chaque semaine,
+   BCO un jeudi sur deux, BCO MEE une fois par mois. Les conseillers sont
+   répartis à tour de rôle (les président(e)s de section siègent plus
+   souvent, comme en vrai) ; quelques audiences à venir restent
+   incomplètes, pour montrer les alertes de la présidence. */
+function demoBuildPlanning(section, members, si){
+  var rnd = demoRandom(97 + si*31);
+  var today = todayISO();
+  var start = demoAddDays(today, -91), end = demoAddDays(today, 61);
+  var sal = members.filter(function(m){ return m.college==="Salarié"; });
+  var emp = members.filter(function(m){ return m.college==="Employeur"; });
+  var pools = { "Salarié": sal, "Employeur": emp };
+  var turn = { "Salarié": 0, "Employeur": 0 };
+  function pick(college, exclude){
+    var pool = pools[college];
+    for(var k=0; k<pool.length*2; k++){
+      var m = pool[(turn[college]++) % pool.length];
+      if(exclude.indexOf(m.id)===-1) return m.id;
+    }
+    return pool[0].id;
+  }
+  function presidentFor(college){
+    /* La présidence de section préside environ une audience sur trois de son collège. */
+    var lead = pools[college].filter(function(m){ return m.sectionRole!=="none"; })[0];
+    return (lead && rnd()<0.35) ? lead.id : pick(college, []);
+  }
+  var records = [];
+  var bjDay = 2 + (si % 3);              // mardi, mercredi ou jeudi selon la section
+  var d = parseISODate(start);
+  var count = 0;
+  while(demoISO(d) <= end){
+    var iso = demoISO(d), dow = d.getDay();
+    var weekIdx = Math.floor((parseISODate(iso)-parseISODate(start))/(7*86400000));
+    var types = [];
+    if(dow===bjDay) types.push("bj");
+    if(dow===4 && weekIdx%2===0) types.push("bco");
+    if(dow===1 && d.getDate()<=7) types.push("bco-mee");
+    types.forEach(function(type){
+      count++;
+      var presidence = count%2 ? "Employeur" : "Salarié";
+      var other = presidence==="Salarié" ? "Employeur" : "Salarié";
+      var pres = presidentFor(presidence);
+      var used = [pres];
+      var nAssPres = type==="bj" ? 1 : 0, nAssOther = type==="bj" ? 2 : 1;
+      var assPres = [], assOther = [];
+      for(var a=0; a<nAssPres; a++){ var x = pick(presidence, used); used.push(x); assPres.push(x); }
+      for(var b=0; b<nAssOther; b++){ var y = pick(other, used); used.push(y); assOther.push(y); }
+      /* Audiences lointaines encore incomplètes (alerte de la présidence). */
+      if(iso > demoAddDays(today, 35) && type==="bj" && rnd()<0.5) assOther = assOther.slice(0, 1);
+      records.push({ id:uid(), type:type, date:iso, college:presidence, presidence:presidence, president:pres, assesseurs:assPres });
+      records.push({ id:uid(), type:type, date:iso, college:other, presidence:presidence, president:null, assesseurs:assOther });
+    });
+    d.setDate(d.getDate()+1);
+  }
+  return records;
+}
+
+/* Délibérés : deux dossiers par BJ passé de plus de 2 semaines. Les plus
+   anciens sont remis ; les plus récents attendent. */
+function demoBuildDeliberations(planning, si){
+  var rnd = demoRandom(53 + si*17);
+  var today = todayISO();
+  var out = [], rgSeq = 100 + si*40;
+  var bjPres = planning.filter(function(p){ return p.type==="bj" && p.college===p.presidence && p.date <= demoAddDays(today, -14); });
+  bjPres.forEach(function(rec){
+    var other = planning.filter(function(p){ return p.date===rec.date && p.type==="bj" && p.college!==p.presidence; })[0];
+    var formation = [rec.president].concat(rec.assesseurs||[]).concat(other ? other.assesseurs||[] : []).filter(Boolean);
+    for(var k=0; k<2; k++){
+      var dateDelibere = demoAddDays(rec.date, 21+k*7);
+      var datePrononce = demoAddDays(dateDelibere, 28);
+      var dueBy = demoAddDays(datePrononce, -10);
+      var remis = dueBy < demoAddDays(today, -3) || rnd()<0.3;
+      out.push({
+        id: uid(), planningEntryId: rec.id, natureId: REDACTION_NATURE_IDS[0],
+        rgAnnee: String(new Date().getFullYear()), rgNumero: String(10000000 + (rgSeq++)*37).slice(0,8),
+        dateDelibere: dateDelibere, datePrononce: datePrononce,
+        redacteurId: formation[(k + Math.floor(rnd()*formation.length)) % formation.length],
+        remis: remis, remisAt: remis ? new Date(parseISODate(demoAddDays(dueBy, -Math.floor(rnd()*8)))).toISOString() : null,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+      });
+    }
+  });
+  return out;
+}
+
+/* Vacations du personnage joué : ses audiences passées (préparation,
+   audience, délibéré) et ses rédactions remises. */
+function demoBuildVacations(memberId, planning, deliberations, times){
+  var today = todayISO();
+  var out = [];
+  function hhmm(s){ var p = (s||"").split(":"); return p.length===2 ? Number(p[0])*60+Number(p[1]) : null; }
+  function vac(date, nature, start, end, extra){
+    var s = hhmm(start), e = hhmm(end);
+    out.push(Object.assign({ id:uid(), date:date, nature:nature, actStart:start, actEnd:end, workStart:"", workEnd:"", noWorkDay:false,
+      minutes:e-s, section:"Commerce", rg:"", notes:"", depFrom:"domicile", depTo:"sans_objet", fraisAnnexes:0 }, extra||{}));
+  }
+  var seen = {};
+  planning.forEach(function(p){
+    if(p.date >= today) return;
+    var mine = p.president===memberId || (p.assesseurs||[]).indexOf(memberId)!==-1;
+    if(!mine || seen[p.date+p.type]) return;
+    seen[p.date+p.type] = true;
+    var t = times[p.type] || {debut:"09:00", fin:"12:00"};
+    if(p.type==="bj"){
+      vac(p.date, "preparation-bj", "13:00", "13:45");
+      vac(p.date, "audience-bj", t.debut, t.fin);
+      vac(p.date, "delibere", t.fin, "18:30");
+    } else {
+      vac(p.date, "preparation-bco-refere", "08:30", "08:55");
+      vac(p.date, "audience-bco", t.debut, t.fin);
+    }
+  });
+  deliberations.forEach(function(dl){
+    if(dl.redacteurId!==memberId || !dl.remis) return;
+    var day = dl.remisAt ? dl.remisAt.slice(0,10) : dl.dateDelibere;
+    vac(day, "redaction-jugement", "14:00", "17:30", { rg: dl.rgAnnee+"/"+dl.rgNumero });
+  });
+  return out;
+}
+
+/* Construit et enregistre tout le conseil fictif dans la base simulée,
+   avec les vraies fonctions de l'application (chiffrement compris) :
+   l'application le lit ensuite exactement comme un vrai conseil. */
+function demoSeed(role){
+  var bySection = demoBuildMembers();
+  var persona = DEMO_PERSONAS[role] || DEMO_PERSONAS.conseiller;
+  var me = bySection[persona.section][persona.index];
+  var cphPres = bySection["Commerce"][5], cphVp = bySection["Industrie"][13];
+  var times = {
+    bj: { debut:"14:00", fin:"17:30" },
+    bco: { debut:"09:00", fin:"12:00" },
+    "bco-mee": { debut:"09:30", fin:"12:00" }
+  };
+  var dirCode = generateSectionCode();
+  var greffiers = [
+    { id:"demo-g1", prenom:"Sylvie", nom:"PASCAL", email:"greffe.demo@example.org", tel:"0639981901", sections:["Commerce","Industrie","Agriculture"], vacationsResponsable:true },
+    { id:"demo-g2", prenom:"Romain", nom:"TESSIER", email:"greffe2.demo@example.org", tel:"0639981902", sections:["Encadrement","Activités diverses"], vacationsResponsable:false }
+  ];
+  function settingsFor(){
+    var s = defaultSectionSettings();
+    s.defaultTimes = JSON.parse(JSON.stringify(times));
+    s.links.legifranceUrl = "https://www.legifrance.gouv.fr";
+    s.contacts.presidentCph = { prenom:cphPres.prenom, nom:cphPres.nom, email:cphPres.email, tel:cphPres.tel, refCph:DEMO_CPH, refSection:"Commerce", refMemberId:cphPres.id };
+    s.contacts.vicePresidentCph = { prenom:cphVp.prenom, nom:cphVp.nom, email:cphVp.email, tel:cphVp.tel, refCph:DEMO_CPH, refSection:"Industrie", refMemberId:cphVp.id };
+    s.cphDirectoryCode = dirCode;
+    s.cphGreffiers = JSON.parse(JSON.stringify(greffiers));
+    return sanitizeSectionSettings(s);
+  }
+  var codes = {}, myPlanning = null, myDelibs = null;
+  return SECTIONS.reduce(function(chain, section, si){
+    return chain.then(function(){
+      var members = bySection[section];
+      var planning = demoBuildPlanning(section, members, si);
+      var deliberations = demoBuildDeliberations(planning, si);
+      if(section===persona.section){
+        myPlanning = planning; myDelibs = deliberations;
+        /* Le personnage a toujours une rédaction à rendre bientôt et une en retard. */
+        var mineBj = planning.filter(function(p){ return p.type==="bj" && p.college===p.presidence && p.date < todayISO(); }).slice(-6);
+        if(mineBj.length>=2){
+          var mk = function(rec, prononceIn){
+            var pr = demoAddDays(todayISO(), prononceIn);
+            deliberations.push({ id:uid(), planningEntryId:rec.id, natureId:REDACTION_NATURE_IDS[0],
+              rgAnnee:String(new Date().getFullYear()), rgNumero:String(20000000 + prononceIn*1013).slice(0,8),
+              dateDelibere: demoAddDays(pr, -28), datePrononce: pr, redacteurId: me.id, remis:false, remisAt:null,
+              createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() });
+            /* Le personnage fait partie de la formation de ce dossier. */
+            if(rec.president!==me.id && (rec.assesseurs||[]).indexOf(me.id)===-1){
+              var side = planning.filter(function(p){ return p.date===rec.date && p.type==="bj" && p.college===me.college; })[0];
+              if(side && side.assesseurs && side.assesseurs.length) side.assesseurs[side.assesseurs.length-1] = me.id;
+              else if(side) side.assesseurs = [me.id];
+            }
+          };
+          mk(mineBj[mineBj.length-1], 18);
+          mk(mineBj[mineBj.length-2], 6);
+        }
+      }
+      var exchangeLog = [
+        { date: demoAddDays(todayISO(), -40), kind:"exchange", college:"Salarié" },
+        { date: demoAddDays(todayISO(), -22), kind:"replacement", college:"Employeur" },
+        { date: demoAddDays(todayISO(), -9), kind:"exchange", college:"Employeur" }
+      ];
+      var code = generateSectionCode();
+      codes[section] = code;
+      var payload = { sectionMembers: members, planning: planning, sectionSettings: settingsFor(), deliberations: deliberations, exchangeLog: exchangeLog };
+      return pushSectionSyncPayload(code, DEMO_CPH, section, payload).then(function(){
+        return registerSectionInAdminRegistry(DEMO_MASTER, DEMO_CPH, section, code);
+      }).then(function(){
+        return publishCphDirectoryEntry(DEMO_CPH, section, dirCode, members);
+      });
+    });
+  }, Promise.resolve()).then(function(){
+    return window.__fbFirestore.setCphOfficersDoc(slugifyForRegistry(DEMO_CPH), {
+      presidentRefSection:"Commerce", presidentRefMemberId:cphPres.id,
+      vicePresidentRefSection:"Industrie", vicePresidentRefMemberId:cphVp.id
+    });
+  }).then(function(){
+    return { me: me, code: codes[persona.section], section: persona.section,
+      vacations: demoBuildVacations(me.id, myPlanning, myDelibs, times) };
+  });
+}
+
+/* Lance la démonstration pour un rôle : base simulée remise à zéro,
+   conseil fictif reconstruit, profil du personnage posé comme après un
+   vrai « rejoindre la section + choisir ma fiche ». */
+function demoStart(role){
+  try{ localStorage.setItem(DEMO_ROLE_KEY, role); }catch(e){}
+  return demoSeed(role).then(function(r){
+    var p = state.profile;
+    p.prenom = r.me.prenom; p.nom = r.me.nom; p.tel = r.me.tel; p.college = r.me.college;
+    p.section = r.section; p.cph = CPH_AUTRE; p.cphAutre = DEMO_CPH;
+    p.remunere = false; p.memberId = r.me.id; p.sectionRole = r.me.sectionRole || "none";
+    state.vacations = r.vacations;
+    state.sync.sectionCode = r.code;
+    if(role==="president-cph") adminSessionCode = DEMO_MASTER;
+    return pullSectionSync(r.code).then(function(res){
+      applySyncPayloadToState(res.payload);
+      markSyncDone();
+      saveState();
+    });
+  });
+}
+function demoReset(){
+  try{
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(DEMO_STORE_KEY);
+    localStorage.removeItem(DEMO_ROLE_KEY);
+  }catch(e){}
+  location.reload();
+}
+function demoQuit(){
+  var url = location.pathname + location.hash;
+  location.href = url;
+}
+
+/* ---------------- Écran d'accueil de la démonstration ---------------- */
+renderers["demo-welcome"] = function(root){
+  root.appendChild(h("div", {class:"hero"},
+    h("div", {class:"eyebrow"}, "Démonstration"),
+    h("h2", null, "Bienvenue dans Mon Assistant CPH"),
+    h("p", null, "Vous allez découvrir l’application avec un conseil fictif, le « CPH de Démonstration » : 5 sections, 100 conseillers inventés, trois mois de planning. Rien de ce que vous faites ici ne touche aux données réelles, et aucune notification n’est envoyée.")
+  ));
+  root.appendChild(h("div", {class:"section-title"}, "Choisissez le rôle à essayer"));
+  var panel = h("div", {class:"panel"});
+  DEMO_ROLES.forEach(function(r){
+    panel.appendChild(h("div", {class:"row-click", tabindex:"0", role:"button",
+      onclick:function(){ choose(r.id); },
+      onkeydown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); choose(r.id); } }},
+      h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, r.label), h("div", {class:"rc-sub"}, r.sub)),
+      icon("ic-chev", "chev")
+    ));
+  });
+  root.appendChild(panel);
+  root.appendChild(h("p", {class:"footnote", style:"margin-top:12px"}, "Vous pourrez changer de rôle à tout moment depuis le bandeau « Démonstration » en haut de l’écran."));
+  var busy = false;
+  function choose(roleId){
+    if(busy) return;
+    busy = true;
+    clear(root);
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Préparation du conseil fictif…")));
+    demoStart(roleId).then(function(){
+      updateDemoBanner();
+      completeOnboarding(roleId==="president-section" ? "president" : "conseiller", "home");
+    }).catch(function(err){
+      busy = false;
+      if(window.console && console.error) console.error("Démonstration :", err);
+      render("demo-welcome");
+      toast("La démonstration n’a pas pu démarrer. Réessayez.");
+    });
+  }
+};
+
+/* ---------------- Bandeau permanent ---------------- */
+function updateDemoBanner(){
+  var el = document.getElementById("demo-banner");
+  if(!el) return;
+  if(!CPH_DEMO){ el.style.display = "none"; return; }
+  el.style.display = "";
+  var label = demoRoleLabel(demoRole());
+  document.getElementById("demo-banner-text").textContent = "Démonstration — données fictives" + (label ? " · "+label : "");
+}
+function openDemoOptions(){
+  openSheet("Démonstration", h("div", null,
+    h("p", {class:"lede"}, "Vous utilisez un conseil fictif. Rien n’est envoyé à la base réelle et aucune notification ne part."),
+    h("p", {class:"footnote"}, "Rôle actuel : "+(demoRoleLabel(demoRole()) || "aucun")+"."),
+    h("button", {class:"sheet-btn accent", style:"margin-top:12px", onclick:function(){ closeSheet(); demoReset(); }}, "Changer de rôle ou recommencer"),
+    h("p", {class:"footnote", style:"margin-top:6px"}, "La démonstration repart de zéro : vos essais sont effacés."),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:demoQuit}, "Quitter la démonstration"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer")
+  ));
+}
+if(CPH_DEMO){
+  document.getElementById("demo-banner-btn").addEventListener("click", openDemoOptions);
+  updateDemoBanner();
+  /* La clé fictive du conseil n'est gardée qu'en mémoire vive, comme la
+     vraie : on la repose à chaque ouverture pour le rôle « président(e)
+     du conseil ». */
+  if(demoRole()==="president-cph") adminSessionCode = DEMO_MASTER;
+}
+
 render(navStack[navStack.length-1]);
 
 })();
@@ -22748,6 +23327,10 @@ render(navStack[navStack.length-1]);
      dépend plus d'un serveur extérieur à l'ouverture. Repli sur la copie
      publique de Google seulement si le fichier local est introuvable
      (oubli lors d'une mise en ligne, version publiée ailleurs). */
+  /* Mode démonstration (…/?demo) : la vraie base n'est jamais chargée —
+     une base simulée sur l'appareil la remplace (voir le module MODE
+     DÉMONSTRATION du script principal). */
+  if(window.CPH_DEMO){ await new Promise(function(){}); }
   var fb;
   try{
     fb = await import("./lib/firebase-12.18.0-ac.js");
