@@ -470,6 +470,26 @@
      distincts) plutôt qu'un simple ajustement de marge, pour que le
      bouton reste fixe quelle que soit la longueur du texte. */
   .phrase-tap{ cursor:pointer; }
+  .calc-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; }
+  .calc-cell{ display:flex; flex-direction:column; gap:3px; font-size:.78rem; color:var(--text-muted); }
+  .calc-cell span::first-letter{ text-transform:uppercase; }
+  .calc-result{ border-left:3px solid var(--accent); padding:4px 0 4px 12px; }
+  .calc-r-title{ font-size:.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; font-family:var(--font-mono); }
+  .calc-r-amount{ font-family:var(--font-display); font-size:1.6rem; margin:2px 0 6px; }
+  .calc-r-line{ font-size:.85rem; line-height:1.5; margin-top:3px; }
+  .calc-note{ margin-top:12px; padding:10px 12px; border-radius:var(--radius-sm); background:var(--panel-2); font-size:.82rem; line-height:1.5; }
+  .calc-memo{ display:flex; justify-content:space-between; gap:12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--divider); }
+  .calc-memo:last-of-type{ border-bottom:0; }
+  .calc-pick{ display:flex; width:100%; justify-content:space-between; gap:10px; align-items:center; font:inherit; font-size:.9rem; text-align:left;
+    background:transparent; color:var(--text); border:0; border-bottom:1px solid var(--divider); padding:11px 4px; cursor:pointer; }
+  .calc-pick:last-child{ border-bottom:0; }
+  .calc-pick.active{ color:var(--accent-2); font-weight:700; }
+  .calc-pick-d{ font-family:var(--font-mono); font-size:.8rem; color:var(--text-muted); white-space:nowrap; }
+  .calc-ok{ color:var(--green); }
+  .calc-ko{ color:var(--red, #c0392b); }
+  .calc-juris{ margin:0; padding-left:18px; font-size:.86rem; line-height:1.55; }
+  .calc-juris li + li{ margin-top:6px; }
+  .calc-memo-amt{ font-family:var(--font-mono); font-size:.85rem; white-space:nowrap; }
   .phrase-reader{ position:fixed; inset:0; z-index:200; background:var(--bg); color:var(--text); display:flex; flex-direction:column; padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); }
   .phrase-reader .pr-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .phrase-reader .pr-phase{ font-family:var(--font-mono); font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--accent-2); }
@@ -1898,6 +1918,12 @@ var DEFAULT_STATE = {
      écraserait silencieusement le journal au prochain envoi, comme pour
      deliberations, voir son propre commentaire). */
   exchangeLog:[],
+  /* Indisponibilités déclarées par les conseillers (décembre 2026) :
+     [{id, memberId, date}] — journées entières, synchronisées avec la
+     section ; affichées aux seuls président, vice-président de section et
+     administrateur ; un conseiller indisponible n'est plus proposé ce
+     jour-là. Voir le module MES INDISPONIBILITÉS. */
+  indisponibilites:[],
   /* Vestige de l'ancien parcours guidé « Outil de planification » (partage
      JSON entre président et vice-président, envoi au greffe, diffusion à
      la section), remplacé par un simple téléchargement JPEG du planning
@@ -2313,6 +2339,7 @@ function migrate(parsed){
     }
     s.deliberations = sanitizeDeliberationsArray(parsed.deliberations);
     s.exchangeLog = sanitizeExchangeLogArray(parsed.exchangeLog);
+    s.indisponibilites = sanitizeIndisponibilites(parsed.indisponibilites);
     s.planningFlowStep = (typeof parsed.planningFlowStep==="number" && parsed.planningFlowStep>=0 && parsed.planningFlowStep<=4) ? Math.floor(parsed.planningFlowStep) : 0;
     if(parsed.myPlanning && typeof parsed.myPlanning==="object"){
       var mp = parsed.myPlanning;
@@ -3068,7 +3095,7 @@ function sanitizeSectionSettings(raw){
    pushSectionSyncPayload, aucune fusion champ-par-champ possible sur un
    contenu chiffré en bloc). */
 function syncPayloadFromState(){
-  return { sectionMembers: state.sectionMembers, planning: state.planning, sectionSettings: state.sectionSettings, deliberations: state.deliberations, exchangeLog: state.exchangeLog };
+  return { sectionMembers: state.sectionMembers, planning: state.planning, sectionSettings: state.sectionSettings, deliberations: state.deliberations, exchangeLog: state.exchangeLog, indisponibilites: state.indisponibilites };
 }
 /* Détection du retrait d'accès (voir échange avec l'utilisateur : « lorsqu'un
    utilisateur est supprimé... il ne faut plus qu'il puisse accéder à la
@@ -3099,6 +3126,7 @@ function applySyncPayloadToState(payload){
     state.myPlanning = clone(DEFAULT_STATE.myPlanning);
     state.deliberations = [];
     state.exchangeLog = [];
+    state.indisponibilites = [];
     return;
   }
   state.sectionMembers = incomingMembers;
@@ -3106,6 +3134,7 @@ function applySyncPayloadToState(payload){
   state.sectionSettings = sanitizeSectionSettings(payload && payload.sectionSettings);
   state.deliberations = sanitizeDeliberationsArray(payload && payload.deliberations);
   state.exchangeLog = sanitizeExchangeLogArray(payload && payload.exchangeLog);
+  state.indisponibilites = sanitizeIndisponibilites(payload && payload.indisponibilites);
   /* Fonction en section et fonction au niveau du CPH : relues ici depuis
      l'annuaire tout juste synchronisé, à CHAQUE synchronisation réussie,
      plutôt qu'une seule fois au moment de "Changer mon identité" (voir
@@ -3203,7 +3232,7 @@ function pushSectionSyncPayload(sectionCode, cph, sectionName, payloadObj){
    ================================================================= */
 var SYNC_TRACE_FIELDS = ["majPar", "majLe", "majVia"];
 var SYNC_TRACED_LISTS = { sectionMembers:true, planning:true };
-var SYNC_ID_LISTS = ["sectionMembers", "planning", "deliberations"];
+var SYNC_ID_LISTS = ["sectionMembers", "planning", "deliberations", "indisponibilites"];
 
 /* Écriture stable (clés triées, champs undefined ignorés) : deux contenus
    identiques donnent toujours la même chaîne, quel que soit l'ordre dans
@@ -3378,7 +3407,8 @@ function syncNormalizeSectionPayload(p){
     planning: Array.isArray(p.planning) ? p.planning : [],
     sectionSettings: sanitizeSectionSettings(p.sectionSettings),
     deliberations: sanitizeDeliberationsArray(p.deliberations),
-    exchangeLog: sanitizeExchangeLogArray(p.exchangeLog)
+    exchangeLog: sanitizeExchangeLogArray(p.exchangeLog),
+    indisponibilites: sanitizeIndisponibilites(p.indisponibilites)
   };
 }
 function syncNormalizeReferePayload(p){
@@ -3569,7 +3599,7 @@ function refereSyncTarget(){
 function adminPayloadFromBuffer(buf){
   buf = buf || adminBuffer;
   return { sectionMembers: buf.sectionMembers, planning: buf.planning, sectionSettings: buf.sectionSettings,
-    deliberations: buf.deliberations, exchangeLog: buf.exchangeLog };
+    deliberations: buf.deliberations, exchangeLog: buf.exchangeLog, indisponibilites: buf.indisponibilites || [] };
 }
 function adminSyncTarget(){
   var buf = adminBuffer;
@@ -3589,6 +3619,7 @@ function adminSyncTarget(){
       buf.sectionSettings = sanitizeSectionSettings(newLocal.sectionSettings);
       buf.deliberations = sanitizeDeliberationsArray(newLocal.deliberations);
       buf.exchangeLog = sanitizeExchangeLogArray(newLocal.exchangeLog);
+      buf.indisponibilites = sanitizeIndisponibilites(newLocal.indisponibilites);
       buf.baseSnapshot = JSON.stringify(newBase);
       if(info.remoteChanged && adminBuffer===buf){
         var current = navStack[navStack.length-1] || "";
@@ -5985,7 +6016,7 @@ function openAdminIndexSectionSheet(cph, section){
 
 function openAdminSection(cph, section, sectionCode){
   clearAdminAutoPush(); // n'importe quel envoi automatique programmé concernait l'ancienne section ouverte, le cas échéant
-  adminBuffer = {cph:cph, section:section, sectionCode:sectionCode, sectionMembers:[], planning:[], sectionSettings:defaultSectionSettings(), deliberations:[], exchangeLog:[], presence:{}, loaded:false};
+  adminBuffer = {cph:cph, section:section, sectionCode:sectionCode, sectionMembers:[], planning:[], sectionSettings:defaultSectionSettings(), deliberations:[], exchangeLog:[], indisponibilites:[], presence:{}, loaded:false};
   /* adminMemberPins n'est volontairement PAS remis à zéro ici : ouvrir une
      section fraîchement créée (openAdminSectionCreatedSheet -> "Continuer")
      appelle aussi cette fonction, et le code du président généré à
@@ -6034,6 +6065,7 @@ function refreshAdminBuffer(){
       /* Même logique, même risque que deliberations juste au-dessus : voir
          le commentaire sur state.exchangeLog (DEFAULT_STATE). */
       adminBuffer.exchangeLog = sanitizeExchangeLogArray(result.payload && result.payload.exchangeLog);
+      adminBuffer.indisponibilites = sanitizeIndisponibilites(result.payload && result.payload.indisponibilites);
     }
     /* Référence de l'ENVOI SANS ÉCRASEMENT : ce qui diffère d'elle au
        moment d'un envoi est « ce que l'administrateur a modifié ». */
@@ -7493,7 +7525,7 @@ var SCREEN_TITLES = {
   "sysadmin-referes-planning":"Planning des référés",
   "section-audience-ranking":"Classement de la section",
   "cph-syndicat-stats":"Répartition par syndicat",
-  "mes-redactions":"Mes rédactions", aide:"Aide — premiers pas", "deliberations-section":"Délibérés et rédactions",
+  "mes-redactions":"Mes rédactions", "mes-indisponibilites":"Mes indisponibilités", aide:"Aide — premiers pas", calculateurs:"Calculateurs", "deliberations-section":"Délibérés et rédactions",
   "sysadmin-deliberations":"Délibérés et rédactions",
   "cph-deliberations-stats":"Délibérés et rédactions du CPH",
   "cph-vacation-stats":"Durées moyennes des vacations",
@@ -9106,6 +9138,7 @@ renderers["sysadmin-section-planning"] = function(root){
 
   var notifyBanner = planningNotifyQueueBanner("sysadmin-section-planning");
   if(notifyBanner) root.appendChild(notifyBanner);
+  root.appendChild(sectionUnavailabilityPanel(adminBuffer.indisponibilites, adminBuffer.sectionMembers));
 
   if(adminWideLayout()){
     renderAdminPlanningWide(root, {
@@ -16301,6 +16334,189 @@ function planningDateLabel(dateStr){
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+/* =================================================================
+   MES INDISPONIBILITÉS (décembre 2026)
+   ------------------------------------------------------------------
+   Choix de l'utilisateur, étape par étape :
+   - journées entières seulement ;
+   - visibles du président et du vice-président de la section et de
+     l'administrateur (aucun motif demandé) — les autres conseillers ne
+     voient que les leurs ;
+   - dans l'outil de planification (section et espace administrateur),
+     un conseiller indisponible n'est PLUS proposé ce jour-là (une
+     personne déjà placée sur l'audience reste affichée, avec une alerte,
+     pour ne rien effacer sans le dire) ; même règle pour les candidats
+     d'un échange et d'un remplacement PCA météo ;
+   - conflit avec une audience déjà programmée : l'application le signale
+     au conseiller et lui propose « Effectuer un échange » (pas de
+     notification à la présidence) ;
+   - pas de délai minimal.
+   Stockage : liste `indisponibilites` [{id, memberId, date}] du contenu
+   chiffré de la section, combinée élément par élément comme le planning
+   (ENVOI SANS ÉCRASEMENT). Ajout et retrait par opération sur la version
+   en ligne (syncApplyOperation), comme un échange. Limite : comme tout le
+   contenu de la section, techniquement lisible par qui détient le code de
+   section ; simplement non affiché aux conseillers.
+   ================================================================= */
+function sanitizeIndisponibilites(raw){
+  if(!Array.isArray(raw)) return [];
+  var seen = {};
+  return raw.filter(function(x){
+    if(!x || typeof x!=="object" || typeof x.id!=="string" || !x.id) return false;
+    if(typeof x.memberId!=="string" || !x.memberId) return false;
+    if(typeof x.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return false;
+    var k = x.memberId+"|"+x.date;
+    if(seen[k]) return false;
+    seen[k] = true;
+    return true;
+  }).map(function(x){
+    var o = { id:x.id, memberId:x.memberId, date:x.date };
+    syncTraceFieldsOf && Object.assign(o, syncTraceFieldsOf(x));
+    return o;
+  });
+}
+function isUnavailableOn(list, memberId, date){
+  if(!memberId || !date) return false;
+  return (list||[]).some(function(x){ return x.memberId===memberId && x.date===date; });
+}
+/* Retire des candidats ceux qui sont indisponibles à la date donnée, sauf
+   ceux déjà placés sur l'audience (keepIds), signalés à part. */
+function candidatesAvailableOn(candidates, list, date, keepIds){
+  keepIds = (keepIds||[]).filter(Boolean);
+  var hidden = 0, keptUnavailable = [];
+  var out = candidates.filter(function(c){
+    if(!isUnavailableOn(list, c.id, date)) return true;
+    if(keepIds.indexOf(c.id)!==-1){ keptUnavailable.push(c.member); return true; }
+    hidden++;
+    return false;
+  });
+  return { list: out, hidden: hidden, keptUnavailable: keptUnavailable };
+}
+function unavailabilityNotes(box, av, date){
+  if(!date) return;
+  if(av.hidden) box.appendChild(h("p", {class:"footnote", style:"margin:0 0 8px"}, av.hidden+" conseiller"+(av.hidden>1?"s":"")+" indisponible"+(av.hidden>1?"s":"")+" ce jour-là "+(av.hidden>1?"ne sont":"n’est")+" pas proposé"+(av.hidden>1?"s":"")+"."));
+  av.keptUnavailable.forEach(function(m){
+    box.appendChild(h("div", {class:"banner", style:"margin:0 0 8px"}, h("span", null, memberDisplayName(m)+" s’est déclaré(e) indisponible ce jour-là.")));
+  });
+}
+function canSeeSectionUnavailabilities(){
+  return isDesignatedAdmin() || state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president";
+}
+function myUnavailabilities(){
+  var me = state.profile.memberId;
+  return (state.indisponibilites||[]).filter(function(x){ return x.memberId===me; })
+    .sort(function(a,b){ return a.date<b.date ? -1 : a.date>b.date ? 1 : 0; });
+}
+/* Audiences où je siège déjà ce jour-là (planning de section). */
+function myAudiencesOn(date){
+  var me = state.profile.memberId;
+  return (state.planning||[]).filter(function(p){
+    return p.date===date && (p.president===me || (p.assesseurs||[]).indexOf(me)!==-1);
+  });
+}
+
+function addMyUnavailability(date){
+  var me = state.profile.memberId;
+  if(!me || !state.sync || !state.sync.sectionCode){ toast("Votre fiche doit être reliée à votre section pour déclarer une indisponibilité."); return Promise.resolve(false); }
+  if(isUnavailableOn(state.indisponibilites, me, date)){ toast("Cette date est déjà déclarée."); return Promise.resolve(false); }
+  var entry = { id:uid(), memberId:me, date:date };
+  return syncApplyOperation(sectionSyncTarget(), "indisponibilité", function(payload){
+    var list = sanitizeIndisponibilites(payload.indisponibilites);
+    if(!isUnavailableOn(list, me, date)) list.push(entry);
+    payload.indisponibilites = list;
+  }).then(function(){ return true; }).catch(function(err){
+    if(err && err.syncCancelled) return false;
+    toast("Impossible d’enregistrer pour le moment (connexion ?). Réessayez.");
+    return false;
+  });
+}
+function removeMyUnavailability(item){
+  return syncApplyOperation(sectionSyncTarget(), "indisponibilité", function(payload){
+    payload.indisponibilites = sanitizeIndisponibilites(payload.indisponibilites).filter(function(x){ return x.id!==item.id && !(x.memberId===item.memberId && x.date===item.date); });
+  }).then(function(){ return true; }).catch(function(){
+    toast("Impossible de retirer cette date pour le moment (connexion ?).");
+    return false;
+  });
+}
+function openUnavailabilityConflictSheet(date, audiences){
+  openSheet("Vous siégez déjà ce jour-là", h("div", null,
+    h("p", {class:"lede"}, "Votre indisponibilité du "+planningDateLabel(date).toLowerCase()+" est enregistrée, mais vous êtes déjà programmé(e) :"),
+    h("ul", {style:"margin:0 0 12px; padding-left:18px; font-size:.9rem; line-height:1.6"},
+      audiences.map(function(p){ return h("li", null, planningTypeLabel(p.type)+(p.president===state.profile.memberId ? " — vous présidez" : " — assesseur")); })),
+    h("p", {class:"footnote"}, "Pensez à trouver un collègue qui vous remplace."),
+    h("button", {class:"sheet-btn accent", style:"margin-top:12px", onclick:function(){ closeSheet(); go("mon-planning"); setTimeout(openMyPlanningExchangePicker, 50); }}, "Effectuer un échange"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Plus tard")
+  ));
+}
+
+renderers["mes-indisponibilites"] = function(root){
+  root.appendChild(h("p", {class:"lede"}, "Déclarez à l’avance les journées où vous ne pouvez pas siéger. Seuls le président et le vice-président de votre section, et l’administrateur, les voient ; aucun motif n’est demandé. Ces jours-là, vous ne serez plus proposé(e) dans l’outil de planification."));
+  if(!state.profile.memberId || !state.sync || !state.sync.sectionCode){
+    root.appendChild(h("div", {class:"banner"}, h("span", null, "Votre fiche doit être reliée à votre section (code de section) pour déclarer des indisponibilités.")));
+    return;
+  }
+  root.appendChild(h("div", {class:"section-title"}, "Ajouter une journée"));
+  var p = h("div", {class:"panel"});
+  var dateIn = h("input", {type:"date", min: todayISO(), "aria-label":"Date d’indisponibilité"});
+  var addBtn = h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
+    var d = dateIn.value;
+    if(!d){ toast("Choisissez une date."); return; }
+    if(d < todayISO()){ toast("Choisissez une date à venir."); return; }
+    addBtn.disabled = true;
+    addMyUnavailability(d).then(function(ok){
+      addBtn.disabled = false;
+      if(!ok) return;
+      render("mes-indisponibilites");
+      toast("Indisponibilité enregistrée.");
+      var conflicts = myAudiencesOn(d);
+      if(conflicts.length) openUnavailabilityConflictSheet(d, conflicts);
+    });
+  }}, "Ajouter");
+  p.appendChild(dateIn);
+  p.appendChild(addBtn);
+  root.appendChild(p);
+
+  var mine = myUnavailabilities().filter(function(x){ return x.date >= todayISO(); });
+  root.appendChild(h("div", {class:"section-title"}, "Mes indisponibilités à venir"));
+  var lp = h("div", {class:"panel"});
+  if(!mine.length){ lp.appendChild(h("p", {class:"footnote", style:"margin:0"}, "Aucune indisponibilité déclarée.")); }
+  mine.forEach(function(x){
+    var conflict = myAudiencesOn(x.date).length > 0;
+    lp.appendChild(h("div", {class:"calc-memo"},
+      h("div", null,
+        h("div", {class:"rc-title"}, planningDateLabel(x.date)),
+        conflict ? h("div", {class:"rc-sub", style:"color:var(--red)"}, "Vous siégez déjà ce jour-là") : null),
+      h("button", {type:"button", class:"link-more", "aria-label":"Retirer le "+planningDateLabel(x.date), onclick:function(e){
+        e.currentTarget.disabled = true;
+        removeMyUnavailability(x).then(function(){ render("mes-indisponibilites"); });
+      }}, "Retirer")
+    ));
+  });
+  root.appendChild(lp);
+};
+
+/* Vue de la présidence de section : toutes les indisponibilités à venir,
+   par date (dans l'outil de planification). */
+function sectionUnavailabilityPanel(list, members){
+  var upcoming = (list||[]).filter(function(x){ return x.date >= todayISO(); })
+    .sort(function(a,b){ return a.date<b.date ? -1 : a.date>b.date ? 1 : 0; });
+  var det = h("details", {class:"st-details", style:"margin:0 0 14px"});
+  det.appendChild(h("summary", null, "Indisponibilités déclarées ("+upcoming.length+")"));
+  if(!upcoming.length){ det.appendChild(h("p", {class:"footnote", style:"margin:8px 0 0"}, "Aucune indisponibilité à venir.")); return det; }
+  var byDate = {};
+  upcoming.forEach(function(x){ (byDate[x.date] = byDate[x.date] || []).push(x); });
+  var wrap = h("div", {style:"margin-top:8px"});
+  Object.keys(byDate).sort().forEach(function(d){
+    var names = byDate[d].map(function(x){
+      var m = (members||[]).filter(function(mm){ return mm.id===x.memberId; })[0];
+      return m ? memberDisplayName(m)+collegeSuffix(m.college) : "(Conseiller supprimé)";
+    });
+    wrap.appendChild(h("div", {class:"calc-memo"}, h("div", {class:"rc-title", style:"font-size:.88rem"}, planningDateLabel(d)), h("div", {class:"rc-sub", style:"text-align:right"}, names.join(", "))));
+  });
+  det.appendChild(wrap);
+  return det;
+}
+
 /* prefill (facultatif) : {date, presidence} — ne s'applique qu'à la
    création d'une toute nouvelle entrée (existing===null), pour reprendre
    la date et la présidence d'une audience déjà connue par ailleurs (voir
@@ -16389,10 +16605,16 @@ function openPlanningForm(existing, defaultType, prefill){
     var presides = college === presidenceSel.value;
     var candidates = rankedCandidates(college, type);
     var allowSelf = college === state.profile.college;
+    /* Indisponibilités : retirés des propositions ce jour-là, sauf s'ils
+       sont déjà placés sur l'audience (signalés). */
+    var avail = candidatesAvailableOn(candidates, state.indisponibilites, dateInput.value, [draft.president].concat(draft.assesseurs||[]));
+    candidates = avail.list;
+    if(allowSelf && isUnavailableOn(state.indisponibilites, state.profile.memberId, dateInput.value) && [draft.president].concat(draft.assesseurs||[]).indexOf("__self__")===-1) allowSelf = false;
 
     if(candidates.length===0){
       rolesBox.appendChild(h("div", {class:"footnote"}, "Aucun conseiller enregistré dans ce collège — ajoutez-le d’abord dans « Acteurs de ma section »."));
     }
+    unavailabilityNotes(rolesBox, avail, dateInput.value);
 
     if(type==="bj"){
       if(presides){
@@ -16444,6 +16666,13 @@ function openPlanningForm(existing, defaultType, prefill){
   }
   typeSel.addEventListener("change", updateRoles);
   presidenceSel.addEventListener("change", updateRoles);
+  /* Changement de date : on garde les choix déjà faits, puis on recalcule
+     les propositions (indisponibilités du nouveau jour). */
+  dateInput.addEventListener("change", function(){
+    if(presidentSel) draft.president = presidentSel.value || null;
+    draft.assesseurs = assesseurSels.map(function(sel){ return sel.value || null; });
+    updateRoles();
+  });
   updateRoles();
 
   var actions = h("div", {style:"margin-top:18px"});
@@ -17043,6 +17272,7 @@ function openExchangeCandidatesSheet(myEntry, meMember, tier){
   var pool = state.sectionMembers.filter(function(m){
     if(m.id===meMember.id) return false;
     if((m.college||"")!==(meMember.college||"")) return false;
+    if(isUnavailableOn(state.indisponibilites, m.id, myEntry.date)) return false;   /* indisponible ce jour-là */
     var sameSyndicat = (m.syndicat||"")===(meMember.syndicat||"");
     return tier===1 ? sameSyndicat : !sameSyndicat;
   });
@@ -17448,7 +17678,8 @@ function openPcaReplacementEntryPicker(isAdmin, member){
 function openPcaReplacementCandidates(isAdmin, member, entry){
   var members = isAdmin ? adminBuffer.sectionMembers : state.sectionMembers;
   var planningList = isAdmin ? adminBuffer.planning : state.planning;
-  var pool = members.filter(function(m){ return m.id!==member.id && (m.college||"")===(entry.college||""); });
+  var indispoList = isAdmin ? (adminBuffer.indisponibilites||[]) : (state.indisponibilites||[]);
+  var pool = members.filter(function(m){ return m.id!==member.id && (m.college||"")===(entry.college||"") && !isUnavailableOn(indispoList, m.id, entry.date); });
   var ranked = rankedCandidatesIn(pool, planningList, entry.college, entry.type);
 
   var body = h("div", null);
@@ -19520,6 +19751,11 @@ renderers["mon-planning"] = function(root){
     h("button", {class:"sheet-btn ghost small", onclick:openMyPlanningPrintSheet}, "Imprimer")
   ));
   root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:exportUpcomingAudiencesIcs}, "Ajouter mes audiences à venir à mon agenda"));
+  /* Mes indisponibilités (décembre 2026). */
+  if(state.sync && state.sync.sectionCode){
+    var nInd = myUnavailabilities().filter(function(x){ return x.date >= todayISO(); }).length;
+    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ go("mes-indisponibilites"); }}, "Mes indisponibilités"+(nInd ? " ("+nInd+")" : "")));
+  }
 };
 
 /* Dossiers dont l'utilisateur est le rédacteur désigné, triés par
@@ -19590,6 +19826,7 @@ renderers["planification"] = function(root){
 
   var planificationNotifyBanner = planningNotifyQueueBanner("planification");
   if(planificationNotifyBanner) root.appendChild(planificationNotifyBanner);
+  if(canSeeSectionUnavailabilities()) root.appendChild(sectionUnavailabilityPanel(state.indisponibilites, state.sectionMembers));
 
   /* Refonte de la liste (décembre 2026, demande explicite de l'utilisateur :
      « l'outil de planification n'est pas très pratique ») — le sélecteur de
@@ -20296,6 +20533,13 @@ function openAdminAudienceForm(group){
     var presides = col === presidenceSel.value;
     var candidates = rankedCandidatesIn(adminBuffer.sectionMembers, adminBuffer.planning, col, type);
     var presidentSel = null, assesseurSels = [];
+    /* Indisponibilités (même règle que l'outil de la section). */
+    var prevSels = selsByCollege[col];
+    var current = prevSels ? [prevSels.president ? prevSels.president.value : null].concat(prevSels.assesseurs.map(function(x){ return x.value; })) : null;
+    var existingRec = group.byCollege[col];
+    var keepIds = (current || []).concat(existingRec ? [existingRec.president].concat(existingRec.assesseurs||[]) : []);
+    var availA = candidatesAvailableOn(candidates, adminBuffer.indisponibilites, dateInput.value, keepIds);
+    candidates = availA.list;
 
     function roleSelect(){
       var opts = [ h("option", {value:"", selected:"selected"}, "— Choisir —") ];
@@ -20307,6 +20551,7 @@ function openAdminAudienceForm(group){
     if(candidates.length===0){
       box.appendChild(h("div", {class:"footnote"}, "Aucun conseiller enregistré dans ce collège — ajoutez-le d’abord dans l’annuaire ci-dessus."));
     }
+    unavailabilityNotes(box, availA, dateInput.value);
 
     if(type==="bj"){
       if(presides){
@@ -20344,9 +20589,15 @@ function openAdminAudienceForm(group){
       });
     }
 
+    /* Après un changement de date : choix en cours remis en place. */
+    if(current){
+      if(presidentSel && current[0] && [].some.call(presidentSel.options, function(o){ return o.value===current[0]; })) presidentSel.value = current[0];
+      assesseurSels.forEach(function(sel, i){ var v = current[i+1]; if(v && [].some.call(sel.options, function(o){ return o.value===v; })) sel.value = v; });
+    }
     selsByCollege[col] = { president: presidentSel, assesseurs: assesseurSels };
   }
   function updateAllRoles(){ COLLEGES.forEach(updateRolesForCollege); }
+  dateInput.addEventListener("change", updateAllRoles);
   typeSel.addEventListener("change", updateAllRoles);
   presidenceSel.addEventListener("change", updateAllRoles);
   updateAllRoles();
@@ -21748,6 +21999,516 @@ renderers["idcc-section"] = function(root){
   root.appendChild(h("div", {class:"footnote"}, "Source : arrêté du 7 avril 2025 fixant le tableau de répartition entre les sections du conseil de prud’hommes pour le mandat prud’homal 2026-2029 (JORFTEXT000051444669), version initiale publiée au Journal officiel du 10 avril 2025. La section Encadrement n’est pas rattachée par convention collective : elle regroupe les candidats cadres indépendamment de l’IDCC. Un arrêté modificatif du 14 mai 2025 remplace l’annexe de ce tableau ; ces données n’ont pas encore pu être recoupées avec cette version modifiée."));
 };
 
+/* =================================================================
+   CALCULATEUR DE DÉLAIS DE PRESCRIPTION (décembre 2026)
+   ------------------------------------------------------------------
+   Deuxième onglet de l'écran Calculateurs (choix de l'utilisateur).
+   Tous les délais proposés, choisis d'un clic ; pas de champ de
+   suspension ; rappels de jurisprudence sur la nature de la demande
+   affichés sous le résultat. Textes vérifiés le 14/12/2026 : L1471-1,
+   L3245-1, L1134-5, art. 2224 et 2226 C. civ., L1237-14, L1235-7,
+   L1233-67, L1234-20. Calcul : point de départ + délai, à la même date
+   du mois (la prescription se compte par jours, art. 2228-2229 C. civ.) ;
+   résultat indicatif, la qualification de la demande restant celle du
+   juge.
+   ================================================================= */
+var PRESCRIPTIONS = [
+  { id:"rupture", label:"Rupture du contrat", months:12, art:"L1471-1, al. 2 C. trav.",
+    depart:"Date de notification de la rupture",
+    juris:[
+      "Indemnités de rupture (licenciement sans cause, indemnité de licenciement) : 12 mois, y compris après requalification d’un contrat de mission.",
+      "Rupture fondée sur un harcèlement moral : 5 ans (Cass. soc., 4 septembre 2024).",
+      "Pas applicable au licenciement économique (L1235-7), à la rupture conventionnelle (L1237-14) ni au CSP (L1233-67) : voir ces cas."
+    ]},
+  { id:"execution", label:"Exécution du contrat", months:24, art:"L1471-1, al. 1 C. trav.",
+    depart:"Jour où le salarié a connu ou aurait dû connaître les faits",
+    juris:[
+      "Indemnité forfaitaire pour travail dissimulé : relève de l’exécution, 2 ans, même si elle naît à la rupture (Cass. soc., 4 septembre 2024).",
+      "Indemnité de requalification d’un CDD : 2 ans ; les rappels de salaire qui en découlent : 3 ans (Cass. soc., 12 février 2025, n° 23-18.876).",
+      "Requalification d’un contrat de VRP en contrat de droit commun : 2 ans (Cass. soc., 18 février 2026, n° 24-18.815).",
+      "Exécution déloyale, préjudice moral lié à l’exécution : 2 ans."
+    ]},
+  { id:"salaires", label:"Salaires (paiement ou répétition)", months:36, art:"L3245-1 C. trav.",
+    depart:"Date d’exigibilité du salaire (date habituelle de paie)",
+    juris:[
+      "Le délai court à compter de chaque date d’exigibilité, c’est-à-dire la date habituelle de paiement des salaires dans l’entreprise (Cass. soc., 7 mai 2024, n° 22-24.394).",
+      "Indemnités de préavis et de congés payés : prescription des salaires (3 ans).",
+      "Étendue : la demande peut porter sur les 3 années précédant la saisine ou, si le contrat est rompu, sur les 3 années précédant la rupture."
+    ]},
+  { id:"discrimination", label:"Discrimination", months:60, art:"L1134-5 C. trav.",
+    depart:"Date de révélation de la discrimination",
+    juris:[
+      "La révélation est le moment où le salarié dispose de tous les éléments pour apprécier la discrimination.",
+      "Les dommages-intérêts réparent l’entier préjudice, pendant toute sa durée (L1134-5, dernier alinéa)."
+    ]},
+  { id:"harcelement", label:"Harcèlement", months:60, art:"2224 C. civ.",
+    depart:"Jour où le salarié a connu ou aurait dû connaître les faits",
+    juris:[
+      "Hors du champ de L1471-1 : prescription de droit commun de 5 ans.",
+      "La rupture fondée sur un harcèlement moral se prescrit aussi par 5 ans (Cass. soc., 4 septembre 2024)."
+    ]},
+  { id:"corporel", label:"Dommage corporel", months:120, art:"2226 C. civ.",
+    depart:"Date de consolidation du dommage",
+    juris:[
+      "Exclu de L1471-1 : 10 ans à compter de la consolidation du dommage initial ou aggravé.",
+      "Préjudice d’anxiété (exposition à une substance toxique ou nocive) : 10 ans à compter de la consolidation (Cass. ch. mixte, 29 mai 2026, n° 24-17.384)."
+    ]},
+  { id:"rc", label:"Rupture conventionnelle", months:12, art:"L1237-14 C. trav.",
+    depart:"Date d’homologation de la convention",
+    juris:[ "Le recours porte sur la convention, son homologation ou son refus ; il relève du conseil de prud’hommes." ]},
+  { id:"eco", label:"Licenciement économique", months:12, art:"L1235-7 C. trav.",
+    depart:"Notification du licenciement (contestation individuelle) ou dernière réunion du CSE",
+    juris:[ "Point de départ : la dernière réunion du comité social et économique ou, quand le salarié conteste individuellement, la notification du licenciement." ]},
+  { id:"csp", label:"Contrat de sécurisation professionnelle (CSP)", months:12, art:"L1233-67 C. trav.",
+    depart:"Date d’adhésion au CSP",
+    juris:[ "Le délai de 12 mois n’est opposable au salarié que s’il a été mentionné dans la proposition de CSP." ]},
+  { id:"stc", label:"Reçu pour solde de tout compte (dénonciation)", months:6, art:"L1234-20 C. trav.",
+    depart:"Date de signature du reçu",
+    juris:[
+      "Au-delà, le reçu est libératoire pour les seules sommes qui y sont mentionnées.",
+      "Sans signature ou sans date de signature, le reçu n’a pas d’effet libératoire."
+    ]}
+];
+var delaisState = null;
+function resetDelaisState(){ delaisState = { id:"", depart:"", saisine:"", rupture:"" }; }
+function addMonthsISO(iso, n){
+  var d = parseISODate(iso); if(!d) return null;
+  var day = d.getDate();
+  var r = new Date(d.getFullYear(), d.getMonth()+n, 1);
+  var last = new Date(r.getFullYear(), r.getMonth()+1, 0).getDate();
+  r.setDate(Math.min(day, last));
+  return demoISOorISO(r);
+}
+function demoISOorISO(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function delaiLabel(m){ return m%12 ? m+" mois" : (m/12)+" an"+(m/12>1?"s":""); }
+function frDate(iso){ var d = parseISODate(iso); return d ? d.toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}) : ""; }
+
+function renderDelaisTab(root){
+  if(!delaisState) resetDelaisState();
+  var s = delaisState;
+  root.appendChild(h("p", {class:"lede"}, "Choisissez la nature de la demande, puis saisissez le point de départ et la date de saisine. Résultat indicatif : la qualification de la demande reste celle du conseil."));
+  root.appendChild(h("div", {class:"section-title"}, "Nature de la demande"));
+  var list = h("div", {class:"panel"});
+  PRESCRIPTIONS.forEach(function(p){
+    list.appendChild(h("button", {type:"button", class:"calc-pick"+(s.id===p.id?" active":""), "aria-pressed":s.id===p.id?"true":"false",
+      onclick:function(){ s.id = p.id; render("calculateurs"); }},
+      h("span", null, p.label), h("span", {class:"calc-pick-d"}, delaiLabel(p.months))));
+  });
+  root.appendChild(list);
+  var p = PRESCRIPTIONS.filter(function(x){ return x.id===s.id; })[0];
+  if(!p) return;
+
+  root.appendChild(h("div", {class:"section-title"}, "Dates"));
+  var pd = h("div", {class:"panel"});
+  function dateField(label, key){
+    var inp = h("input", {type:"date", value:s[key]});
+    inp.addEventListener("change", function(){ s[key] = inp.value; render("calculateurs"); });
+    pd.appendChild(h("label", {class:"field-label"}, label));
+    pd.appendChild(inp);
+  }
+  dateField("Point de départ — "+p.depart.charAt(0).toLowerCase()+p.depart.slice(1), "depart");
+  dateField("Date de saisine du conseil (facultatif)", "saisine");
+  if(p.id==="salaires") dateField("Date de la rupture du contrat (facultatif, pour l’étendue de la demande)", "rupture");
+  root.appendChild(pd);
+
+  root.appendChild(h("div", {class:"section-title"}, "Résultat"));
+  var pr = h("div", {class:"panel"});
+  if(!s.depart){
+    pr.appendChild(calcMissing("Saisissez le point de départ."));
+  } else {
+    var limite = addMonthsISO(s.depart, p.months);
+    var lines = [
+      "Délai : "+delaiLabel(p.months)+" (art. "+p.art+").",
+      "Point de départ : "+frDate(s.depart)+".",
+      "Le délai expire le "+frDate(limite)+" à minuit."
+    ];
+    var verdict = "Date limite : "+frDate(limite);
+    var phrase = null;
+    if(s.saisine){
+      var inTime = s.saisine <= limite;
+      var days = Math.round((parseISODate(s.saisine) - parseISODate(limite))/86400000);
+      verdict = inTime ? "Dans le délai" : "Hors délai";
+      lines.push("Saisine le "+frDate(s.saisine)+" : "+(inTime ? (days===0 ? "le dernier jour du délai." : Math.abs(days)+" jour"+(Math.abs(days)>1?"s":"")+" avant l’expiration.") : days+" jour"+(days>1?"s":"")+" après l’expiration."));
+      lines.push("La saisine du conseil interrompt la prescription (art. 2241 C. civ.).");
+      phrase = "Le point de départ du délai de "+delaiLabel(p.months)+" prévu par l’article "+p.art.replace(" C. trav.", " du code du travail").replace(" C. civ.", " du code civil")+" se situant au "+frDate(s.depart)+", le délai expirait le "+frDate(limite)+" ; le conseil ayant été saisi le "+frDate(s.saisine)+", la demande "+(inTime ? "n’est pas prescrite" : "est prescrite")+".";
+    }
+    if(p.id==="salaires"){
+      var base = s.rupture || s.saisine;
+      if(base){
+        lines.push("Étendue de la demande : sommes dues depuis le "+frDate(addMonthsISO(base, -36))+" ("+(s.rupture ? "3 années précédant la rupture" : "3 années précédant la saisine")+").");
+      }
+    }
+    var box = calcResult(p.label, verdict, lines, phrase);
+    if(s.saisine) box.querySelector(".calc-r-amount").classList.add(s.saisine <= limite ? "calc-ok" : "calc-ko");
+    pr.appendChild(box);
+  }
+  root.appendChild(pr);
+
+  root.appendChild(h("div", {class:"section-title"}, "À savoir sur la nature de la demande"));
+  var pj = h("div", {class:"panel"});
+  var ul = h("ul", {class:"calc-juris"});
+  p.juris.forEach(function(j){ ul.appendChild(h("li", null, j)); });
+  pj.appendChild(ul);
+  root.appendChild(pj);
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:18px", onclick:function(){ resetDelaisState(); render("calculateurs"); }}, "Tout effacer"));
+}
+
+/* =================================================================
+   CALCULATEURS DE SOMMES (décembre 2026)
+   ------------------------------------------------------------------
+   Demande de l'utilisateur : des calculateurs pour le délibéré et la
+   rédaction. Choix retenus, étape par étape :
+   - calculs : indemnité légale de licenciement, indemnité compensatrice
+     de préavis, barème L1235-3, mémo des montants forfaitaires (y compris
+     les cas propres au licenciement économique) ;
+   - salaire de référence calculé à partir des 12 derniers salaires bruts
+     (R1234-4 : formule la plus avantageuse ; primes annuelles ou
+     exceptionnelles des 3 derniers mois au prorata — texte vérifié) ;
+   - ancienneté saisie par dates (entrée, fin du préavis exécuté ou non),
+     avec des mois à retirer (périodes non prises en compte) ;
+   - préavis : durée légale (L1234-1) OU durée prévue par la convention,
+     le contrat ou l'usage si elle est plus favorable — quelle que soit
+     l'ancienneté (remarque de l'utilisateur, confirmée par le dernier
+     alinéa de L1234-1) ;
+   - barème : case « licenciement nul » (L1235-3-1 : au moins les salaires
+     des 6 derniers mois, sans plafond) ;
+   - conventions collectives plus favorables : encadré + lien vers l'outil
+     IDCC (choix b, pas de champ de comparaison) ;
+   - résultat : montant + détail + article, et bouton « Copier » d'une
+     phrase prête pour la motivation ;
+   - place : Outils et liens.
+   Rien n'est enregistré : les saisies ne servent qu'au calcul en cours
+   (comme l'outil « faute du dirigeant »).
+   Textes vérifiés le 14/12/2026 : R1234-2 (version du 27/09/2017),
+   R1234-4, L1234-1, L1235-3 (tableaux issus de la loi du 29/03/2018 —
+   2 ans : 3 à 3,5 mois), Cass. soc. 29 avril 2025 n° 23-23.494 (au-delà
+   de 10 ans, minimum général quel que soit l'effectif).
+   ================================================================= */
+
+/* Barème L1235-3 : [minimum, maximum] en mois de salaire brut, par
+   années complètes (index = années ; 30 = 30 ans et au-delà). */
+var BAREME_L1235_3 = [
+  [null,1],[1,2],[3,3.5],[3,4],[3,5],[3,6],[3,7],[3,8],[3,8],[3,9],[3,10],
+  [3,10.5],[3,11],[3,11.5],[3,12],[3,13],[3,13.5],[3,14],[3,14.5],[3,15],[3,15.5],
+  [3,16],[3,16.5],[3,17],[3,17.5],[3,18],[3,18.5],[3,19],[3,19.5],[3,20],[3,20]
+];
+/* Minima dérogatoires des entreprises de moins de 11 salariés (0 à 10 ans). */
+var BAREME_L1235_3_MOINS_11 = [null,0.5,0.5,1,1,1.5,1.5,2,2,2.5,2.5];
+
+var calcState = null;
+function resetCalcState(){
+  var months = [];
+  var d = parseISODate(todayISO());
+  for(var i=12; i>=1; i--){
+    var m = new Date(d.getFullYear(), d.getMonth()-i, 1);
+    months.push({ key: m.getFullYear()+"-"+String(m.getMonth()+1).padStart(2,"0"), brut:"" });
+  }
+  calcState = {
+    entree:"", finPreavis:"", moisRetires:"", effectif:"11+", fauteGrave:false,
+    salaires: months, primes3:"", preavisConv:"", nul:false
+  };
+}
+
+function calcNum(v){
+  var n = parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",", "."));
+  return isFinite(n) ? n : null;
+}
+function calcEuros(n){
+  return (Math.round(n*100)/100).toLocaleString("fr-FR", {minimumFractionDigits:2, maximumFractionDigits:2})+" €";
+}
+function calcMois(n){
+  var s = (Math.round(n*1000)/1000).toLocaleString("fr-FR", {maximumFractionDigits:3});
+  return s+" mois";
+}
+/* Ancienneté en mois complets entre deux dates (R1234-1 : les années
+   incomplètes comptent au prorata des mois complets). */
+function calcMonthsBetween(a, b){
+  var d1 = parseISODate(a), d2 = parseISODate(b);
+  if(!d1 || !d2 || d2 < d1) return null;
+  var m = (d2.getFullYear()-d1.getFullYear())*12 + (d2.getMonth()-d1.getMonth());
+  if(d2.getDate() < d1.getDate()) m--;
+  return Math.max(0, m);
+}
+function calcAnciennete(){
+  var s = calcState;
+  if(!s.entree || !s.finPreavis) return null;
+  var m = calcMonthsBetween(s.entree, s.finPreavis);
+  if(m===null) return null;
+  m = Math.max(0, m - Math.max(0, Math.floor(calcNum(s.moisRetires)||0)));
+  return { mois: m, ans: Math.floor(m/12), reste: m%12 };
+}
+function calcAncLabel(a){
+  if(!a) return "";
+  var parts = [];
+  if(a.ans) parts.push(a.ans+" an"+(a.ans>1?"s":""));
+  if(a.reste || !a.ans) parts.push(a.reste+" mois");
+  return parts.join(" et ");
+}
+/* Salaire de référence (R1234-4). */
+function calcSalaireRef(){
+  var vals = calcState.salaires.map(function(x){ return calcNum(x.brut); });
+  var filled = vals.filter(function(v){ return v!==null && v>0; });
+  if(!filled.length) return null;
+  var moy12 = filled.reduce(function(t,v){ return t+v; }, 0) / filled.length;
+  var last3 = vals.slice(-3).filter(function(v){ return v!==null && v>0; });
+  var primes = Math.max(0, calcNum(calcState.primes3)||0);
+  var moy3 = null;
+  if(last3.length===3){
+    /* Les primes annuelles ou exceptionnelles versées dans les 3 derniers
+       mois sont comprises dans les salaires saisis ; on n'en garde que
+       3/12. */
+    var total3 = last3[0]+last3[1]+last3[2];
+    moy3 = (total3 - primes + primes*3/12) / 3;
+  }
+  var retenu = moy3!==null && moy3 > moy12 ? moy3 : moy12;
+  return { moy12: moy12, nbMois: filled.length, moy3: moy3, primes: primes, retenu: retenu,
+    formule: (moy3!==null && moy3 > moy12) ? "3" : "12", dernier: vals[vals.length-1],
+    six: vals.slice(-6) };
+}
+
+function calcCopyButton(text){
+  return h("button", {type:"button", class:"sheet-btn ghost", style:"margin-top:10px", onclick:function(){ copyText(text); }}, "Copier la phrase pour la motivation");
+}
+function calcResult(title, amount, lines, sentence){
+  var box = h("div", {class:"calc-result"});
+  box.appendChild(h("div", {class:"calc-r-title"}, title));
+  if(amount!=null) box.appendChild(h("div", {class:"calc-r-amount"}, amount));
+  lines.forEach(function(l){ box.appendChild(h("div", {class:"calc-r-line"}, l)); });
+  if(sentence){
+    box.appendChild(h("div", {class:"quote-block", style:"margin-top:10px; font-size:.85rem"}, sentence));
+    box.appendChild(calcCopyButton(sentence));
+  }
+  return box;
+}
+function calcConventionNote(){
+  return h("div", {class:"calc-note"},
+    h("span", null, "Montant légal minimal. Vérifiez la convention collective applicable et le contrat de travail : ils peuvent prévoir plus favorable. "),
+    h("button", {type:"button", class:"link-more", onclick:function(){ go("idcc-section"); }}, "Identifier la convention (IDCC)")
+  );
+}
+function calcMissing(msg){ return h("p", {class:"footnote", style:"margin:6px 0 0"}, msg); }
+
+var calcTab = "sommes";
+renderers.calculateurs = function(root){
+  if(!calcState) resetCalcState();
+  var s = calcState;
+  /* Deux onglets : Sommes / Délais (choix de l'utilisateur). */
+  var tabs = h("div", {class:"chip-row", style:"margin-bottom:14px", role:"tablist"});
+  [["sommes","Sommes"],["delais","Délais de prescription"]].forEach(function(t){
+    tabs.appendChild(h("button", {type:"button", role:"tab", class:"chip"+(calcTab===t[0]?" active":""), "aria-selected":calcTab===t[0]?"true":"false",
+      onclick:function(){ calcTab = t[0]; render("calculateurs"); }}, t[1]));
+  });
+  root.appendChild(tabs);
+  if(calcTab==="delais"){ renderDelaisTab(root); return; }
+  root.appendChild(h("p", {class:"lede"}, "Montants légaux minimaux, avec le détail du calcul et l’article appliqué. Rien n’est enregistré : les saisies servent seulement au calcul en cours."));
+
+  var results = h("div");
+  function refresh(){ clear(results); renderCalcResults(results); }
+
+  /* ---------- Saisies communes ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Le salarié"));
+  var p1 = h("div", {class:"panel"});
+  function dateField(label, key, help){
+    var inp = h("input", {type:"date", value:s[key]});
+    inp.addEventListener("change", function(){ s[key] = inp.value; refresh(); });
+    p1.appendChild(h("label", {class:"field-label"}, label));
+    p1.appendChild(inp);
+    if(help) p1.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, help));
+  }
+  dateField("Date d’entrée", "entree");
+  dateField("Fin du préavis (exécuté ou non)", "finPreavis", "Date à laquelle le contrat aurait pris fin à l’issue du préavis.");
+  var retIn = h("input", {type:"text", inputmode:"numeric", value:s.moisRetires, placeholder:"0"});
+  retIn.addEventListener("input", function(){ s.moisRetires = retIn.value; refresh(); });
+  p1.appendChild(h("label", {class:"field-label"}, "Mois à retirer de l’ancienneté (facultatif)"));
+  p1.appendChild(retIn);
+  p1.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, "Périodes de suspension qui ne comptent pas dans l’ancienneté, par exemple un arrêt maladie d’origine non professionnelle."));
+  var eff = h("div", {class:"chip-row", style:"margin-top:12px", role:"group", "aria-label":"Effectif de l’entreprise"});
+  [["11+","11 salariés et plus"],["-11","Moins de 11 salariés"]].forEach(function(o){
+    eff.appendChild(h("button", {type:"button", class:"chip"+(s.effectif===o[0]?" active":""), "aria-pressed":s.effectif===o[0]?"true":"false",
+      onclick:function(){ s.effectif = o[0]; [].forEach.call(eff.children, function(c, i){ var on = i===(o[0]==="11+"?0:1); c.classList.toggle("active", on); c.setAttribute("aria-pressed", on?"true":"false"); }); refresh(); }}, o[1]));
+  });
+  p1.appendChild(h("label", {class:"field-label"}, "Effectif de l’entreprise"));
+  p1.appendChild(eff);
+  var fg = h("input", {type:"checkbox", id:"calc-fg"}); fg.checked = s.fauteGrave;
+  fg.addEventListener("change", function(){ s.fauteGrave = fg.checked; refresh(); });
+  p1.appendChild(h("label", {class:"check-row", style:"margin-top:12px; display:flex; gap:8px; align-items:center", for:"calc-fg"}, fg, h("span", null, "Faute grave ou lourde retenue")));
+  root.appendChild(p1);
+
+  root.appendChild(h("div", {class:"section-title"}, "Les 12 derniers salaires bruts"));
+  var p2 = h("div", {class:"panel"});
+  p2.appendChild(h("p", {class:"footnote", style:"margin:0 0 8px"}, "Du plus ancien au plus récent, primes comprises. Laissez vide un mois non travaillé (ancienneté de moins d’un an)."));
+  var grid = h("div", {class:"calc-grid"});
+  s.salaires.forEach(function(x){
+    var lab = monthLabel(x.key);
+    var inp = h("input", {type:"text", inputmode:"decimal", value:x.brut, "aria-label":"Salaire brut de "+lab, placeholder:"0,00"});
+    inp.addEventListener("input", function(){ x.brut = inp.value; refresh(); });
+    grid.appendChild(h("label", {class:"calc-cell"}, h("span", null, lab), inp));
+  });
+  p2.appendChild(grid);
+  var pr = h("input", {type:"text", inputmode:"decimal", value:s.primes3, placeholder:"0,00"});
+  pr.addEventListener("input", function(){ s.primes3 = pr.value; refresh(); });
+  p2.appendChild(h("label", {class:"field-label", style:"margin-top:12px"}, "Dont primes annuelles ou exceptionnelles versées dans les 3 derniers mois"));
+  p2.appendChild(pr);
+  p2.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, "Pour la formule des 3 derniers mois, elles ne comptent qu’à due proportion (3/12) — art. R1234-4."));
+  root.appendChild(p2);
+
+  root.appendChild(results);
+  refresh();
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:18px", onclick:function(){ resetCalcState(); render("calculateurs"); }}, "Tout effacer"));
+};
+
+function renderCalcResults(root){
+  var s = calcState;
+  var anc = calcAnciennete();
+  var ref = calcSalaireRef();
+
+  /* ---------- Salaire de référence ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Salaire de référence"));
+  var pRef = h("div", {class:"panel"});
+  if(!ref){ pRef.appendChild(calcMissing("Saisissez les salaires bruts pour obtenir le salaire de référence.")); }
+  else {
+    var lines = [
+      (ref.nbMois<12 ? "Moyenne des "+ref.nbMois+" mois travaillés : " : "Moyenne des 12 derniers mois : ")+calcEuros(ref.moy12),
+      ref.moy3!==null ? "Tiers des 3 derniers mois"+(ref.primes ? " (primes au prorata)" : "")+" : "+calcEuros(ref.moy3) : "Tiers des 3 derniers mois : salaires incomplets"
+    ];
+    lines.push("Formule retenue, la plus favorable au salarié : "+(ref.formule==="3" ? "3 derniers mois" : (ref.nbMois<12 ? "moyenne des mois travaillés" : "12 derniers mois"))+" (art. R1234-4 C. trav.).");
+    pRef.appendChild(calcResult("Salaire de référence", calcEuros(ref.retenu), lines, null));
+  }
+  root.appendChild(pRef);
+
+  /* ---------- Indemnité légale de licenciement ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Indemnité légale de licenciement"));
+  var pIl = h("div", {class:"panel"});
+  if(!anc || !ref){ pIl.appendChild(calcMissing("Il faut la date d’entrée, la fin du préavis et les salaires.")); }
+  else if(s.fauteGrave){ pIl.appendChild(calcResult("Indemnité légale", "Non due", ["Pas d’indemnité légale en cas de faute grave ou lourde (art. L1234-9 C. trav.)."], null)); }
+  else if(anc.mois < 8){ pIl.appendChild(calcResult("Indemnité légale", "Non due", ["Ancienneté de "+calcAncLabel(anc)+" : il faut au moins 8 mois d’ancienneté ininterrompue (art. L1234-9 C. trav.)."], null)); }
+  else {
+    var m10 = Math.min(anc.mois, 120), mAu = Math.max(0, anc.mois-120);
+    var coef = (m10/12)*(1/4) + (mAu/12)*(1/3);
+    var montant = coef * ref.retenu;
+    var det = [
+      "Ancienneté retenue : "+calcAncLabel(anc)+" ("+anc.mois+" mois complets).",
+      "Jusqu’à 10 ans : 1/4 de mois × "+(Math.round(m10/12*1000)/1000).toLocaleString("fr-FR")+" an(s)"+(mAu ? " ; au-delà : 1/3 de mois × "+(Math.round(mAu/12*1000)/1000).toLocaleString("fr-FR")+" an(s)" : "")+".",
+      "Soit "+calcMois(coef)+" × "+calcEuros(ref.retenu)+" (art. R1234-2 C. trav.)."
+    ];
+    var phrase = "Avec une ancienneté de "+calcAncLabel(anc)+" et un salaire de référence de "+calcEuros(ref.retenu)+", l’indemnité légale de licenciement s’élève à "+calcEuros(montant)+" (art. L1234-9 et R1234-2 du code du travail).";
+    pIl.appendChild(calcResult("Indemnité légale", calcEuros(montant), det, phrase));
+  }
+  pIl.appendChild(calcConventionNote());
+  root.appendChild(pIl);
+
+  /* ---------- Préavis ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Indemnité compensatrice de préavis"));
+  var pPr = h("div", {class:"panel"});
+  var convIn = h("input", {type:"text", inputmode:"decimal", value:s.preavisConv, placeholder:"—"});
+  convIn.addEventListener("change", function(){ s.preavisConv = convIn.value; render("calculateurs"); });
+  pPr.appendChild(h("label", {class:"field-label"}, "Durée prévue par la convention, le contrat ou l’usage (en mois, facultatif)"));
+  pPr.appendChild(convIn);
+  pPr.appendChild(h("div", {class:"footnote", style:"margin:4px 0 8px"}, "Retenue si elle est plus favorable que la durée légale (art. L1234-1, dernier alinéa). Sous 6 mois d’ancienneté, c’est la seule source de la durée."));
+  if(!anc || !ref){ pPr.appendChild(calcMissing("Il faut la date d’entrée, la fin du préavis et les salaires.")); }
+  else if(s.fauteGrave){ pPr.appendChild(calcResult("Préavis", "Non dû", ["Pas de préavis en cas de faute grave ou lourde (art. L1234-1 C. trav.)."], null)); }
+  else {
+    var legal = anc.mois < 6 ? 0 : (anc.mois < 24 ? 1 : 2);
+    var conv = Math.max(0, calcNum(s.preavisConv)||0);
+    var duree = Math.max(legal, conv);
+    var source = conv > legal ? "la convention, le contrat ou l’usage" : "la loi (art. L1234-1 C. trav.)";
+    var dernier = ref.dernier && ref.dernier>0 ? ref.dernier : ref.retenu;
+    if(!duree){
+      pPr.appendChild(calcResult("Préavis", "À déterminer", ["Ancienneté de "+calcAncLabel(anc)+" : moins de 6 mois. La durée est fixée par la loi, la convention ou l’accord collectif, ou à défaut par les usages (art. L1234-1, 1°). Saisissez-la ci-dessus."], null));
+    } else {
+      var mont = duree * dernier;
+      var dt = [
+        "Durée légale : "+(legal ? legal+" mois" : "aucune (moins de 6 mois d’ancienneté)")+(conv ? " ; durée conventionnelle, contractuelle ou d’usage : "+calcMois(conv) : "")+".",
+        "Durée retenue : "+calcMois(duree)+", selon "+source+".",
+        "Calcul sur le dernier salaire mensuel brut saisi ("+calcEuros(dernier)+") : le salarié perçoit ce qu’il aurait gagné en travaillant pendant le préavis (art. L1234-5)."
+      ];
+      var ph = "Le préavis applicable étant de "+calcMois(duree)+", selon "+source+", l’indemnité compensatrice de préavis s’élève à "+calcEuros(mont)+" (art. L1234-5 du code du travail).";
+      pPr.appendChild(calcResult("Indemnité de préavis", calcEuros(mont), dt, ph));
+    }
+  }
+  pPr.appendChild(calcConventionNote());
+  root.appendChild(pPr);
+
+  /* ---------- Barème L1235-3 ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Licenciement sans cause réelle et sérieuse (barème)"));
+  var pBa = h("div", {class:"panel"});
+  var nulBox = h("input", {type:"checkbox", id:"calc-nul"}); nulBox.checked = s.nul;
+  nulBox.addEventListener("change", function(){ s.nul = nulBox.checked; render("calculateurs"); });
+  pBa.appendChild(h("label", {class:"check-row", style:"display:flex; gap:8px; align-items:center; margin-bottom:8px", for:"calc-nul"}, nulBox, h("span", null, "Licenciement nul (art. L1235-3-1)")));
+  if(!anc || !ref){ pBa.appendChild(calcMissing("Il faut la date d’entrée, la fin du préavis et les salaires.")); }
+  else if(s.nul){
+    var six = ref.six.filter(function(v){ return v!==null && v>0; });
+    var tot6 = six.reduce(function(t,v){ return t+v; }, 0);
+    var dn = [
+      "Le barème ne s’applique pas : l’indemnité ne peut être inférieure aux salaires des six derniers mois, sans plafond (art. L1235-3-1 C. trav.).",
+      six.length===6 ? "Salaires des 6 derniers mois saisis : "+calcEuros(tot6)+"." : "Saisissez les 6 derniers salaires pour obtenir le plancher en euros."
+    ];
+    var phn = six.length===6 ? "Le licenciement étant nul, le salarié a droit à une indemnité qui ne peut être inférieure aux salaires des six derniers mois, soit "+calcEuros(tot6)+" (art. L1235-3-1 du code du travail)." : null;
+    pBa.appendChild(calcResult("Licenciement nul — plancher", six.length===6 ? calcEuros(tot6) : "6 derniers mois", dn, phn));
+  } else {
+    var y = Math.min(anc.ans, 30);
+    var row = BAREME_L1235_3[y];
+    var min = row[0];
+    if(s.effectif==="-11" && y<=10) min = BAREME_L1235_3_MOINS_11[y];
+    var max = row[1];
+    var effTxt = s.effectif==="-11" ? "employant habituellement moins de onze salariés" : "employant habituellement au moins onze salariés";
+    var amountTxt = (min ? calcEuros(min*ref.retenu)+" à " : "jusqu’à ")+calcEuros(max*ref.retenu);
+    var db = [
+      "Ancienneté : "+anc.ans+" année"+(anc.ans>1?"s":"")+" complète"+(anc.ans>1?"s":"")+" ; entreprise "+effTxt+".",
+      "Minimum : "+(min ? calcMois(min) : "sans objet")+" ; maximum : "+calcMois(max)+" de salaire brut (art. L1235-3 C. trav.)"+(s.effectif==="-11" && y<=10 ? ", minimum dérogatoire des entreprises de moins de 11 salariés" : "")+".",
+      "Montants calculés sur le salaire de référence ("+calcEuros(ref.retenu)+").",
+      "Le juge peut tenir compte des indemnités de licenciement versées, à l’exception de l’indemnité légale (art. L1235-3)."
+    ];
+    if(s.effectif==="-11" && anc.ans>10) db.push("Au-delà de 10 années complètes, le minimum général s’applique quel que soit l’effectif (Cass. soc., 29 avril 2025, n° 23-23.494).");
+    var phb = "Compte tenu d’une ancienneté de "+anc.ans+" année"+(anc.ans>1?"s":"")+" complète"+(anc.ans>1?"s":"")+" dans une entreprise "+effTxt+", l’indemnité pour licenciement sans cause réelle et sérieuse est comprise entre "+(min ? calcMois(min) : "zéro")+" et "+calcMois(max)+" de salaire brut, soit "+(min ? "entre "+calcEuros(min*ref.retenu)+" et " : "au plus ")+calcEuros(max*ref.retenu)+" (art. L1235-3 du code du travail).";
+    pBa.appendChild(calcResult("Fourchette du barème", amountTxt, db, phb));
+  }
+  root.appendChild(pBa);
+
+  /* ---------- Exécution provisoire de droit (R1454-28) ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Exécution provisoire de droit"));
+  var pEp = h("div", {class:"panel"});
+  var last3v = ref ? calcState.salaires.slice(-3).map(function(x){ return calcNum(x.brut); }).filter(function(v){ return v!==null && v>0; }) : [];
+  if(last3v.length<3){ pEp.appendChild(calcMissing("Saisissez au moins les 3 derniers salaires.")); }
+  else {
+    var moyEp = (last3v[0]+last3v[1]+last3v[2])/3;
+    var de = [
+      "Moyenne des 3 derniers mois de salaire : "+calcEuros(moyEp)+" — à mentionner dans le jugement.",
+      "Plafond : 9 mois de salaire, soit "+calcEuros(9*moyEp)+" (art. R1454-28 C. trav.).",
+      "Sommes concernées (art. R1454-14, 2°) : salaires et accessoires, commissions ; indemnités de congés payés, de préavis et de licenciement ; indemnité compensatrice et indemnité spéciale de licenciement après inaptitude d’origine professionnelle ; indemnité de fin de contrat à durée déterminée ou de mission.",
+      "Sont aussi exécutoires de droit le jugement qui ordonne la remise du certificat de travail, des bulletins de paie ou de toute pièce que l’employeur doit délivrer, et le jugement de requalification d’un CDD dans toutes ses dispositions (art. R1245-1)."
+    ];
+    var pe = "Rappelle que les condamnations au titre des sommes mentionnées au 2° de l’article R. 1454-14 du code du travail sont exécutoires de droit à titre provisoire dans la limite de neuf mois de salaire, la moyenne des trois derniers mois de salaire s’établissant à "+calcEuros(moyEp)+" (article R. 1454-28 du code du travail).";
+    pEp.appendChild(calcResult("Plafond de l’exécution provisoire de droit", calcEuros(9*moyEp), de, pe));
+  }
+  root.appendChild(pEp);
+
+  /* ---------- Mémo des montants forfaitaires ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Mémo des montants fixés par la loi"));
+  var pMe = h("div", {class:"panel"});
+  var one = ref ? ref.retenu : null;
+  var sixV = ref ? ref.six.filter(function(v){ return v!==null && v>0; }) : [];
+  var six = sixV.length===6 ? sixV.reduce(function(t,v){ return t+v; }, 0) : null;
+  var rows = [
+    ["Requalification d’un CDD en CDI", "au moins 1 mois de salaire", "L1245-2", one],
+    ["Irrégularité de procédure (licenciement causé)", "au plus 1 mois de salaire", "L1235-2", one],
+    ["Travail dissimulé (rupture du contrat)", "6 mois de salaire, forfaitaire", "L8223-1", one!=null ? one*6 : null],
+    ["Licenciement nul", "au moins les salaires des 6 derniers mois", "L1235-3-1", six],
+    ["Économique : nullité faute de PSE", "au moins les salaires des 6 derniers mois", "L1235-11", six],
+    ["Économique : annulation de la décision de validation ou d’homologation du PSE", "au moins les salaires des 6 derniers mois", "L1235-16", six],
+    ["Économique : non-respect de la priorité de réembauche", "au moins 1 mois de salaire", "L1235-13", one],
+    ["Économique : procédure sans représentants du personnel alors qu’ils devaient exister", "au moins 1 mois de salaire brut", "L1235-15", one]
+  ];
+  rows.forEach(function(r){
+    pMe.appendChild(h("div", {class:"calc-memo"},
+      h("div", null, h("div", {class:"rc-title"}, r[0]), h("div", {class:"rc-sub"}, r[1]+" — art. "+r[2]+" C. trav.")),
+      h("div", {class:"calc-memo-amt"}, r[3]!=null ? calcEuros(r[3]) : "—")
+    ));
+  });
+  pMe.appendChild(h("p", {class:"footnote", style:"margin:8px 0 0"}, "Montants calculés sur le salaire de référence ou, pour les plafonds et planchers de six mois, sur les salaires des six derniers mois saisis. Les indemnités des articles L1235-12, L1235-13 et L1235-15 se cumulent avec celle du barème dans la limite de ses montants maximaux (art. L1235-3)."));
+  root.appendChild(pMe);
+}
+
 renderers["liens-utiles"] = function(root){
   /* Écran renommé « Outils et liens » (ex-« Liens utiles », décembre 2026,
      demande explicite de l'utilisateur) pour refléter son contenu élargi :
@@ -21814,6 +22575,15 @@ renderers["liens-utiles"] = function(root){
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Présider un BJ"),
       h("div", {class:"rc-sub"}, "Le fil rouge complet, étape par étape")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  /* Calculateurs (décembre 2026, voir le module CALCULATEURS DE SOMMES). */
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ resetCalcState(); resetDelaisState(); calcTab = "sommes"; go("calculateurs"); }},
+    h("div", {class:"ic"}, icon("ic-chart")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Calculateurs"),
+      h("div", {class:"rc-sub"}, "Indemnité légale, préavis, barème, montants fixés par la loi")
     ),
     icon("ic-chev", "chev")
   ));
@@ -23190,7 +23960,13 @@ function demoSeed(role){
       ];
       var code = generateSectionCode();
       codes[section] = code;
-      var payload = { sectionMembers: members, planning: planning, sectionSettings: settingsFor(), deliberations: deliberations, exchangeLog: exchangeLog };
+      /* Quelques indisponibilités déclarées (visibles de la présidence). */
+      var indispos = [];
+      [5, 9, 16, 23, 30].forEach(function(dd, k){
+        var m = members[(k*3+1) % members.length];
+        if(m.id!==me.id) indispos.push({ id:uid(), memberId:m.id, date:demoAddDays(todayISO(), dd) });
+      });
+      var payload = { sectionMembers: members, planning: planning, sectionSettings: settingsFor(), deliberations: deliberations, exchangeLog: exchangeLog, indisponibilites: indispos };
       return pushSectionSyncPayload(code, DEMO_CPH, section, payload).then(function(){
         return registerSectionInAdminRegistry(DEMO_MASTER, DEMO_CPH, section, code);
       }).then(function(){
