@@ -491,6 +491,8 @@
   .calc-juris li + li{ margin-top:6px; }
   .indispo-range{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .indispo-range label{ display:flex; flex-direction:column; }
+  .push-tag{ display:inline-block; font-size:.7rem; color:var(--text-muted); margin-top:2px; }
+  .push-tag.on{ color:var(--green); }
   .calc-memo-amt{ font-family:var(--font-mono); font-size:.85rem; white-space:nowrap; }
   .phrase-reader{ position:fixed; inset:0; z-index:200; background:var(--bg); color:var(--text); display:flex; flex-direction:column; padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); }
   .phrase-reader .pr-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -1993,6 +1995,8 @@ var DEFAULT_STATE = {
      déplacer) et seuil de distance retenu. */
   pcaMyAnswers:null,
   pcaQuestionnaire:{ done:false, postponedUntil:null },
+  /* Invitation à activer les notifications (voir ce module). */
+  notifPrompt:{ snoozeUntil:"", declined:false, optedOut:false },
   pcaLog:[],
   pcaSettings:{ thresholdKm:25 },
   /* Synchronisation chiffrée entre les acteurs d'une même section (voir
@@ -2443,6 +2447,10 @@ function migrate(parsed){
       });
     }
     if(parsed.pcaMyAnswers && typeof parsed.pcaMyAnswers==="object") s.pcaMyAnswers = pcaSanitizeAnswers(parsed.pcaMyAnswers);
+    if(parsed.notifPrompt && typeof parsed.notifPrompt==="object"){
+      s.notifPrompt = { snoozeUntil: typeof parsed.notifPrompt.snoozeUntil==="string" ? parsed.notifPrompt.snoozeUntil : "",
+        declined: parsed.notifPrompt.declined===true, optedOut: parsed.notifPrompt.optedOut===true };
+    }
     if(parsed.pcaQuestionnaire && typeof parsed.pcaQuestionnaire==="object"){
       s.pcaQuestionnaire = { done: parsed.pcaQuestionnaire.done===true,
         postponedUntil: typeof parsed.pcaQuestionnaire.postponedUntil==="string" ? parsed.pcaQuestionnaire.postponedUntil : null };
@@ -3806,6 +3814,8 @@ function markSyncDone(baseOverride){
   /* PCA MÉTÉO : questionnaire « Vos déplacements en cas d'alerte météo
      rouge », posé une seule fois (voir maybePromptPcaQuestionnaire). */
   maybePromptPcaQuestionnaire();
+  /* Invitation à activer les notifications (après le questionnaire). */
+  maybePromptNotifications();
 }
 
 /* Signale, pour le nouvel écran administrateur « Dernières connexions »
@@ -8920,6 +8930,12 @@ renderers["sysadmin-section-members"] = function(root){
 
   root.appendChild(h("p", {class:"lede"}, adminBuffer.section+" — "+adminBuffer.cph+" ("+adminBuffer.sectionMembers.length+(adminBuffer.sectionMembers.length>1 ? " conseillers" : " conseiller")+")"));
 
+  /* État des notifications par conseiller (INVITATION À ACTIVER LES
+     NOTIFICATIONS). */
+  var adminPushMap = (adminBuffer.sectionCode && planningPushConfigured()) ? sectionPushStatus(adminBuffer.sectionCode, function(){
+    if((navStack[navStack.length-1]||"")==="sysadmin-section-members") render("sysadmin-section-members");
+  }) : null;
+  if(adminBuffer.sectionCode && planningPushConfigured() && adminBuffer.sectionMembers.length) root.appendChild(notifStatusSummary(adminBuffer.sectionMembers, adminPushMap, adminBuffer.sectionCode));
   var list = h("div", {class:"panel"});
   if(!adminBuffer.sectionMembers.length){
     list.appendChild(h("div", {class:"footnote"}, "Aucun conseiller enregistré."));
@@ -8929,7 +8945,8 @@ renderers["sysadmin-section-members"] = function(root){
           onkeydown:function(e){ if(e.key==="Enter") openAdminMemberForm(m); }},
         h("div", {class:"rc-main"},
           h("div", {class:"rc-title"}, memberDisplayName(m) || "(Sans nom)"),
-          h("div", {class:"rc-sub"}, [sectionRoleLabel(m.sectionRole), m.college, m.syndicat].filter(Boolean).join(" — ") || "—")
+          h("div", {class:"rc-sub"}, [sectionRoleLabel(m.sectionRole), m.college, m.syndicat].filter(Boolean).join(" — ") || "—"),
+          pushStatusTag(adminPushMap, m.id)
         ),
         telLink(m.tel)
       ));
@@ -16111,7 +16128,20 @@ renderers["section-membres"] = function(root){
    par rapport à avant) : simple regroupement par collège, sans compteurs
    ni tri — la vue enrichie ci-dessous (renderPresidentMembersTable) est
    réservée au président de section. */
+/* État des notifications par conseiller, pour la présidence de section
+   et l'administrateur (voir INVITATION À ACTIVER LES NOTIFICATIONS). */
+function sectionMembersPushMap(){
+  if(!canSeeSectionUnavailabilities() || !state.sync || !state.sync.sectionCode) return null;
+  return sectionPushStatus(state.sync.sectionCode, function(){
+    if((navStack[navStack.length-1]||"")==="section-membres") render("section-membres");
+  });
+}
+function appendSectionNotifSummary(root){
+  if(!canSeeSectionUnavailabilities() || !state.sync || !state.sync.sectionCode || CPH_DEMO || !planningPushConfigured()) return;
+  root.appendChild(notifStatusSummary(state.sectionMembers, sectionMembersPushMap(), state.sync.sectionCode));
+}
 function renderBasicMembersList(root, members){
+  appendSectionNotifSummary(root);
   if(members.length===0){
     root.appendChild(h("div", {class:"init-empty"},
       h("p", null, "Aucun conseiller enregistré pour l’instant.")
@@ -16137,7 +16167,8 @@ function renderBasicMembersList(root, members){
         panel.appendChild(h("div", {class:"row-click", onclick:function(){ openSectionMemberView(m); }},
           h("div", {class:"rc-main"},
             h("div", {class:"rc-title"}, memberDisplayName(m) || "(Sans nom)"),
-            h("div", {class:"rc-sub"}, subParts.length ? subParts.join(" · ") : "—")
+            h("div", {class:"rc-sub"}, subParts.length ? subParts.join(" · ") : "—"),
+            pushStatusTag(sectionMembersPushMap(), m.id)
           ),
           telLink(m.tel)
         ));
@@ -16154,6 +16185,7 @@ function renderBasicMembersList(root, members){
    collège, tableau trié au choix par collège ou par syndicat, puis
    bouton de création — voir la demande du président du 30/08/2026. */
 function renderPresidentMembersTable(root, members){
+  appendSectionNotifSummary(root);
   var nSalarie = members.filter(function(m){ return m.college==="Salarié"; }).length;
   var nEmployeur = members.filter(function(m){ return m.college==="Employeur"; }).length;
 
@@ -16222,7 +16254,8 @@ function renderPresidentMembersTable(root, members){
         panel.appendChild(h("div", {class:"row-click", onclick:function(){ openSectionMemberView(m); }},
           h("div", {class:"rc-main"},
             h("div", {class:"rc-title"}, memberDisplayName(m) || "(Sans nom)"),
-            h("div", {class:"rc-sub"}, subParts.length ? subParts.join(" · ") : "—")
+            h("div", {class:"rc-sub"}, subParts.length ? subParts.join(" · ") : "—"),
+            pushStatusTag(sectionMembersPushMap(), m.id)
           ),
           telLink(m.tel)
         ));
@@ -18369,6 +18402,159 @@ var pcaPromptedThisSession = false;
    présidence de son CPH a activé les fiches déplacements et qu'il n'a pas
    encore déposé la sienne (vérifié dans Firestore, ce qui évite de le
    reposer sur un deuxième appareil). « Plus tard » : reposé 7 jours après. */
+/* =================================================================
+   INVITATION À ACTIVER LES NOTIFICATIONS (décembre 2026)
+   ------------------------------------------------------------------
+   Demande de l'utilisateur : « activer par défaut les notifications ».
+   Impossible sans le conseiller (le téléphone exige sa propre fenêtre
+   d'autorisation, après un geste ; sur iPhone, application installée sur
+   l'écran d'accueil). Choix retenus :
+   - panneau d'invitation après la synchronisation (premier lancement,
+     puis une fois pour les conseillers déjà installés), jamais en
+     démonstration ni si les notifications sont déjà actives ;
+   - « Plus tard » → reproposé au bout de 7 jours ;
+   - refus dans la fenêtre du téléphone → plus aucune relance, explication
+     pour réactiver ; désactivation volontaire dans Réglages → plus aucune
+     relance non plus ;
+   - iPhone sans installation → d'abord les gestes pour installer ;
+   - autorisation déjà accordée (ancien abonnement perdu, etc.) →
+     activation silencieuse, sans panneau ;
+   - présidence de section et administrateur : mention par conseiller dans
+     Acteurs de ma section / l'espace administrateur (« Notifications
+     activées / non activées ») et bouton de relance par SMS.
+   ================================================================= */
+var notifPromptedThisSession = false;
+function notifPromptEligible(){
+  if(CPH_DEMO) return false;
+  if(!planningPushConfigured()) return false;
+  if(!syncAvailable() || !state.sync || !state.sync.sectionCode || !state.profile.memberId || state.sync.revoked) return false;
+  if(state.profile.planningPushEnabled) return false;
+  var np = state.notifPrompt || {};
+  if(np.declined || np.optedOut) return false;
+  if(np.snoozeUntil && np.snoozeUntil > todayISO()) return false;
+  if(typeof Notification!=="undefined" && Notification.permission==="denied") return false;
+  return true;
+}
+function maybePromptNotifications(){
+  try{
+    if(notifPromptedThisSession || !notifPromptEligible()) return;
+    var iosNotInstalled = isIOSDevice() && !isStandaloneDisplay();
+    if(!iosNotInstalled && !planningPushSupported()) return;
+    /* Autorisation déjà accordée : activation silencieuse. */
+    if(!iosNotInstalled && Notification.permission==="granted"){
+      notifPromptedThisSession = true;
+      enablePlanningPushAlerts().then(function(){ state.profile.planningPushEnabled = true; saveState(); }).catch(function(){});
+      return;
+    }
+    setTimeout(function(){
+      if(notifPromptedThisSession || !notifPromptEligible()) return;
+      var overlay = document.getElementById("sheet-overlay");
+      if(overlay && overlay.classList.contains("open")) return;   /* une autre fenêtre est ouverte : on réessaiera */
+      var cur = navStack[navStack.length-1] || "";
+      if(ONBOARDING_SCREENS.indexOf(cur)!==-1) return;
+      notifPromptedThisSession = true;
+      openNotificationInvite(iosNotInstalled);
+    }, 2500);
+  }catch(e){ /* best-effort */ }
+}
+function snoozeNotifPrompt(){
+  state.notifPrompt = Object.assign({}, state.notifPrompt||{}, { snoozeUntil: demoAddDays(todayISO(), 7) });
+  saveState();
+}
+function openNotificationInvite(iosNotInstalled){
+  var body = h("div", null);
+  if(iosNotInstalled){
+    body.appendChild(h("p", {class:"lede"}, "Pour recevoir les notifications sur iPhone, l’application doit d’abord être installée sur l’écran d’accueil :"));
+    body.appendChild(h("ol", {style:"margin:0 0 12px; padding-left:20px; font-size:.9rem; line-height:1.7"},
+      h("li", null, "ouvrez l’application dans Safari ;"),
+      h("li", null, "touchez le bouton Partager (carré avec une flèche vers le haut) ;"),
+      h("li", null, "choisissez « Sur l’écran d’accueil », puis « Ajouter ».")));
+    body.appendChild(h("p", {class:"footnote"}, "Ouvrez ensuite l’application depuis sa nouvelle icône : elle vous proposera d’activer les notifications."));
+    body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:function(){ snoozeNotifPrompt(); closeSheet(); }}, "Plus tard"));
+    openSheet("Recevoir vos notifications ?", body);
+    return;
+  }
+  body.appendChild(h("p", {class:"lede"}, "Vous serez prévenu(e) si votre planning change — audience ajoutée, modifiée, remplaçant — et en cas d’alerte météo rouge."));
+  body.appendChild(h("p", {class:"footnote"}, "Votre téléphone va vous demander l’autorisation : répondez « Autoriser »."));
+  var actBtn = h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:function(){
+    actBtn.disabled = true;
+    function subscribe(){
+      enablePlanningPushAlerts().then(function(){
+        state.profile.planningPushEnabled = true; saveState();
+        closeSheet();
+        toast("Notifications activées.");
+      }).catch(function(){
+        actBtn.disabled = false;
+        toast("Impossible d’activer les notifications pour l’instant (connexion ?).");
+      });
+    }
+    if(Notification.permission==="granted"){ subscribe(); return; }
+    Notification.requestPermission().then(function(perm){
+      if(perm==="granted"){ subscribe(); return; }
+      if(perm==="denied"){
+        state.notifPrompt = Object.assign({}, state.notifPrompt||{}, { declined:true }); saveState();
+        closeSheet();
+        openSheet("Notifications refusées", h("div", null,
+          h("p", {class:"lede"}, "Vous ne recevrez pas de notifications. L’application ne vous le redemandera plus."),
+          h("p", {class:"footnote"}, "Pour changer d’avis : autorisez les notifications de l’application dans les réglages de votre téléphone (ou du navigateur), puis activez-les dans Réglages › Notifications et rappels."),
+          h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:closeSheet}, "Fermer")));
+        return;
+      }
+      /* Fenêtre fermée sans réponse : comme « Plus tard ». */
+      snoozeNotifPrompt(); closeSheet();
+    });
+  }}, "Activer");
+  body.appendChild(actBtn);
+  body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ snoozeNotifPrompt(); closeSheet(); }}, "Plus tard"));
+  openSheet("Recevoir vos notifications ?", body);
+}
+
+/* ---------- Présidence : qui a activé les notifications ---------- */
+var pushStatusCache = {};   /* code de section → {at, map, loading} */
+function sectionPushStatus(sectionCode, onLoaded){
+  if(!sectionCode || !syncAvailable() || CPH_DEMO) return null;
+  var c = pushStatusCache[sectionCode];
+  if(c && c.map && (Date.now()-c.at) < 5*60000) return c.map;
+  if(!c || !c.loading){
+    pushStatusCache[sectionCode] = { at: c ? c.at : 0, map: c ? c.map : null, loading:true };
+    window.__fbFirestore.getPushMembersWithSubscription(sectionCode).then(function(map){
+      pushStatusCache[sectionCode] = { at: Date.now(), map: map || {}, loading:false };
+      if(onLoaded) onLoaded();
+    }).catch(function(){ pushStatusCache[sectionCode] = { at: Date.now(), map: null, loading:false }; });
+  }
+  return c ? c.map : null;
+}
+function pushStatusTag(map, memberId){
+  if(!map) return null;
+  var on = !!map[memberId];
+  return h("span", {class:"push-tag"+(on ? " on" : ""), title: on ? "Notifications activées" : "Notifications non activées"}, on ? "🔔 notifications activées" : "notifications non activées");
+}
+var NOTIF_RELANCE_TEXT = "Bonjour, pensez à activer les notifications de l’application Mon Assistant CPH : vous serez prévenu(e) des changements de votre planning et des alertes météo rouges. Réglages › Notifications et rappels › « Recevoir les notifications qui me concernent ».";
+function openNotifRelanceSheet(members, map){
+  var missing = members.filter(function(m){ return !map[m.id]; });
+  var list = h("div");
+  missing.forEach(function(m){
+    list.appendChild(h("div", {class:"calc-memo"},
+      h("div", null, h("div", {class:"rc-title", style:"font-size:.9rem"}, memberDisplayName(m)), h("div", {class:"rc-sub"}, m.tel ? formatTelFR(m.tel) : "pas de téléphone")),
+      m.tel ? h("button", {type:"button", class:"tel-chip", onclick:function(){ openSmsCompose(m.tel, NOTIF_RELANCE_TEXT); }}, "SMS") : null));
+  });
+  openSheet("Relancer les conseillers", h("div", null,
+    h("p", {class:"lede"}, missing.length ? missing.length+" conseiller"+(missing.length>1?"s n’ont":" n’a")+" pas activé les notifications." : "Tous les conseillers ont activé les notifications."),
+    h("div", {class:"quote-block", style:"font-size:.85rem; margin:8px 0 12px"}, NOTIF_RELANCE_TEXT),
+    list,
+    h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:function(){ copyText(NOTIF_RELANCE_TEXT); }}, "Copier le message"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer")));
+}
+/* Panneau commun (section et espace administrateur). */
+function notifStatusSummary(members, map, sectionCode){
+  if(!map) return h("p", {class:"footnote", style:"margin:8px 0"}, "Chargement de l’état des notifications…");
+  var ids = members.map(function(m){ return m.id; });
+  var on = ids.filter(function(id){ return map[id]; }).length;
+  return h("div", {class:"panel", style:"margin:10px 0"},
+    h("div", {style:"font-size:.88rem"}, on+" conseiller"+(on>1?"s":"")+" sur "+ids.length+" "+(on>1?"ont":"a")+" activé les notifications."),
+    on < ids.length ? h("button", {class:"sheet-btn ghost", style:"margin-top:10px", onclick:function(){ openNotifRelanceSheet(members, map); }}, "Relancer ceux qui ne les ont pas activées") : null);
+}
+
 function maybePromptPcaQuestionnaire(){
   try{
     if(pcaPromptedThisSession) return;
@@ -23225,7 +23411,9 @@ function renderSettingsAll(root){
       } else {
         remindersPanel.appendChild(boolField("Recevoir les notifications qui me concernent", p.planningPushEnabled, function(v){
           if(!v){
-            p.planningPushEnabled = false; saveState(); render("settings");
+            p.planningPushEnabled = false;
+            state.notifPrompt = Object.assign({}, state.notifPrompt||{}, { optedOut:true });   /* choix volontaire : plus d'invitation */
+            saveState(); render("settings");
             disablePlanningPushAlerts();
             return;
           }
