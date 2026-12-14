@@ -489,6 +489,8 @@
   .calc-ko{ color:var(--red, #c0392b); }
   .calc-juris{ margin:0; padding-left:18px; font-size:.86rem; line-height:1.55; }
   .calc-juris li + li{ margin-top:6px; }
+  .indispo-range{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .indispo-range label{ display:flex; flex-direction:column; }
   .calc-memo-amt{ font-family:var(--font-mono); font-size:.85rem; white-space:nowrap; }
   .phrase-reader{ position:fixed; inset:0; z-index:200; background:var(--bg); color:var(--text); display:flex; flex-direction:column; padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); }
   .phrase-reader .pr-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -6355,6 +6357,8 @@ function openAdminMemberForm(existing){
   /* Trace « Dernière modification » (ENVOI SANS ÉCRASEMENT), visible des
      seules présidences et de l'administrateur — voir canSeeEditTrace. */
   if(isEdit){ var traceNote = editTraceFootnote([existing]); if(traceNote) form.appendChild(traceNote); }
+  /* Indisponibilités déclarées à la place du conseiller (14/12/2026). */
+  if(isEdit) form.appendChild(memberUnavailabilityBlock(existing.id, true));
 
   openSheet(isEdit ? "Modifier le conseiller" : "Nouveau conseiller", form);
 }
@@ -15547,6 +15551,9 @@ function openSectionMemberForm(existing){
   /* Trace « Dernière modification » (ENVOI SANS ÉCRASEMENT), visible des
      seules présidences et de l'administrateur — voir canSeeEditTrace. */
   if(isEdit){ var traceNote = editTraceFootnote([existing]); if(traceNote) form.appendChild(traceNote); }
+  /* Indisponibilités déclarées à la place du conseiller (14/12/2026),
+     par le président ou le vice-président de section. */
+  if(isEdit && canSeeSectionUnavailabilities() && state.sync && state.sync.sectionCode) form.appendChild(memberUnavailabilityBlock(existing.id, false));
 
   openSheet(isEdit ? "Modifier le conseiller" : "Nouveau conseiller", form);
 }
@@ -16361,23 +16368,33 @@ function planningDateLabel(dateStr){
 function sanitizeIndisponibilites(raw){
   if(!Array.isArray(raw)) return [];
   var seen = {};
+  var re = /^\d{4}-\d{2}-\d{2}$/;
   return raw.filter(function(x){
     if(!x || typeof x!=="object" || typeof x.id!=="string" || !x.id) return false;
     if(typeof x.memberId!=="string" || !x.memberId) return false;
-    if(typeof x.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return false;
-    var k = x.memberId+"|"+x.date;
+    if(typeof x.date!=="string" || !re.test(x.date)) return false;
+    var fin = (typeof x.fin==="string" && re.test(x.fin) && x.fin > x.date) ? x.fin : "";
+    var k = x.memberId+"|"+x.date+"|"+fin;
     if(seen[k]) return false;
     seen[k] = true;
     return true;
   }).map(function(x){
+    /* Période (revue du 14/12) : `date` = premier jour, `fin` = dernier
+       jour s'il diffère — absent pour une seule journée. */
     var o = { id:x.id, memberId:x.memberId, date:x.date };
-    syncTraceFieldsOf && Object.assign(o, syncTraceFieldsOf(x));
+    if(typeof x.fin==="string" && /^\d{4}-\d{2}-\d{2}$/.test(x.fin) && x.fin > x.date) o.fin = x.fin;
+    Object.assign(o, syncTraceFieldsOf(x));
     return o;
   });
 }
+function indispoEnd(x){ return x.fin || x.date; }
 function isUnavailableOn(list, memberId, date){
   if(!memberId || !date) return false;
-  return (list||[]).some(function(x){ return x.memberId===memberId && x.date===date; });
+  return (list||[]).some(function(x){ return x.memberId===memberId && x.date<=date && date<=indispoEnd(x); });
+}
+function indispoLabel(x){
+  if(!x.fin) return planningDateLabel(x.date);
+  return "Du "+planningDateLabel(x.date).toLowerCase()+" au "+planningDateLabel(x.fin).toLowerCase();
 }
 /* Retire des candidats ceux qui sont indisponibles à la date donnée, sauf
    ceux déjà placés sur l'audience (keepIds), signalés à part. */
@@ -16402,27 +16419,29 @@ function unavailabilityNotes(box, av, date){
 function canSeeSectionUnavailabilities(){
   return isDesignatedAdmin() || state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president";
 }
-function myUnavailabilities(){
-  var me = state.profile.memberId;
-  return (state.indisponibilites||[]).filter(function(x){ return x.memberId===me; })
+function memberUnavailabilities(list, memberId){
+  return (list||[]).filter(function(x){ return x.memberId===memberId; })
     .sort(function(a,b){ return a.date<b.date ? -1 : a.date>b.date ? 1 : 0; });
 }
-/* Audiences où je siège déjà ce jour-là (planning de section). */
-function myAudiencesOn(date){
-  var me = state.profile.memberId;
-  return (state.planning||[]).filter(function(p){
-    return p.date===date && (p.president===me || (p.assesseurs||[]).indexOf(me)!==-1);
-  });
+function myUnavailabilities(){ return memberUnavailabilities(state.indisponibilites, state.profile.memberId); }
+/* Audiences d'un conseiller entre deux dates (incluses). */
+function memberAudiencesBetween(planningList, memberId, from, to){
+  return (planningList||[]).filter(function(p){
+    return p.date>=from && p.date<=(to||from) && (p.president===memberId || (p.assesseurs||[]).indexOf(memberId)!==-1);
+  }).sort(function(a,b){ return a.date<b.date ? -1 : 1; });
 }
+function myAudiencesOn(date){ return memberAudiencesBetween(state.planning, state.profile.memberId, date, date); }
 
-function addMyUnavailability(date){
-  var me = state.profile.memberId;
-  if(!me || !state.sync || !state.sync.sectionCode){ toast("Votre fiche doit être reliée à votre section pour déclarer une indisponibilité."); return Promise.resolve(false); }
-  if(isUnavailableOn(state.indisponibilites, me, date)){ toast("Cette date est déjà déclarée."); return Promise.resolve(false); }
-  var entry = { id:uid(), memberId:me, date:date };
-  return syncApplyOperation(sectionSyncTarget(), "indisponibilité", function(payload){
+/* Ajout / retrait sur la version en ligne. ctx : {target, memberId,
+   list()} — la section du conseiller (sectionSyncTarget) ou la section
+   ouverte dans l'espace administrateur (adminSyncTarget). */
+function addUnavailability(ctx, from, to){
+  var fin = to && to > from ? to : "";
+  var entry = { id:uid(), memberId:ctx.memberId, date:from };
+  if(fin) entry.fin = fin;
+  return syncApplyOperation(ctx.target(), "indisponibilité", function(payload){
     var list = sanitizeIndisponibilites(payload.indisponibilites);
-    if(!isUnavailableOn(list, me, date)) list.push(entry);
+    if(!list.some(function(x){ return x.memberId===entry.memberId && x.date===entry.date && (x.fin||"")===(entry.fin||""); })) list.push(entry);
     payload.indisponibilites = list;
   }).then(function(){ return true; }).catch(function(err){
     if(err && err.syncCancelled) return false;
@@ -16430,88 +16449,135 @@ function addMyUnavailability(date){
     return false;
   });
 }
-function removeMyUnavailability(item){
-  return syncApplyOperation(sectionSyncTarget(), "indisponibilité", function(payload){
-    payload.indisponibilites = sanitizeIndisponibilites(payload.indisponibilites).filter(function(x){ return x.id!==item.id && !(x.memberId===item.memberId && x.date===item.date); });
+function removeUnavailability(ctx, item){
+  return syncApplyOperation(ctx.target(), "indisponibilité", function(payload){
+    payload.indisponibilites = sanitizeIndisponibilites(payload.indisponibilites).filter(function(x){
+      return x.id!==item.id && !(x.memberId===item.memberId && x.date===item.date && (x.fin||"")===(item.fin||""));
+    });
   }).then(function(){ return true; }).catch(function(){
-    toast("Impossible de retirer cette date pour le moment (connexion ?).");
+    toast("Impossible de retirer cette période pour le moment (connexion ?).");
     return false;
   });
 }
-function openUnavailabilityConflictSheet(date, audiences){
-  openSheet("Vous siégez déjà ce jour-là", h("div", null,
-    h("p", {class:"lede"}, "Votre indisponibilité du "+planningDateLabel(date).toLowerCase()+" est enregistrée, mais vous êtes déjà programmé(e) :"),
+function openUnavailabilityConflictSheet(from, to, audiences){
+  openSheet("Vous siégez déjà sur cette période", h("div", null,
+    h("p", {class:"lede"}, "Votre indisponibilité est enregistrée, mais vous êtes déjà programmé(e) :"),
     h("ul", {style:"margin:0 0 12px; padding-left:18px; font-size:.9rem; line-height:1.6"},
-      audiences.map(function(p){ return h("li", null, planningTypeLabel(p.type)+(p.president===state.profile.memberId ? " — vous présidez" : " — assesseur")); })),
+      audiences.map(function(p){ return h("li", null, planningDateLabel(p.date)+" — "+planningTypeLabel(p.type)+(p.president===state.profile.memberId ? ", vous présidez" : ", assesseur")); })),
     h("p", {class:"footnote"}, "Pensez à trouver un collègue qui vous remplace."),
     h("button", {class:"sheet-btn accent", style:"margin-top:12px", onclick:function(){ closeSheet(); go("mon-planning"); setTimeout(openMyPlanningExchangePicker, 50); }}, "Effectuer un échange"),
     h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Plus tard")
   ));
 }
 
+/* Éditeur d'indisponibilités (du … au …), partagé par l'écran « Mes
+   indisponibilités » et par la fiche d'un conseiller ouverte par la
+   présidence de section ou l'administrateur (demande du 14/12 : saisir à
+   la place du conseiller). opts : {ctx, planning(), self, onChange}. */
+function unavailabilityEditor(box, opts){
+  var ctx = opts.ctx;
+  function draw(){
+    clear(box);
+    var fromIn = h("input", {type:"date", min: todayISO(), "aria-label":"Premier jour"});
+    var toIn = h("input", {type:"date", min: todayISO(), "aria-label":"Dernier jour"});
+    fromIn.addEventListener("change", function(){
+      toIn.min = fromIn.value || todayISO();
+      if(!toIn.value || toIn.value < fromIn.value) toIn.value = fromIn.value;
+    });
+    var addBtn = h("button", {type:"button", class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
+      var from = fromIn.value, to = toIn.value || fromIn.value;
+      if(!from){ toast("Choisissez au moins le premier jour."); return; }
+      if(from < todayISO()){ toast("Choisissez une date à venir."); return; }
+      if(to < from){ toast("Le dernier jour doit suivre le premier."); return; }
+      addBtn.disabled = true;
+      addUnavailability(ctx, from, to).then(function(ok){
+        addBtn.disabled = false;
+        if(!ok) return;
+        toast(to > from ? "Période d’indisponibilité enregistrée." : "Indisponibilité enregistrée.");
+        draw();
+        if(opts.onChange) opts.onChange();
+        var conflicts = memberAudiencesBetween(opts.planning(), ctx.memberId, from, to);
+        if(conflicts.length && opts.self) openUnavailabilityConflictSheet(from, to, conflicts);
+      });
+    }}, "Ajouter");
+    box.appendChild(h("div", {class:"indispo-range"},
+      h("label", null, h("span", {class:"field-label"}, "Du"), fromIn),
+      h("label", null, h("span", {class:"field-label"}, "Au"), toIn)));
+    box.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, "Mêmes dates : une seule journée. Dates différentes : toute la période, jours compris."));
+    box.appendChild(addBtn);
+
+    var upcoming = memberUnavailabilities(ctx.list(), ctx.memberId).filter(function(x){ return indispoEnd(x) >= todayISO(); });
+    var lp = h("div", {style:"margin-top:14px"});
+    if(!upcoming.length) lp.appendChild(h("p", {class:"footnote", style:"margin:0"}, "Aucune indisponibilité déclarée."));
+    upcoming.forEach(function(x){
+      var conflicts = memberAudiencesBetween(opts.planning(), ctx.memberId, x.date, indispoEnd(x));
+      lp.appendChild(h("div", {class:"calc-memo"},
+        h("div", null,
+          h("div", {class:"rc-title", style:"font-size:.9rem"}, indispoLabel(x)),
+          conflicts.length ? h("div", {class:"rc-sub", style:"color:var(--red)"}, (opts.self ? "Vous siégez" : "Siège")+" déjà : "+conflicts.map(function(p){ return planningDateLabel(p.date).toLowerCase()+" ("+planningTypeLabel(p.type)+")"; }).join(", ")) : null),
+        h("button", {type:"button", class:"link-more", "aria-label":"Retirer : "+indispoLabel(x), onclick:function(e){
+          e.currentTarget.disabled = true;
+          removeUnavailability(ctx, x).then(function(){ draw(); if(opts.onChange) opts.onChange(); });
+        }}, "Retirer")
+      ));
+    });
+    box.appendChild(lp);
+  }
+  draw();
+  return box;
+}
+
 renderers["mes-indisponibilites"] = function(root){
-  root.appendChild(h("p", {class:"lede"}, "Déclarez à l’avance les journées où vous ne pouvez pas siéger. Seuls le président et le vice-président de votre section, et l’administrateur, les voient ; aucun motif n’est demandé. Ces jours-là, vous ne serez plus proposé(e) dans l’outil de planification."));
+  root.appendChild(h("p", {class:"lede"}, "Déclarez à l’avance les jours où vous ne pouvez pas siéger. Seuls le président et le vice-président de votre section, et l’administrateur, les voient ; aucun motif n’est demandé. Ces jours-là, vous ne serez plus proposé(e) dans l’outil de planification."));
   if(!state.profile.memberId || !state.sync || !state.sync.sectionCode){
     root.appendChild(h("div", {class:"banner"}, h("span", null, "Votre fiche doit être reliée à votre section (code de section) pour déclarer des indisponibilités.")));
     return;
   }
-  root.appendChild(h("div", {class:"section-title"}, "Ajouter une journée"));
   var p = h("div", {class:"panel"});
-  var dateIn = h("input", {type:"date", min: todayISO(), "aria-label":"Date d’indisponibilité"});
-  var addBtn = h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
-    var d = dateIn.value;
-    if(!d){ toast("Choisissez une date."); return; }
-    if(d < todayISO()){ toast("Choisissez une date à venir."); return; }
-    addBtn.disabled = true;
-    addMyUnavailability(d).then(function(ok){
-      addBtn.disabled = false;
-      if(!ok) return;
-      render("mes-indisponibilites");
-      toast("Indisponibilité enregistrée.");
-      var conflicts = myAudiencesOn(d);
-      if(conflicts.length) openUnavailabilityConflictSheet(d, conflicts);
-    });
-  }}, "Ajouter");
-  p.appendChild(dateIn);
-  p.appendChild(addBtn);
-  root.appendChild(p);
-
-  var mine = myUnavailabilities().filter(function(x){ return x.date >= todayISO(); });
-  root.appendChild(h("div", {class:"section-title"}, "Mes indisponibilités à venir"));
-  var lp = h("div", {class:"panel"});
-  if(!mine.length){ lp.appendChild(h("p", {class:"footnote", style:"margin:0"}, "Aucune indisponibilité déclarée.")); }
-  mine.forEach(function(x){
-    var conflict = myAudiencesOn(x.date).length > 0;
-    lp.appendChild(h("div", {class:"calc-memo"},
-      h("div", null,
-        h("div", {class:"rc-title"}, planningDateLabel(x.date)),
-        conflict ? h("div", {class:"rc-sub", style:"color:var(--red)"}, "Vous siégez déjà ce jour-là") : null),
-      h("button", {type:"button", class:"link-more", "aria-label":"Retirer le "+planningDateLabel(x.date), onclick:function(e){
-        e.currentTarget.disabled = true;
-        removeMyUnavailability(x).then(function(){ render("mes-indisponibilites"); });
-      }}, "Retirer")
-    ));
+  unavailabilityEditor(p, {
+    ctx: { target: sectionSyncTarget, memberId: state.profile.memberId, list: function(){ return state.indisponibilites; } },
+    planning: function(){ return state.planning; },
+    self: true
   });
-  root.appendChild(lp);
+  root.appendChild(p);
 };
+
+/* Bloc « Indisponibilités » de la fiche d'un conseiller (présidence de
+   section ou administrateur). Enregistrement immédiat, indépendant du
+   bouton de la fiche. */
+function memberUnavailabilityBlock(memberId, admin){
+  var wrap = h("div");
+  wrap.appendChild(h("div", {class:"section-title", style:"font-size:.9rem; margin-top:18px;"}, "Indisponibilités"));
+  wrap.appendChild(h("p", {class:"footnote", style:"margin:0 0 8px"}, "Déclarées ici à la place du conseiller ; enregistrées immédiatement, sans attendre le bouton de la fiche."));
+  var box = h("div");
+  unavailabilityEditor(box, {
+    ctx: admin
+      ? { target: adminSyncTarget, memberId: memberId, list: function(){ return adminBuffer.indisponibilites; } }
+      : { target: sectionSyncTarget, memberId: memberId, list: function(){ return state.indisponibilites; } },
+    planning: function(){ return admin ? adminBuffer.planning : state.planning; },
+    self: false
+  });
+  wrap.appendChild(box);
+  return wrap;
+}
 
 /* Vue de la présidence de section : toutes les indisponibilités à venir,
    par date (dans l'outil de planification). */
 function sectionUnavailabilityPanel(list, members){
-  var upcoming = (list||[]).filter(function(x){ return x.date >= todayISO(); })
+  var upcoming = (list||[]).filter(function(x){ return indispoEnd(x) >= todayISO(); })
     .sort(function(a,b){ return a.date<b.date ? -1 : a.date>b.date ? 1 : 0; });
   var det = h("details", {class:"st-details", style:"margin:0 0 14px"});
   det.appendChild(h("summary", null, "Indisponibilités déclarées ("+upcoming.length+")"));
   if(!upcoming.length){ det.appendChild(h("p", {class:"footnote", style:"margin:8px 0 0"}, "Aucune indisponibilité à venir.")); return det; }
   var byDate = {};
-  upcoming.forEach(function(x){ (byDate[x.date] = byDate[x.date] || []).push(x); });
+  upcoming.forEach(function(x){ var k = x.date+(x.fin ? "|"+x.fin : ""); (byDate[k] = byDate[k] || []).push(x); });
   var wrap = h("div", {style:"margin-top:8px"});
   Object.keys(byDate).sort().forEach(function(d){
     var names = byDate[d].map(function(x){
       var m = (members||[]).filter(function(mm){ return mm.id===x.memberId; })[0];
       return m ? memberDisplayName(m)+collegeSuffix(m.college) : "(Conseiller supprimé)";
     });
-    wrap.appendChild(h("div", {class:"calc-memo"}, h("div", {class:"rc-title", style:"font-size:.88rem"}, planningDateLabel(d)), h("div", {class:"rc-sub", style:"text-align:right"}, names.join(", "))));
+    wrap.appendChild(h("div", {class:"calc-memo"}, h("div", {class:"rc-title", style:"font-size:.88rem"}, byDate[d][0].fin ? indispoLabel(byDate[d][0]) : planningDateLabel(d)), h("div", {class:"rc-sub", style:"text-align:right"}, names.join(", "))));
   });
   det.appendChild(wrap);
   return det;
@@ -19753,7 +19819,7 @@ renderers["mon-planning"] = function(root){
   root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:exportUpcomingAudiencesIcs}, "Ajouter mes audiences à venir à mon agenda"));
   /* Mes indisponibilités (décembre 2026). */
   if(state.sync && state.sync.sectionCode){
-    var nInd = myUnavailabilities().filter(function(x){ return x.date >= todayISO(); }).length;
+    var nInd = myUnavailabilities().filter(function(x){ return indispoEnd(x) >= todayISO(); }).length;
     root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ go("mes-indisponibilites"); }}, "Mes indisponibilités"+(nInd ? " ("+nInd+")" : "")));
   }
 };
@@ -23964,7 +24030,7 @@ function demoSeed(role){
       var indispos = [];
       [5, 9, 16, 23, 30].forEach(function(dd, k){
         var m = members[(k*3+1) % members.length];
-        if(m.id!==me.id) indispos.push({ id:uid(), memberId:m.id, date:demoAddDays(todayISO(), dd) });
+        if(m.id!==me.id) indispos.push(k===2 ? { id:uid(), memberId:m.id, date:demoAddDays(todayISO(), dd), fin:demoAddDays(todayISO(), dd+6) } : { id:uid(), memberId:m.id, date:demoAddDays(todayISO(), dd) });
       });
       var payload = { sectionMembers: members, planning: planning, sectionSettings: settingsFor(), deliberations: deliberations, exchangeLog: exchangeLog, indisponibilites: indispos };
       return pushSectionSyncPayload(code, DEMO_CPH, section, payload).then(function(){
