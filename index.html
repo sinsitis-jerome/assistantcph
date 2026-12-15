@@ -7352,6 +7352,13 @@ function h(tag, attrs){
    comme la clé API Firebase) — voir le module Firebase en bas de page.
    Vide = App Check inactif. */
 window.CPH_APP_CHECK_SITE_KEY = "6LeV1kYuAAAAAJuK_nrOvgRoAJbz_c8Jnk6QVZ6D";   /* reCAPTCHA v3, sinsitis-jerome.github.io — clé de site créée le 13/12/2026 */
+/* Fournisseur App Check (15/12/2026) : l'application est enregistrée dans
+   Firebase › App Check avec « Fraud Defense (anciennement reCAPTCHA
+   Enterprise) », la version classique de reCAPTCHA étant déclarée
+   obsolète par Google. Les jetons v3 étaient tous refusés (99 % de
+   requêtes « non valides »). "enterprise" = ReCaptchaEnterpriseProvider,
+   "v3" = ancien fonctionnement. */
+window.CPH_APP_CHECK_PROVIDER = "enterprise";
 
 var NATIVE_INTERACTIVE_TAGS = { BUTTON:1, A:1, INPUT:1, SELECT:1, TEXTAREA:1, LABEL:1, SUMMARY:1, OPTION:1 };
 function makeKeyboardReachable(e, attrs){
@@ -24401,7 +24408,7 @@ render(navStack[navStack.length-1]);
   if(window.CPH_DEMO){ await new Promise(function(){}); }
   var fb;
   try{
-    fb = await import("./lib/firebase-12.18.0-ac.js");
+    fb = await import("./lib/firebase-12.18.0-ac2.js");
   }catch(localErr){
     try{
       var parts = await Promise.all([
@@ -24448,9 +24455,10 @@ render(navStack[navStack.length-1]);
      sinsitis-jerome.github.io) n'est pas renseignée dans
      CPH_APP_CHECK_SITE_KEY (script principal). Doit précéder tout accès
      à Firestore. */
-  if(window.CPH_APP_CHECK_SITE_KEY && fb.initializeAppCheck && fb.ReCaptchaV3Provider){
+  var AppCheckProvider = window.CPH_APP_CHECK_PROVIDER === "enterprise" ? fb.ReCaptchaEnterpriseProvider : fb.ReCaptchaV3Provider;
+  if(window.CPH_APP_CHECK_SITE_KEY && fb.initializeAppCheck && AppCheckProvider){
     try{
-      fb.initializeAppCheck(app, { provider: new fb.ReCaptchaV3Provider(window.CPH_APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+      fb.initializeAppCheck(app, { provider: new AppCheckProvider(window.CPH_APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
     }catch(appCheckErr){}
   }
   var db = getFirestore(app);
