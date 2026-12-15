@@ -22448,17 +22448,42 @@ var BAREME_L1235_3 = [
 var BAREME_L1235_3_MOINS_11 = [null,0.5,0.5,1,1,1.5,1.5,2,2,2.5,2.5];
 
 var calcState = null;
-function resetCalcState(){
-  var months = [];
-  var d = parseISODate(todayISO());
-  for(var i=12; i>=1; i--){
-    var m = new Date(d.getFullYear(), d.getMonth()-i, 1);
-    months.push({ key: m.getFullYear()+"-"+String(m.getMonth()+1).padStart(2,"0"), brut:"" });
+/* Les 12 mois de référence (15/12/2026, correction demandée par
+   l'utilisateur) : les 12 derniers mois COMPLETS précédant la fin du
+   contrat (fin du préavis saisie), et non plus les 12 mois précédant la
+   date du jour. Si la fin tombe le dernier jour d'un mois, ce mois est
+   complet et il est compté ; sinon on s'arrête au mois précédent. Tant
+   que la fin n'est pas saisie, repli sur les 12 mois précédant ce jour. */
+function calcRefMonthKeys(endISO){
+  var d = endISO ? parseISODate(endISO) : null;
+  var last;
+  if(d && !isNaN(d)){
+    var lastDay = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+    last = d.getDate()===lastDay ? new Date(d.getFullYear(), d.getMonth(), 1) : new Date(d.getFullYear(), d.getMonth()-1, 1);
+  } else {
+    var t = parseISODate(todayISO());
+    last = new Date(t.getFullYear(), t.getMonth()-1, 1);
   }
+  var keys = [];
+  for(var i=11; i>=0; i--){
+    var m = new Date(last.getFullYear(), last.getMonth()-i, 1);
+    keys.push(m.getFullYear()+"-"+String(m.getMonth()+1).padStart(2,"0"));
+  }
+  return keys;
+}
+/* Recale la grille sur la fin du contrat en conservant les montants déjà
+   saisis pour les mois qui restent dans la période. */
+function calcRealignMonths(){
+  var old = {};
+  (calcState.salaires||[]).forEach(function(x){ if(x.brut!=="") old[x.key] = x.brut; });
+  calcState.salaires = calcRefMonthKeys(calcState.finPreavis).map(function(k){ return { key:k, brut: old[k]!=null ? old[k] : "" }; });
+}
+function resetCalcState(){
   calcState = {
     entree:"", finPreavis:"", moisRetires:"", effectif:"11+", fauteGrave:false,
-    salaires: months, primes3:"", preavisConv:"", nul:false
+    salaires: [], primes3:"", preavisConv:"", nul:false
   };
+  calcRealignMonths();
 }
 
 function calcNum(v){
@@ -22562,7 +22587,7 @@ renderers.calculateurs = function(root){
   var p1 = h("div", {class:"panel"});
   function dateField(label, key, help){
     var inp = h("input", {type:"date", value:s[key]});
-    inp.addEventListener("change", function(){ s[key] = inp.value; refresh(); });
+    inp.addEventListener("change", function(){ s[key] = inp.value; if(key==="finPreavis"){ calcRealignMonths(); buildSalaryGrid(); } refresh(); });
     p1.appendChild(h("label", {class:"field-label"}, label));
     p1.appendChild(inp);
     if(help) p1.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, help));
@@ -22588,14 +22613,24 @@ renderers.calculateurs = function(root){
 
   root.appendChild(h("div", {class:"section-title"}, "Les 12 derniers salaires bruts"));
   var p2 = h("div", {class:"panel"});
-  p2.appendChild(h("p", {class:"footnote", style:"margin:0 0 8px"}, "Du plus ancien au plus récent, primes comprises. Laissez vide un mois non travaillé (ancienneté de moins d’un an)."));
+  var periodNote = h("p", {class:"footnote", style:"margin:0 0 8px"});
+  p2.appendChild(periodNote);
   var grid = h("div", {class:"calc-grid"});
-  s.salaires.forEach(function(x){
-    var lab = monthLabel(x.key);
-    var inp = h("input", {type:"text", inputmode:"decimal", value:x.brut, "aria-label":"Salaire brut de "+lab, placeholder:"0,00"});
-    inp.addEventListener("input", function(){ x.brut = inp.value; refresh(); });
-    grid.appendChild(h("label", {class:"calc-cell"}, h("span", null, lab), inp));
-  });
+  function buildSalaryGrid(){
+    clear(grid);
+    clear(periodNote);
+    var first = s.salaires[0].key, last = s.salaires[s.salaires.length-1].key;
+    periodNote.appendChild(document.createTextNode(s.finPreavis
+      ? "Les 12 mois complets précédant la fin du contrat, de "+monthLabel(first).toLowerCase()+" à "+monthLabel(last).toLowerCase()+", primes comprises. Laissez vide un mois non travaillé (ancienneté de moins d’un an)."
+      : "Saisissez d’abord la fin du préavis : les mois ci-dessous se caleront sur les 12 mois complets qui la précèdent. Primes comprises ; laissez vide un mois non travaillé."));
+    s.salaires.forEach(function(x){
+      var lab = monthLabel(x.key);
+      var inp = h("input", {type:"text", inputmode:"decimal", value:x.brut, "aria-label":"Salaire brut de "+lab, placeholder:"0,00"});
+      inp.addEventListener("input", function(){ x.brut = inp.value; refresh(); });
+      grid.appendChild(h("label", {class:"calc-cell"}, h("span", null, lab), inp));
+    });
+  }
+  buildSalaryGrid();
   p2.appendChild(grid);
   var pr = h("input", {type:"text", inputmode:"decimal", value:s.primes3, placeholder:"0,00"});
   pr.addEventListener("input", function(){ s.primes3 = pr.value; refresh(); });
@@ -22839,27 +22874,6 @@ renderers["liens-utiles"] = function(root){
     ),
     icon("ic-chev", "chev")
   ));
-  /* "Phrases rituelles" et "Textes de référence" (demande explicite de
-     l'utilisateur, décembre 2026) : déplacés ici depuis "Mes activités"
-     sur l'accueil — ce sont, comme les trois outils ci-dessous, des
-     aides intégrées à l'application elle-même plutôt que des liens
-     externes, toujours disponibles quel que soit le CPH ou la section. */
-  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("phrases"); }},
-    h("div", {class:"ic"}, icon("ic-quote")),
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Phrases rituelles"),
-      h("div", {class:"rc-sub"}, "Les formules fréquentes en audience")
-    ),
-    icon("ic-chev", "chev")
-  ));
-  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("refs"); }},
-    h("div", {class:"ic"}, icon("ic-book")),
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Textes de référence"),
-      h("div", {class:"rc-sub"}, "Articles cités, recherche rapide")
-    ),
-    icon("ic-chev", "chev")
-  ));
   toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ resetFauteDirigeantState(); go("outil-faute-dirigeant"); }},
     h("div", {class:"ic"}, icon("ic-scale")),
     h("div", {class:"rc-main"},
@@ -22900,23 +22914,41 @@ renderers["liens-utiles"] = function(root){
   ));
   root.appendChild(toolsPanel);
 
-  if(visible.length){
-    root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Liens"));
-    var panel = h("div", {class:"panel"});
-    visible.forEach(function(l){
-      panel.appendChild(h("a", {href:l.url, target:"_blank", rel:"noopener", class:"row-click link-row"},
-        h("div", {class:"ic"}, icon(l.icon)),
-        h("div", {class:"rc-main"},
-          h("div", {class:"rc-title"}, l.label),
-          h("div", {class:"rc-sub"}, l.sub)
-        ),
-        icon("ic-chev", "chev")
-      ));
-    });
-    root.appendChild(panel);
-    if(visible.length < links.length){
-      root.appendChild(h("div", {class:"footnote"}, "D’autres liens apparaîtront ici automatiquement dès qu’ils seront configurés pour votre section."));
-    }
+  /* "Phrases rituelles" et "Textes de référence" déplacés de « Outils »
+     vers « Liens » (15/12/2026, demande explicite de l'utilisateur) : en
+     tête du bloc, toujours affichés, donc le bloc « Liens » existe même
+     sans lien de section configuré. */
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Liens"));
+  var panel = h("div", {class:"panel"});
+  panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("phrases"); }},
+    h("div", {class:"ic"}, icon("ic-quote")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Phrases rituelles"),
+      h("div", {class:"rc-sub"}, "Les formules fréquentes en audience")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  panel.appendChild(h("div", {class:"row-click", onclick:function(){ go("refs"); }},
+    h("div", {class:"ic"}, icon("ic-book")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Textes de référence"),
+      h("div", {class:"rc-sub"}, "Articles cités, recherche rapide")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  visible.forEach(function(l){
+    panel.appendChild(h("a", {href:l.url, target:"_blank", rel:"noopener", class:"row-click link-row"},
+      h("div", {class:"ic"}, icon(l.icon)),
+      h("div", {class:"rc-main"},
+        h("div", {class:"rc-title"}, l.label),
+        h("div", {class:"rc-sub"}, l.sub)
+      ),
+      icon("ic-chev", "chev")
+    ));
+  });
+  root.appendChild(panel);
+  if(visible.length && visible.length < links.length){
+    root.appendChild(h("div", {class:"footnote"}, "D’autres liens apparaîtront ici automatiquement dès qu’ils seront configurés pour votre section."));
   }
 
   if(timeRows.length){
@@ -23753,7 +23785,7 @@ var HELP_TOPICS = [
     "Un bandeau sur l’accueil vous prévient quand une rédaction arrive à échéance dans les 7 jours ou qu’elle est en retard. Une fois votre rédaction rendue, touchez « J’ai remis ma rédaction »."
   ]},
   { title:"En audience : guide BJ, phrases et textes", paras:[
-    "Accueil › Outils et liens regroupe « Présider un BJ », les phrases rituelles et les textes de référence.",
+    "Accueil › Outils et liens : « Présider un BJ » et les calculateurs dans Outils, les phrases rituelles et les textes de référence en tête de Liens.",
     "Présider un BJ : le sommaire en pastilles et la recherche mènent directement à l’étape voulue (récusation, renvoi…). « Nouvelle audience » remet les cases à zéro.",
     "Phrases rituelles : touchez une formule pour l’afficher en grand, l’écran reste allumé pendant la lecture."
   ]},
