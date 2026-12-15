@@ -8980,6 +8980,11 @@ renderers["sysadmin-section-members"] = function(root){
    PC potentiellement visible par d'autres). */
 function renderAdminMembersWide(root){
   var view = awViewState("members", {q:"", college:""});
+  /* État des notifications (15/12/2026 : manquait sur grand écran). */
+  var pushOn = !!(adminBuffer.sectionCode && planningPushConfigured());
+  var adminPushMap = pushOn ? sectionPushStatus(adminBuffer.sectionCode, function(){
+    if((navStack[navStack.length-1]||"")==="sysadmin-section-members") render("sysadmin-section-members");
+  }) : null;
   var members = adminBuffer.sectionMembers.slice().sort(memberSortCompare);
   var countEl = h("p", {class:"lede"});
   var tableHost = h("div");
@@ -8999,13 +9004,13 @@ function renderAdminMembersWide(root){
           : shown.length+" sur "+members.length+" conseillers affichés");
     clear(tableHost);
     tableHost.appendChild(awTable(
-      [{label:"Conseiller"}, {label:"Fonction"}, {label:"Collège"}, {label:"Syndicat"}, {label:"Téléphone", cls:"aw-mono"}, {label:"Email"}],
+      [{label:"Conseiller"}, {label:"Fonction"}, {label:"Collège"}, {label:"Syndicat"}, {label:"Téléphone", cls:"aw-mono"}, {label:"Email"}].concat(adminPushMap ? [{label:"Notifications"}] : []),
       shown.map(function(m){
         return { onOpen:function(){ openAdminMemberForm(m); }, cells:[
           h("span", {class:"aw-strong"}, memberDisplayName(m) || "(Sans nom)"),
           sectionRoleLabel(m.sectionRole) || "",
           m.college || "", m.syndicat || "", formatTelFR(m.tel), m.email || ""
-        ]};
+        ].concat(adminPushMap ? [pushStatusTag(adminPushMap, m.id)] : [])};
       }),
       members.length ? "Aucun conseiller ne correspond à cette recherche." : "Aucun conseiller enregistré."
     ));
@@ -9020,6 +9025,7 @@ function renderAdminMembersWide(root){
     collegeSel,
     awAddButton("Ajouter un conseiller", function(){ openAdminMemberForm(null); })
   ));
+  if(pushOn && members.length) root.appendChild(notifStatusSummary(adminBuffer.sectionMembers, adminPushMap, adminBuffer.sectionCode));
   root.appendChild(tableHost);
   paint();
 
