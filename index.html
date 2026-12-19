@@ -1009,22 +1009,26 @@ if(CPH_DEMO){
 }
 
 var NATURES = [
-  {id:"preparation-bj", label:"Préparation BJ", hint:"Jusqu’à 1h indemnisable — art. R1423-55 du Code du travail.",
-    hardCapMinutes:60,
-    hardCapAlert:"Attention, le temps de préparation d’une audience BJ ne peut pas dépasser 1 heure — maximum légal indemnisable (art. R1423-55 du Code du travail)."},
-  {id:"preparation-bco-refere", label:"Préparation BCO/référé", hint:"Jusqu’à 30 minutes indemnisables — art. R1423-55 du Code du travail.",
-    hardCapMinutes:30,
-    hardCapAlert:"Attention, le temps de préparation d’une audience BCO ou Référé ne peut pas dépasser 30 minutes — maximum légal indemnisable (art. R1423-55 du Code du travail)."},
+  {id:"preparation-bj", label:"Préparation BJ", dailyCap:true, hint:"Jusqu’à 1h indemnisable — art. D1423-65 du Code du travail.",
+    hardCapMinutes:60, overrideBy:"président du conseil",
+    hardCapAlert:"Attention, le temps de préparation d’une audience BJ ne peut pas dépasser 1 heure — maximum légal indemnisable (art. D1423-65 du Code du travail), sauf autorisation expresse du président du conseil."},
+  {id:"preparation-bco-refere", label:"Préparation BCO/référé", dailyCap:true, hint:"Jusqu’à 30 minutes indemnisables — art. D1423-65 du Code du travail.",
+    hardCapMinutes:30, overrideBy:"président du conseil",
+    hardCapAlert:"Attention, le temps de préparation d’une audience BCO ou Référé ne peut pas dépasser 30 minutes — maximum légal indemnisable (art. D1423-65 du Code du travail), sauf autorisation expresse du président du conseil."},
   {id:"audience-bj", label:"Audience BJ"},
   {id:"audience-bco", label:"Audience BCO"},
   {id:"audience-refere", label:"Audience Référé"},
   {id:"audience-solennelle", label:"Audience solennelle"},
   {id:"delibere", label:"Délibéré"},
-  {id:"etude-dossier", label:"Étude dossier avant délibéré", requiresRg:true,
+  {id:"etude-dossier", label:"Étude dossier avant délibéré", requiresRg:true, hasFormationChoice:true,
+    hint:"Jusqu’à 45 minutes par dossier en bureau de jugement, 15 minutes en référé — art. D1423-65 du Code du travail.",
+    overrideBy:"président de la formation",
+    refereCapMinutes:15,
+    refereCapAlert:"Attention, le temps d’étude préalable à délibéré en référé ne peut pas dépasser 15 minutes par dossier, sauf autorisation expresse du président de la formation !",
     alwaysAlert:"Attention toute étude de dossier avant délibéré doit être validée par le Président de formation. Merci de joindre cette validation à votre relevé lors de l’envoi au greffe.",
     requiresAuthorizationNote:true,
     hardCapMinutes:45,
-    hardCapAlert:"Attention, le temps d’étude préalable à délibéré ne peut pas dépasser 45 minutes par dossier !"},
+    hardCapAlert:"Attention, le temps d’étude préalable à délibéré ne peut pas dépasser 45 minutes par dossier, sauf autorisation expresse du président de la formation !"},
   {id:"redaction-jugement", label:"Rédaction jugement", requiresRg:true, isRedaction:true,
     redactionCapMinutes:300,
     redactionCapAlert:"Attention,  pour déclarer plus de 5 heures pour une rédaction vous devez disposer d’une autorisation de la présidence et joindre cette autorisation à votre relevé lors de l’envoi au greffe. Le formulaire de demande de dérogation est disponible en cliquant ici."},
@@ -1047,7 +1051,7 @@ var NATURES = [
   {id:"mission", label:"Mission"},
   {id:"deontologie", label:"Entretien déontologie",
     alwaysAlert:"Attention, activité réservée au Président de Formation de l’audience à venir."},
-  {id:"conseiller-rapporteur", label:"Conseiller rapporteur"}
+  {id:"conseiller-rapporteur", label:"Conseiller rapporteur", requiresRg:true}
 ];
 /* Doit être calculé ICI, juste après NATURES, et surtout AVANT migrate()/
    loadState() (voir plus bas, "var state = loadState();") : ce module
@@ -1064,6 +1068,13 @@ var NATURES = [
    appareil ayant déjà synchronisé au moins un dossier perdait donc tout
    son profil et toute sa section à la réouverture suivante de l'application. */
 var REDACTION_NATURE_IDS = NATURES.filter(function(n){ return n.isRedaction; }).map(function(n){ return n.id; });
+/* Contrôles de saisie des vacations du 19/12/2026 (choix de l'utilisateur,
+   voir updateEntryChecks dans openVacationForm) : natures pour lesquelles
+   un samedi, un dimanche ou un jour férié déclenche un avertissement (pas
+   les préparations, études ni rédactions, souvent faites chez soi le
+   week-end), et plage horaire « normale » de l'activité, 9 h–19 h. */
+var VACATION_NON_WORKING_WARN_NATURES = ["audience-bj","audience-bco","audience-refere","audience-solennelle","delibere"];
+var VACATION_NORMAL_START_MINUTES = 9*60, VACATION_NORMAL_END_MINUTES = 19*60;
 
 var SECTIONS = ["Encadrement","Industrie","Commerce","Agriculture","Activités diverses"];
 var DEP_OPTIONS = [ {value:"domicile", label:"Domicile"}, {value:"entreprise", label:"Entreprise"}, {value:"sans_objet", label:"Sans objet"} ];
@@ -1218,7 +1229,8 @@ var REF_TEXTS = [
   {id:"cpc4461", code:"CPC · art. 446-1", title:"Procédure orale", text:"Les parties présentent oralement à l’audience leurs prétentions et les moyens à leur soutien. Elles peuvent également se référer aux prétentions et aux moyens qu’elles auraient formulés par écrit. Les observations des parties sont notées au dossier ou consignées dans un procès-verbal."},
   {id:"ct-l14571", code:"C. trav. · art. L1457-1", title:"Cas de récusation d’un conseiller", text:"Le conseiller prud’homme peut être récusé : 1° Lorsqu’il a un intérêt personnel à la contestation, le seul fait d’être affilié à une organisation syndicale ne constituant pas cet intérêt personnel ; 2° Lorsqu’il est conjoint, partenaire lié par un pacte civil de solidarité, concubin, parent ou allié jusqu’au degré de cousin germain inclusivement d’une des parties ; 3° Si, dans l’année qui a précédé la récusation, il y a eu action judiciaire, criminelle ou civile entre lui et une des parties ou son conjoint, partenaire lié par un pacte civil de solidarité, concubin ou ses parents ou alliés en ligne directe ; 4° S’il a donné un avis écrit dans l’affaire ; 5° S’il est employeur ou salarié de l’une des parties en cause."},
   {id:"ct-d144225", code:"C. trav. · art. D1442-25", title:"Médaille des conseillers", text:"Les membres du conseil de prud’hommes portent, soit à l’audience, soit dans les cérémonies publiques, suspendue à un ruban, en sautoir, une médaille signe de leurs fonctions. Cette médaille est en bronze doré pour le président du conseil de prud’hommes et, à l’audience, pour le président du bureau de jugement. Elle est en bronze argenté pour les autres conseillers. D’un module de 65 mm, elle porte à l’avers la mention République française et une tête symbolisant la République, placée de profil, tournée à droite. La médaille est suspendue à un ruban d’une largeur de 75 mm au moyen d’une attache d’une largeur de 75 mm portant un rameau d’olivier. Ce ruban est divisé dans le sens vertical en deux parties égales, rouge et bleue."},
-  {id:"ct-r142355", code:"C. trav. · art. R1423-55", title:"Durées indemnisables", text:"Fixe les durées indemnisables au CPH. Préparation d’audience : jusqu’à 1h. (Résumé du fil rouge — vérifier le texte intégral et son actualité sur Légifrance avant toute déclaration de vacation.)"},
+  {id:"ct-r142355", code:"C. trav. · art. R1423-55", title:"Activités prud’homales indemnisables", text:"Énumère les activités prud’homales ouvrant droit à indemnisation : activités liées à la fonction (prestation de serment, installation du conseil, assemblées générales et de section…) et activités juridictionnelles (étude préparatoire des dossiers, audiences, étude après l’audience, délibéré, rédaction des décisions…). Les durées maximales sont fixées ailleurs : art. D1423-65 pour l’étude des dossiers, art. D1423-66 pour la rédaction. (Résumé — vérifier le texte intégral et son actualité sur Légifrance avant toute déclaration de vacation.)"},
+  {id:"ct-d142365", code:"C. trav. · art. D1423-65", title:"Durées maximales d’étude des dossiers", text:"Étude préparatoire avant l’audience, par audience : 30 minutes pour le bureau de conciliation et d’orientation, 1 heure pour le bureau de jugement, 30 minutes pour la formation de référé. Étude après l’audience, avant le délibéré, par dossier : 45 minutes en bureau de jugement, 15 minutes en référé. Ces durées peuvent être dépassées sur autorisation expresse du président du conseil pour l’étude préparatoire (en raison du nombre de dossiers inscrits au rôle), ou du président de la formation pour l’étude après l’audience (en raison de la complexité du dossier et des recherches nécessaires) ; celui qui autorise fixe le nombre d’heures indemnisables. (Résumé — vérifier le texte intégral et son actualité sur Légifrance avant toute déclaration de vacation.)"},
   {id:"ct-r14532", code:"C. trav. · art. R1453-2", title:"Personnes habilitées à représenter", text:"Les personnes habilitées à assister ou à représenter les parties sont : 1° Les salariés ou les employeurs appartenant à la même branche d’activité ; 2° Les défenseurs syndicaux ; 3° Le conjoint, le partenaire lié par un pacte civil de solidarité ou le concubin ; 4° Les avocats. L’employeur peut également se faire assister ou représenter par un membre de l’entreprise ou de l’établissement fondé de pouvoir ou habilité à cet effet. Le représentant, s’il n’est pas avocat, doit justifier d’un pouvoir spécial. Devant le bureau de conciliation et d’orientation, cet écrit doit l’autoriser à concilier au nom et pour le compte du mandant, et à prendre part aux mesures d’orientation."},
   {id:"ct-l14111", code:"C. trav. · art. L1411-1", title:"Mission de conciliation", text:"Le conseil de prud’hommes concourt à la conciliation entre les parties."},
   {id:"ct-l14112", code:"C. trav. · art. L1411-2", title:"Interruption pour faciliter la conciliation", text:"Le procès peut être interrompu ou ajourné pour faciliter la conciliation. (Résumé du fil rouge — se référer au texte intégral sur Légifrance.)"},
@@ -1245,7 +1257,7 @@ var PHRASES = [
 var BJ_STEPS = [
   {id:"preparer", title:"Préparer son audience", blocks:[
     {t:"p", v:"30 à 60 minutes avant l’audience, prendre connaissance des dossiers."},
-    {t:"refs", v:["ct-r142355"]},
+    {t:"refs", v:["ct-d142365"]},
     {t:"checklist", v:["Toutes les parties ont-elles été touchées ? (voir « Absence d’une partie »)","Noter les incidents attendus (demandes de renvoi, non comparution…)","Prendre connaissance des dispositifs (demandes respectives)","Informer les assesseurs des informations récoltées","Vérifier que les assesseurs ne sont pas liés aux parties (voir « Récusation »)"]},
     {t:"p", v:"Si nécessaire :"},
     {t:"checklist", v:["Établir avec les assesseurs les conduites à tenir en amont sur les incidents attendus.","Échanger avec le Greffe","Rechercher les fondements légaux des incidents à gérer"]}
@@ -2455,7 +2467,19 @@ function migrate(parsed){
              restent gérés par le conseiller lui-même, en dehors de l'app,
              au moment de la remise de son RITA au greffe — voir
              sanitizeFraisAnnexes). */
-          fraisAnnexes: sanitizeFraisAnnexes(v && v.fraisAnnexes)
+          fraisAnnexes: sanitizeFraisAnnexes(v && v.fraisAnnexes),
+          /* 19/12/2026 (choix de l'utilisateur) : formation de l'étude de
+             dossier avant délibéré (« bj » par défaut, « refere » : 15 min,
+             art. D1423-65) et dépassement du plafond déclaré comme
+             autorisé (préparation : président du conseil ; étude :
+             président de la formation). */
+          etudeFormation: v && v.etudeFormation==="refere" ? "refere" : "",
+          depassementAutorise: !!(v && v.depassementAutorise===true),
+          /* Salarié(e) posté(e) (19/12/2026) : fin du dernier poste avant la
+             vacation, pour l'avertissement de repos trop court (L1442-7).
+             Gardée avec la vacation, jamais imprimée sur le relevé. */
+          finPosteJour: v && (v.finPosteJour==="veille"||v.finPosteJour==="jour") ? v.finPosteJour : "",
+          finPosteHeure: v && typeof v.finPosteHeure==="string" && hmRe.test(v.finPosteHeure) ? v.finPosteHeure : ""
         };
       });
     }
@@ -6067,6 +6091,10 @@ function adminRecoveryCodeBlock(code, onConfirmChange){
 }
 
 function openAdminCodeGateSheet(onVerified){
+  /* Démonstration (demande de l'utilisateur, 19/12/2026) : aucune phrase
+     de passe — la clé fictive du conseil est posée directement, pour
+     accéder aux statistiques et à l'administration fictives. */
+  if(CPH_DEMO){ adminSessionCode = DEMO_MASTER; if(onVerified) onVerified(); return; }
   var input = h("input", {type:"password", autocomplete:"current-password", placeholder:"Phrase de passe administrateur"});
   var showBox = h("input", {type:"checkbox", onchange:function(){ input.type = showBox.checked ? "text" : "password"; }});
   var btn;
@@ -14449,6 +14477,8 @@ function vacationNotesDisplay(v){
   }
   if(v.notes) parts.push(v.notes);
   var n = NATURES.filter(function(x){ return x.id===v.nature; })[0];
+  if(n && n.hasFormationChoice && v.etudeFormation==="refere") parts.push("Formation de référé");
+  if(n && n.overrideBy && v.depassementAutorise) parts.push("Dépassement du maximum autorisé par le "+n.overrideBy);
   if(n && (n.requiresAuthorizationNote || (n.redactionCapMinutes!=null && v.minutes>n.redactionCapMinutes))){
     parts.push("Conseiller(e) informé(e) de la nécessité de produire une autorisation");
   }
@@ -14457,7 +14487,14 @@ function vacationNotesDisplay(v){
 }
 
 /* Champ heure à deux cases (HH / MM), saisie chiffres uniquement,
-   validation de plage en temps réel avec alerte visuelle bloquante. */
+   validation de plage en temps réel avec alerte visuelle bloquante.
+   Passage automatique (19/12/2026, demande de l'utilisateur) : deux
+   chiffres d'heure valides → minutes ; deux chiffres de minutes valides →
+   heures du champ suivant (link), s'il y en a un. Un premier chiffre
+   d'heure de 3 à 9 vaut « 03 » à « 09 », un premier chiffre de minutes de
+   6 à 9 vaut « 06 » à « 09 ». Des chiffres invalides n'avancent pas. La
+   touche d'effacement dans une case vide revient à la case précédente.
+   Entrer dans une case en sélectionne le contenu, pour le retaper. */
 function makeTimeField(labelText, initialHHMM, onChange){
   var hh = h("input", {type:"text", inputmode:"numeric", pattern:"[0-9]*", maxlength:"2", class:"time-box", placeholder:"HH",
     value: initialHHMM ? initialHHMM.split(":")[0] : ""});
@@ -14485,14 +14522,50 @@ function makeTimeField(labelText, initialHHMM, onChange){
     else err.textContent = "";
     return hOk && mOk;
   }
+  var nextField = null, prevField = null, keepCaret = false;
+  function isDelete(e){ return !!(e && e.inputType && e.inputType.indexOf("delete")===0); }
+  function twoDigits(v, max){ return /^\d{2}$/.test(v) && parseInt(v,10)<=max; }
+  function focusAt(inp, atEnd){
+    keepCaret = !!atEnd;
+    inp.focus();
+    if(atEnd){ try{ var n = inp.value.length; inp.setSelectionRange(n, n); }catch(e){} }
+  }
   [hh,mm].forEach(function(inp){
-    inp.addEventListener("input", function(){ sanitize(inp); check(false); if(onChange) onChange(); });
+    inp.addEventListener("input", function(e){
+      sanitize(inp);
+      var del = isDelete(e);
+      if(!del && inp.value.length===1 && (inp===hh ? /[3-9]/ : /[6-9]/).test(inp.value)) inp.value = "0"+inp.value;
+      check(false); if(onChange) onChange();
+      if(del) return;
+      if(inp===hh && twoDigits(hh.value, 23)) focusAt(mm);
+      else if(inp===mm && twoDigits(mm.value, 59) && nextField) nextField.focusHours();
+    });
     inp.addEventListener("blur", function(){ check(false); if(onChange) onChange(); });
+    /* Sélection à l'entrée dans la case : tout de suite, puis une seconde
+       fois juste après (certains téléphones l'annulent au toucher) — mais
+       jamais si un chiffre a déjà été tapé entre-temps. */
+    inp.addEventListener("focus", function(){
+      if(keepCaret){ keepCaret = false; return; }
+      var before = inp.value;
+      try{ inp.select(); }catch(e){}
+      setTimeout(function(){ try{ if(document.activeElement===inp && inp.value===before && before!=="") inp.select(); }catch(e){} }, 0);
+    });
+  });
+  mm.addEventListener("keydown", function(e){
+    if(e.key==="Backspace" && mm.value===""){ e.preventDefault(); focusAt(hh, true); }
+  });
+  hh.addEventListener("keydown", function(e){
+    if(e.key==="Backspace" && hh.value==="" && prevField){ e.preventDefault(); prevField.focusMinutesEnd(); }
   });
   check(false);
 
   return {
     wrap: wrap,
+    /* Enchaîne ce champ et le suivant (début → fin). */
+    link: function(next){ nextField = next; next.setPrev(this); return this; },
+    setPrev: function(p){ prevField = p; },
+    focusHours: function(){ focusAt(hh); },
+    focusMinutesEnd: function(){ focusAt(mm, true); },
     validate: function(showEmpty){ return check(showEmpty); },
     getMinutes: function(){ if(!check(false)) return null; return parseInt(hh.value,10)*60+parseInt(mm.value,10); },
     getHHMM: function(){ if(!check(false)) return null; return String(parseInt(hh.value,10)).padStart(2,"0")+":"+String(parseInt(mm.value,10)).padStart(2,"0"); },
@@ -14584,8 +14657,16 @@ function openVacationForm(existing){
 
   var form = h("div", null);
   form.appendChild(h("label", {class:"field-label"}, "Date"));
-  var dateInput = h("input", {type:"date", value:draft.date});
+  var dateInput = h("input", {type:"date", value:draft.date, max:todayISO()});
   form.appendChild(dateInput);
+  /* Contrôles de saisie du 19/12/2026 (choix de l'utilisateur, voir
+     updateEntryChecks plus bas) : bandeaux sous la date (date à venir,
+     bloquante ; audience un samedi, un dimanche ou un jour férié, simple
+     avertissement) et sous les horaires de l'activité (hors 9 h–19 h). */
+  var dateAlertBox = h("div", null);
+  form.appendChild(dateAlertBox);
+  var timeWarnBox = null, workWarnBox = null, saveBtn = null, saveBtnLabel = "";
+  var posteDaySel = null, posteEndF = null, posteWarnBox = null;
 
   form.appendChild(h("label", {class:"field-label"}, "Nature de la vacation"));
   /* « Présidence CPH » réservée aux président(e)s/vice-président(e)s du
@@ -14606,6 +14687,20 @@ function openVacationForm(existing){
   form.appendChild(natureSel);
   var hint = h("div", {class:"footnote", style:"margin-top:6px"}, "");
   form.appendChild(hint);
+  /* Étude de dossier avant délibéré : formation BJ (45 min) ou référé
+     (15 min), art. D1423-65 — choix de l'utilisateur du 19/12/2026 (une
+     seule nature, avec ce choix qui n'apparaît que pour elle). */
+  var formationSel = h("select", null,
+    h("option", {value:"bj", selected: draft.etudeFormation!=="refere" ? "selected" : null}, "Bureau de jugement"),
+    h("option", {value:"refere", selected: draft.etudeFormation==="refere" ? "selected" : null}, "Formation de référé"));
+  var formationWrap = h("div", {style:"display:none; margin-top:10px"}, h("label", {class:"field-label"}, "Formation"), formationSel);
+  form.appendChild(formationWrap);
+  formationSel.addEventListener("change", function(){ updateNatureAlert(); });
+  function natureCap(n){
+    if(!n || n.hardCapMinutes==null) return null;
+    if(n.hasFormationChoice && formationSel.value==="refere") return {minutes:n.refereCapMinutes, alert:n.refereCapAlert};
+    return {minutes:n.hardCapMinutes, alert:n.hardCapAlert};
+  }
 
   /* Bandeau(x) d’alerte très visible(s) selon la nature choisie et/ou la
      durée totale saisie (dérogation à demander à la présidence, validation
@@ -14613,8 +14708,22 @@ function openVacationForm(existing){
      changement de nature ou d’heures. */
   var natureAlertBox = h("div", null);
   form.appendChild(natureAlertBox);
+  var cumulAlertBox = h("div", null);   // plafond journalier des préparations (n° 9), voir updateEntryChecks
+  form.appendChild(cumulAlertBox);
+  /* Dépassement autorisé (choix de l'utilisateur du 19/12/2026, art.
+     D1423-65) : au-delà du maximum d'une préparation (y compris le cumul
+     du jour) ou d'une étude, une case permet de déclarer l'autorisation
+     expresse du président du conseil (préparation) ou du président de la
+     formation (étude) ; l'enregistrement est alors permis et le relevé
+     porte la mention (voir vacationNotesDisplay). Pas de durée à saisir. */
+  var authIn = h("input", {type:"checkbox", checked: draft.depassementAutorise===true ? "checked" : null});
+  var authLabelText = h("span", null, "");
+  var authBox = h("label", {class:"checkbox-row vac-auth", style:"display:none; margin:10px 0 16px"}, authIn, authLabelText);
+  form.appendChild(authBox);
+  authIn.addEventListener("change", function(){ updateNatureAlert(); });
   function updateNatureAlert(){
     clear(natureAlertBox);
+    updateEntryChecks();
     var n = NATURES.filter(function(x){ return x.id===natureSel.value; })[0];
     if(!n) return;
     var s = actStartF.getMinutes(), e = actEndF.getMinutes();
@@ -14625,8 +14734,14 @@ function openVacationForm(existing){
     if(n.redactionCapMinutes!=null && total!=null && total>n.redactionCapMinutes){
       natureAlertBox.appendChild(h("div", {class:"banner red"}, h("b", null, "⚠ "), n.redactionCapAlert));
     }
-    if(n.hardCapMinutes!=null && total!=null && total>n.hardCapMinutes){
-      natureAlertBox.appendChild(h("div", {class:"banner red"}, h("b", null, "⛔ "), n.hardCapAlert));
+    var capN = natureCap(n);
+    if(capN && total!=null && total>capN.minutes){
+      if(n.overrideBy && authIn.checked){
+        natureAlertBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Dépassement autorisé : "),
+          "vous déclarez une autorisation expresse du "+n.overrideBy+" au-delà de "+minutesLabel(capN.minutes)+". La mention figurera sur votre relevé ; joignez l’autorisation lors de l’envoi au greffe.")));
+      } else {
+        natureAlertBox.appendChild(h("div", {class:"banner red"}, h("b", null, "⛔ "), capN.alert));
+      }
     }
     /* Plafond mensuel « Présidence CPH » (voir administrationMonthlyCapAppliesToProfile
        ci-dessus) : aperçu en direct, avant même l'enregistrement — bloquant
@@ -14661,6 +14776,192 @@ function openVacationForm(existing){
         natureAlertBox.appendChild(h("div", {class:"banner"},
           minutesLabel(alreadyYearLive)+" déjà déclarées pour « Présidence section » en "+capYearLive+", sur un plafond de 5h/an."));
       }
+    }
+  }
+
+  /* Bandeaux sous la date et sous les horaires de l'activité (voir
+     VACATION_NON_WORKING_WARN_NATURES) : date à venir → bloquant (bandeau
+     rouge, refus à l'enregistrement) ; audience ou délibéré un samedi, un
+     dimanche ou un jour férié, ou activité hors 9 h–19 h → avertissement,
+     le bouton devient « Enregistrer quand même » (même principe que le
+     planning, voir attachHolidayWarnings). Appelée par updateNatureAlert,
+     donc à chaque changement de date, de nature ou d'horaire. */
+  function vacationFormDate(){ return dateInput.value || todayISO(); }
+  function clockLabel(m){ var hh=Math.floor(m/60), mi=m%60; return hh+"h"+(mi ? String(mi).padStart(2,"0") : ""); }
+  function updateEntryChecks(){
+    var warnings = 0, blocked = false;
+    maybeAutoDepFrom();
+    var d = vacationFormDate();
+    clear(dateAlertBox);
+    if(d > todayISO()){
+      blocked = true;
+      dateAlertBox.appendChild(h("div", {class:"banner red holiday-warn"}, h("span", null, h("b", null, "⛔ Date à venir : "),
+        "une vacation ne peut être déclarée qu’une fois faite, au plus tard à la date d’aujourd’hui.")));
+    } else if(VACATION_NON_WORKING_WARN_NATURES.indexOf(natureSel.value)!==-1){
+      var nw = nonWorkingDay(d);
+      if(nw){
+        warnings++;
+        dateAlertBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Date inhabituelle : "),
+          "le "+frDate(d)+" est "+nw.label+". Vérifiez la date.")));
+      }
+    }
+    if(timeWarnBox){
+      clear(timeWarnBox);
+      var s = actStartF ? actStartF.getMinutes() : null, e = actEndF ? actEndF.getMinutes() : null;
+      var parts = [];
+      if(s!==null && s<VACATION_NORMAL_START_MINUTES) parts.push("commence à "+clockLabel(s)+", avant 9h");
+      if(e!==null && e>VACATION_NORMAL_END_MINUTES) parts.push("finit à "+clockLabel(e)+", après 19h");
+      if(parts.length){
+        warnings++;
+        timeWarnBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Horaire inhabituel : "),
+          "l’activité "+parts.join(" et ")+". Vérifiez qu’il ne s’agit pas d’une faute de frappe.")));
+      }
+    }
+    /* Bloc 2 du 19/12/2026 (choix de l'utilisateur) : comparaison avec les
+       autres vacations du même jour (voir sameDayVacationChecks). */
+    var c = sameDayVacationChecks();
+    var nCur = NATURES.filter(function(x){ return x.id===natureSel.value; })[0];
+    var authOk = !!(nCur && nCur.overrideBy && authIn && authIn.checked);
+    clear(cumulAlertBox);
+    if(c.dailyCap){
+      if(authOk){
+        cumulAlertBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Dépassement autorisé : "),
+          c.dailyCap+" Vous déclarez une autorisation expresse du "+nCur.overrideBy+" ; la mention figurera sur votre relevé.")));
+      } else {
+        blocked = true;
+        cumulAlertBox.appendChild(h("div", {class:"banner red holiday-warn"}, h("span", null, h("b", null, "⛔ Plafond journalier : "), c.dailyCap)));
+      }
+    }
+    if(authBox){
+      var sA = actStartF ? actStartF.getMinutes() : null, eA = actEndF ? actEndF.getMinutes() : null;
+      var capA = natureCap(nCur);
+      var overA = !!(nCur && nCur.overrideBy && ((capA && sA!==null && eA!==null && eA>sA && (eA-sA)>capA.minutes) || c.dailyCap));
+      authBox.style.display = overA ? "" : "none";
+      authLabelText.textContent = overA ? "J’ai l’autorisation expresse du "+nCur.overrideBy+" pour ce dépassement (art. D1423-65 du Code du travail)." : "";
+    }
+    if(timeWarnBox && c.overlap){
+      blocked = true;
+      timeWarnBox.appendChild(h("div", {class:"banner red holiday-warn"}, h("span", null, h("b", null, "⛔ Chevauchement : "), c.overlap)));
+    }
+    if(workWarnBox){
+      clear(workWarnBox);
+      if(c.work){
+        warnings++;
+        workWarnBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Horaires de travail : "), c.work)));
+      }
+    }
+    if(depWarnBox){
+      clear(depWarnBox);
+      c.dep.forEach(function(msg){
+        warnings++;
+        depWarnBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Déplacement : "), msg)));
+      });
+    }
+    if(posteWarnBox){
+      clear(posteWarnBox);
+      var sP = actStartF ? actStartF.getMinutes() : null, tP = posteEndF.getMinutes();
+      if(sP!==null && tP!==null){
+        var veille = posteDaySel.value==="veille";
+        var rest = veille ? sP+1440-tP : sP-tP;
+        if(rest>=0 && rest<11*60){
+          warnings++;
+          posteWarnBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Repos insuffisant : "),
+            "repos de "+minutesLabel(rest)+" seulement entre la fin de votre poste ("+clockLabel(tP)+(veille ? " la veille" : "")+") et le début de la vacation ("+clockLabel(sP)+"). Le conseiller salarié posté a droit à un aménagement de ses horaires de travail qui lui garantit un temps de repos minimum (art. L1442-7 du Code du travail) : parlez-en à votre employeur.")));
+        }
+      }
+    }
+    if(saveBtn) saveBtn.textContent = (warnings && !blocked) ? "Enregistrer quand même" : saveBtnLabel;
+  }
+
+  /* Autres vacations du même jour (hors l'entrée en cours de modification)
+     et contrôles qui en découlent — demandés le 19/12/2026 :
+     - n° 8, chevauchement (bloquant) : deux activités qui se recouvrent ;
+       deux vacations qui se suivent (fin = début) restent acceptées ;
+     - n° 9, préparation (bloquant) : cumul par jour et par nature, au plus
+       1 h de « Préparation BJ » et 30 min de « Préparation BCO/référé »
+       (option a ; art. D1423-65 du Code du travail) ;
+     - n° 12, horaires de travail différents d'une vacation à l'autre le
+       même jour (rémunérés, avertissement) ;
+     - n° 13, arrivée ou départ déjà déclaré(e) ce jour-là (avertissement).
+     Renvoie {overlap, dailyCap, work} (texte ou "") et dep (liste). */
+  function hhmmToMinutes(t){ var m = /^(\d{2}):(\d{2})$/.exec(t||""); return m ? parseInt(m[1],10)*60+parseInt(m[2],10) : null; }
+  function vacShortLabel(v){
+    var nn = NATURES.filter(function(x){ return x.id===v.nature; })[0];
+    var a = hhmmToMinutes(v.actStart), z = hhmmToMinutes(v.actEnd);
+    return "« "+(nn ? nn.label : v.nature)+" »"+(a!==null && z!==null ? " de "+clockLabel(a)+" à "+clockLabel(z) : "");
+  }
+  function depLabel(val){ return val==="entreprise" ? "l’entreprise" : "le domicile"; }
+  function sameDayOthers(){
+    var d = vacationFormDate();
+    return (state.vacations||[]).filter(function(v){ return v && v.date===d && !(isEdit && v.id===draft.id); });
+  }
+  function sameDayVacationChecks(){
+    var out = {overlap:"", dailyCap:"", work:"", dep:[]};
+    if(!actStartF || !actEndF) return out;
+    var others = sameDayOthers();
+    var s = actStartF.getMinutes(), e = actEndF.getMinutes();
+    var valid = s!==null && e!==null && e>s;
+    if(valid){
+      var clash = others.filter(function(v){
+        var a = hhmmToMinutes(v.actStart), z = hhmmToMinutes(v.actEnd);
+        return a!==null && z!==null && s<z && a<e;
+      })[0];
+      if(clash) out.overlap = "cette activité chevauche "+vacShortLabel(clash)+", déjà déclarée ce jour-là.";
+      var n = NATURES.filter(function(x){ return x.id===natureSel.value; })[0];
+      if(n && n.dailyCap && n.hardCapMinutes!=null && (e-s)<=n.hardCapMinutes){
+        var already = others.filter(function(v){ return v.nature===n.id; }).reduce(function(t,v){ return t+(v.minutes||0); }, 0);
+        if(already>0 && already+(e-s)>n.hardCapMinutes){
+          out.dailyCap = minutesLabel(already)+" de « "+n.label+" » déjà déclarées le "+frDate(vacationFormDate())+" ; il reste "+minutesLabel(Math.max(0, n.hardCapMinutes-already))
+            +" sur le maximum de "+minutesLabel(n.hardCapMinutes)+" (art. D1423-65 du Code du travail).";
+        }
+      }
+    }
+    if(state.profile.remunere===true && noWorkDayIn){
+      var mine = noWorkDayIn.checked ? {no:true} : {no:false, ws:workStartF.getHHMM(), we:workEndF.getHHMM()};
+      if(mine.no || (workStartF.getMinutes()!==null && workEndF.getMinutes()!==null)){
+        var diff = others.filter(function(v){
+          if(v.noWorkDay===true) return !mine.no;
+          if(!v.workStart || !v.workEnd) return false;
+          return mine.no || v.workStart!==mine.ws || v.workEnd!==mine.we;
+        })[0];
+        if(diff){
+          out.work = diff.noWorkDay===true
+            ? "la vacation "+vacShortLabel(diff)+" du même jour indique que vous ne deviez pas travailler. Vérifiez."
+            : (mine.no
+              ? "la vacation "+vacShortLabel(diff)+" du même jour indique une journée de travail de "+clockLabel(hhmmToMinutes(diff.workStart))+" à "+clockLabel(hhmmToMinutes(diff.workEnd))+". Vérifiez."
+              : "ils diffèrent de ceux de la vacation "+vacShortLabel(diff)+" du même jour ("+clockLabel(hhmmToMinutes(diff.workStart))+" à "+clockLabel(hhmmToMinutes(diff.workEnd))+"). Vérifiez.");
+        }
+      }
+    }
+    if(depFromSel && depToSel){
+      if(depFromSel.value!=="sans_objet"){
+        var arr = others.filter(function(v){ return v.depFrom && v.depFrom!=="sans_objet"; })[0];
+        if(arr) out.dep.push("la vacation "+vacShortLabel(arr)+" indique déjà une arrivée depuis "+depLabel(arr.depFrom)+" ce jour-là. Si vous n’êtes pas reparti(e) entre les deux, choisissez « Sans objet ».");
+      }
+      if(depToSel.value!=="sans_objet"){
+        var dep = others.filter(function(v){ return v.depTo && v.depTo!=="sans_objet"; })[0];
+        if(dep) out.dep.push("la vacation "+vacShortLabel(dep)+" indique déjà un départ vers "+depLabel(dep.depTo)+" ce jour-là. Si vous n’êtes pas reparti(e) entre les deux, choisissez « Sans objet ».");
+      }
+    }
+    return out;
+  }
+  /* n° 13, choix de l'utilisateur : pour une NOUVELLE vacation qui commence
+     à l'heure exacte où une autre du même jour finit, « Vous arrivez de »
+     passe d'office sur « Sans objet » (toujours modifiable ; on n'y touche
+     plus dès que l'utilisateur a changé ce menu). Si la condition cesse
+     (date ou heure changée), on remet la valeur d'avant. */
+  var depFromTouched = false, depFromAuto = null;
+  function maybeAutoDepFrom(){
+    if(isEdit || depFromTouched || !depFromSel || !actStartF) return;
+    var s = actStartF.getMinutes();
+    var follows = s!==null && sameDayOthers().some(function(v){ return hhmmToMinutes(v.actEnd)===s; });
+    if(follows && depFromAuto===null){
+      depFromAuto = depFromSel.value;
+      depFromSel.value = "sans_objet";
+    } else if(!follows && depFromAuto!==null){
+      var n = NATURES.filter(function(x){ return x.id===natureSel.value; })[0];
+      depFromSel.value = (n && n.isRedaction && !depTouched) ? "sans_objet" : depFromAuto;
+      depFromAuto = null;
     }
   }
 
@@ -14705,12 +15006,16 @@ function openVacationForm(existing){
 
   var actStartF = makeTimeField("Heure de début de l’activité / audience", draft.actStart, updateComputed);
   var actEndF = makeTimeField("Heure de fin de l’activité / audience", draft.actEnd, updateComputed);
+  actStartF.link(actEndF);   // début → fin ; arrêt aux minutes de fin (choix de l'utilisateur)
   form.appendChild(h("div", {class:"btn-row"}, actStartF.wrap, actEndF.wrap));
+  timeWarnBox = h("div", null);
+  form.appendChild(timeWarnBox);
   /* Le plafond mensuel « Présidence CPH » (voir updateNatureAlert) dépend du
      mois de la date saisie : son aperçu en direct doit donc aussi se
      recalculer quand la date change, pas seulement la nature ou les
      heures. */
   dateInput.addEventListener("change", updateComputed);
+  dateInput.addEventListener("input", updateComputed);
 
   var workStartF = null, workEndF = null, noWorkDayIn = null;
   if(state.profile.remunere===true){
@@ -14718,11 +15023,28 @@ function openVacationForm(existing){
     var defEnd = draft.workEnd || state.profile.horaireFin || "";
     workStartF = makeTimeField("Heure de début de votre journée de travail", defStart, updateComputed);
     workEndF = makeTimeField("Heure de fin de votre journée de travail", defEnd, updateComputed);
+    workStartF.link(workEndF);
     var workRow = h("div", {class:"btn-row", style:"margin-top:14px"}, workStartF.wrap, workEndF.wrap);
     form.appendChild(workRow);
 
     noWorkDayIn = h("input", {type:"checkbox", checked: draft.noWorkDay===true ? "checked" : null});
     form.appendChild(h("label", {class:"checkbox-row", style:"margin-top:10px"}, noWorkDayIn, "Je ne devais pas travailler aujourd’hui"));
+    workWarnBox = h("div", null);   // n° 12, voir sameDayVacationChecks
+    form.appendChild(workWarnBox);
+    /* Salarié(e) posté(e) (choix de l'utilisateur du 19/12/2026) : fin du
+       dernier poste avant la vacation, facultative ; repos de moins de 11 h
+       → avertissement rappelant l'art. L1442-7 (voir updateEntryChecks). */
+    if(state.profile.poste===true){
+      posteDaySel = h("select", null,
+        h("option", {value:"veille", selected: draft.finPosteJour!=="jour" ? "selected" : null}, "la veille"),
+        h("option", {value:"jour", selected: draft.finPosteJour==="jour" ? "selected" : null}, "le jour même"));
+      posteEndF = makeTimeField("à", draft.finPosteHeure||"", updateComputed);
+      form.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Fin de votre dernier poste avant cette vacation (facultatif)"));
+      form.appendChild(h("div", {class:"btn-row vac-poste"}, h("div", {class:"time-group"}, h("label", {class:"field-label"}, "Jour"), posteDaySel), posteEndF.wrap));
+      posteDaySel.addEventListener("change", function(){ updateEntryChecks(); });
+      posteWarnBox = h("div", null);
+      form.appendChild(posteWarnBox);
+    }
 
     function toggleWorkRow(){
       workRow.style.display = noWorkDayIn.checked ? "none" : "flex";
@@ -14758,8 +15080,10 @@ function openVacationForm(existing){
      — mais reste modifiable : dès que l’utilisateur touche l’un des deux
      menus, on cesse de l’écraser automatiquement. */
   var depTouched = false;
-  depFromSel.addEventListener("change", function(){ depTouched = true; });
-  depToSel.addEventListener("change", function(){ depTouched = true; });
+  depFromSel.addEventListener("change", function(){ depTouched = true; depFromTouched = true; depFromAuto = null; updateEntryChecks(); });
+  depToSel.addEventListener("change", function(){ depTouched = true; updateEntryChecks(); });
+  var depWarnBox = h("div", null);   // n° 13, voir sameDayVacationChecks
+  form.appendChild(depWarnBox);
 
   form.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Section"));
   var sectionSel = h("select", null,
@@ -14792,11 +15116,25 @@ function openVacationForm(existing){
   form.appendChild(h("div", {class:"footnote", style:"margin-top:6px"},
     "Montant total des frais annexes engagés pour cette vacation (parking, péage…). Il vous appartient de joindre vos justificatifs originaux en dehors de l’application, au moment de la remise de votre RITA."));
 
+  /* Frais annexes (choix de l'utilisateur du 19/12/2026) : dès qu'un
+     montant est indiqué, le champ Notes devient obligatoire, pour préciser
+     la nature des frais — les notes figurent déjà dans le relevé à côté du
+     montant (voir le récapitulatif de la vacation). */
+  function fraisAnnexesEntered(){ var v = parseFraisAnnexesInput(fraisIn.value); return v!==null && v>0; }
+  function updateNotesLabel(){
+    var n = NATURES.filter(function(x){ return x.id===natureSel.value; })[0];
+    var forFrais = fraisAnnexesEntered();
+    notesLabel.textContent = (n && n.requiresNote) || forFrais ? "Précisions (obligatoire)" : "Notes (nom de l’affaire, précisions…)";
+    notesIn.placeholder = (forFrais && !(n && n.requiresNote)) ? "Nature des frais annexes (parking, péage…)" : "";
+  }
+  fraisIn.addEventListener("input", updateNotesLabel);
+
   function updateConditionalFields(){
     var n = NATURES.filter(function(x){ return x.id===natureSel.value; })[0];
     hint.textContent = n && n.hint ? n.hint : "";
     rgWrap.style.display = n && n.requiresRg ? "block" : "none";
-    notesLabel.textContent = n && n.requiresNote ? "Précisions (obligatoire)" : "Notes (nom de l’affaire, précisions…)";
+    formationWrap.style.display = n && n.hasFormationChoice ? "block" : "none";
+    updateNotesLabel();
     if(n && n.isRedaction && !depTouched){
       depFromSel.value = "sans_objet";
       depToSel.value = "sans_objet";
@@ -14807,8 +15145,14 @@ function openVacationForm(existing){
   updateConditionalFields();
 
   var actions = h("div", {style:"margin-top:16px"});
-  actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
+  actions.appendChild(saveBtn = h("button", {class:"sheet-btn primary", onclick:function(){
     var n = NATURES.filter(function(x){ return x.id===natureSel.value; })[0];
+
+    if(vacationFormDate() > todayISO()){
+      toast("La date de la vacation ne peut pas être postérieure à aujourd’hui.");
+      dateInput.focus();
+      return;
+    }
 
     var s = actStartF.getMinutes(), e = actEndF.getMinutes();
     var actValid = actStartF.validate(true) && actEndF.validate(true);
@@ -14823,8 +15167,22 @@ function openVacationForm(existing){
       return;
     }
 
-    if(n && n.hardCapMinutes!=null && (e-s)>n.hardCapMinutes){
-      toast(n.hardCapAlert);
+    var capNow = natureCap(n);
+    var overEntry = !!(capNow && (e-s)>capNow.minutes);
+    var authDeclared = !!(n && n.overrideBy && authIn.checked);
+    if(overEntry && !authDeclared){
+      toast(capNow.alert);
+      actEndF.focus();
+      return;
+    }
+    var sameDay = sameDayVacationChecks();
+    if(sameDay.overlap){
+      toast("Chevauchement : "+sameDay.overlap);
+      actStartF.focus();
+      return;
+    }
+    if(sameDay.dailyCap && !authDeclared){
+      toast("Plafond journalier : "+sameDay.dailyCap);
       actEndF.focus();
       return;
     }
@@ -14894,6 +15252,11 @@ function openVacationForm(existing){
       fraisIn.focus();
       return;
     }
+    if(fraisAnnexes>0 && !notesIn.value.trim()){
+      toast("Merci de préciser la nature des frais annexes dans le champ « Précisions ».");
+      notesIn.focus();
+      return;
+    }
     var entry = {
       id:draft.id, date:dateInput.value||todayISO(), nature:natureSel.value,
       actStart:actStartF.getHHMM(), actEnd:actEndF.getHHMM(),
@@ -14901,7 +15264,11 @@ function openVacationForm(existing){
       workEnd: (state.profile.remunere===true && !noWorkDay) ? workEndF.getHHMM() : "",
       noWorkDay: noWorkDay,
       minutes:e-s, section:sectionSel.value, rg:rgIn.value.trim(), notes:notesIn.value.trim(),
-      depFrom: depFromSel.value, depTo: depToSel.value, fraisAnnexes: fraisAnnexes
+      depFrom: depFromSel.value, depTo: depToSel.value, fraisAnnexes: fraisAnnexes,
+      etudeFormation: (n && n.hasFormationChoice && formationSel.value==="refere") ? "refere" : "",
+      depassementAutorise: authDeclared && (overEntry || !!sameDay.dailyCap),
+      finPosteJour: (posteEndF && posteEndF.getHHMM()) ? posteDaySel.value : "",
+      finPosteHeure: (posteEndF && posteEndF.getHHMM()) || ""
     };
     if(isEdit){
       state.vacations = state.vacations.map(function(v){ return v.id===entry.id ? entry : v; });
@@ -14913,6 +15280,8 @@ function openVacationForm(existing){
     toast(isEdit ? "Vacation modifiée." : "Vacation ajoutée.");
     maybeOfferMarkRedactionRemis(entry, n);
   }}, isEdit ? "Enregistrer les modifications" : "Ajouter la vacation"));
+  saveBtnLabel = saveBtn.textContent;
+  updateEntryChecks();
   if(isEdit){
     actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
       state.vacations = state.vacations.filter(function(v){ return v.id!==draft.id; });
@@ -23609,11 +23978,10 @@ function renderProcedureTab(root){
   }
   root.appendChild(pd);
 
-  root.appendChild(h("div", {class:"section-title"}, "Résultat"));
+  root.appendChild(calcGate("procedure", JSON.stringify(s), function(){ return { missing: s.depart ? [] : ["point de départ"] }; }, function(target){
+  target.appendChild(h("div", {class:"section-title"}, "Résultat"));
   var pr = h("div", {class:"panel"});
-  if(!s.depart){
-    pr.appendChild(calcMissing("Saisissez le point de départ."));
-  } else {
+  {
     var distM = p.distance ? s.distance : 0;
     var r = procDeadline(s.depart, p, distM);
     var distTxt = distM ? " + "+distM+" mois de délai de distance (art. 643 CPC)" : "";
@@ -23650,7 +24018,8 @@ function renderProcedureTab(root){
     if(s.acte) box.querySelector(".calc-r-amount").classList.add(s.acte <= r.report ? "calc-ok" : "calc-ko");
     pr.appendChild(box);
   }
-  root.appendChild(pr);
+  target.appendChild(pr);
+  }));
 
   root.appendChild(h("div", {class:"section-title"}, "À savoir"));
   var pj = h("div", {class:"panel"});
@@ -23702,11 +24071,10 @@ function renderDelaisTab(root){
   if(p.id==="salaires") dateField("Date de la rupture du contrat (facultatif, pour l’étendue de la demande)", "rupture");
   root.appendChild(pd);
 
-  root.appendChild(h("div", {class:"section-title"}, "Résultat"));
+  root.appendChild(calcGate("delais", JSON.stringify(s), function(){ return { missing: s.depart ? [] : ["point de départ"] }; }, function(target){
+  target.appendChild(h("div", {class:"section-title"}, "Résultat"));
   var pr = h("div", {class:"panel"});
-  if(!s.depart){
-    pr.appendChild(calcMissing("Saisissez le point de départ."));
-  } else {
+  {
     var limite = addMonthsISO(s.depart, p.months);
     /* Jours fériés (B2) : terme un samedi, un dimanche ou un jour férié →
        avertissement, SANS report (prescription, art. 2229 C. civ.). */
@@ -23747,7 +24115,8 @@ function renderDelaisTab(root){
         h("span", {style:"white-space:nowrap"}, "n° 17-25.697"), ").")));
     }
   }
-  root.appendChild(pr);
+  target.appendChild(pr);
+  }));
 
   root.appendChild(h("div", {class:"section-title"}, "À savoir sur la nature de la demande"));
   var pj = h("div", {class:"panel"});
@@ -23848,6 +24217,66 @@ function calcRealignMonths(){
   (calcState.salaires||[]).forEach(function(x){ if(x.brut!=="") old[x.key] = x.brut; });
   calcState.salaires = calcRefMonthKeys(calcState.finPreavis).map(function(k){ return { key:k, brut: old[k]!=null ? old[k] : "" }; });
 }
+/* =================================================================
+   BOUTON « CALCULER » (19/12/2026, demande de l'utilisateur)
+   Les résultats ne s'affichent qu'après « Calculer » ; le bouton n'est
+   actif que si les champs nécessaires sont renseignés, et ce qui manque
+   est indiqué dessous. Toute modification d'un champ fait disparaître
+   les résultats (choix a) : calcShown garde, par bloc, l'empreinte des
+   saisies au moment du calcul ; si elles changent, il faut recalculer.
+   Revenir sur l'onglet sans rien changer retrouve les résultats.
+   Un bloc par bouton : Sommes ; Congés payés (rappel, congés non pris) ;
+   Délais de prescription ; Délais de procédure. L'onglet Intérêts n'en a
+   pas : il ne calcule rien et n'a aucun champ obligatoire.
+   ================================================================= */
+var calcShown = {};
+function calcGate(key, sig, check, renderResults){
+  var box = h("div", {class:"calc-gate"});
+  var c = check() || {};
+  var missing = c.missing || [], error = c.error || "";
+  if(!missing.length && !error && calcShown[key]===sig){ renderResults(box); return box; }
+  var btn = h("button", {type:"button", class:"sheet-btn primary", style:"margin-top:14px", onclick:function(){
+    if(btn.disabled) return;
+    calcShown[key] = sig;
+    clear(box);
+    renderResults(box);
+  }}, "Calculer");
+  btn.disabled = !!(missing.length || error);
+  box.appendChild(btn);
+  if(missing.length) box.appendChild(h("div", {class:"footnote", style:"margin:6px 0 0"}, "Il manque : "+missing.join(", ").replace(/, et /g, " et ")+"."));
+  if(error) box.appendChild(h("div", {class:"footnote", style:"margin:6px 0 0; color:var(--danger, #c0392b)"}, error));
+  return box;
+}
+/* Liste lisible des mois manquants (« salaire de juin 2026 », …). */
+function calcMissingMonths(keys){
+  var labels = keys.map(function(k){ return "salaire de "+monthLabel(k).toLowerCase(); });
+  if(labels.length<=3) return labels;
+  return labels.slice(0, 2).concat(["et "+(labels.length-2)+" autres mois"]);
+}
+function calcSommesSig(){ return JSON.stringify([calcState, calcSalaryMode()]); }
+function calcSommesCheck(){
+  var s = calcState, missing = [], error = "";
+  if(!s.entree) missing.push("date d’entrée");
+  if(!s.finPreavis) missing.push("fin du préavis");
+  if(s.entree && s.finPreavis && s.entree >= s.finPreavis) error = "La date d’entrée doit précéder la fin du préavis.";
+  if(calcSalaryMode()==="direct"){
+    var r = calcNum(s.refDirect);
+    if(!(r!==null && r>0)) missing.push("salaire de référence");
+  } else if(!s.finPreavis){
+    missing.push("salaires");
+  } else {
+    /* Chaque mois de la période depuis l'entrée ; 0 = mois sans salaire. */
+    var entryMonth = s.entree ? s.entree.slice(0, 7) : "";
+    var empty = s.salaires.filter(function(x){
+      if(entryMonth && x.key < entryMonth) return false;
+      var n = calcNum(x.brut);
+      return !(String(x.brut).trim()!=="" && n!==null && n>=0);
+    }).map(function(x){ return x.key; });
+    missing = missing.concat(calcMissingMonths(empty));
+  }
+  return { missing:missing, error:error };
+}
+
 function resetCalcState(){
   calcState = {
     entree:"", finPreavis:"", moisRetires:"", effectif:"11+", fauteGrave:false,
@@ -24017,9 +24446,14 @@ function renderCongesTab(root){
   var resA = h("div");
   function refreshA(){
     clear(resA);
+    resA.appendChild(calcGate("congesA", String(s.rappel), function(){
+      var r0 = calcNum(s.rappel);
+      return { missing: (r0!==null && r0>0) ? [] : ["montant brut du rappel"] };
+    }, renderA));
+  }
+  function renderA(target){
     var r = calcNum(s.rappel);
-    if(r===null || r<=0){ resA.appendChild(calcMissing("Indiquez le montant brut du rappel.")); return; }
-    resA.appendChild(calcResult("Congés payés afférents", calcEuros(r/10),
+    target.appendChild(calcResult("Congés payés afférents", calcEuros(r/10),
       ["1/10 de "+calcEuros(r)+" (art. L3141-24 C. trav.)."],
       "…, outre "+calcEuros(r/10)+" au titre des congés payés afférents (art. L3141-24 du code du travail)."));
   }
@@ -24057,8 +24491,23 @@ function renderCongesTab(root){
   dayField("Jours restant dus (non pris)", "restants");
   calcMoneyField(pB, "Salaire mensuel brut", s.salaire, function(v){ s.salaire = v; refreshB(); }, "Pour le maintien du salaire : ce que le salarié aurait perçu s’il avait travaillé.");
   pB.appendChild(resB);
+  function congesBSig(){ return JSON.stringify([s.unite, s.remun, s.acquis, s.restants, s.salaire]); }
+  function congesBCheck(){
+    var ok0 = function(v){ var n = calcNum(v); return n!==null && n>0; };
+    var missing = [];
+    if(!ok0(s.remun)) missing.push("rémunération brute de la période");
+    if(!ok0(s.acquis)) missing.push("jours acquis");
+    if(!ok0(s.restants)) missing.push("jours restant dus");
+    if(!ok0(s.salaire)) missing.push("salaire mensuel brut");
+    var error = (ok0(s.acquis) && ok0(s.restants) && calcNum(s.restants) > calcNum(s.acquis))
+      ? "Les jours restant dus dépassent les jours acquis sur la période : faites un calcul par période de référence." : "";
+    return { missing:missing, error:error };
+  }
   function refreshB(){
     clear(resB);
+    resB.appendChild(calcGate("congesB", congesBSig(), congesBCheck, renderB));
+  }
+  function renderB(resB){
     var uniteTxt = s.unite==="ouvres" ? "jours ouvrés" : "jours ouvrables";
     var div = s.unite==="ouvres" ? 21.67 : 26;
     var remun = calcNum(s.remun), acquis = calcNum(s.acquis), rest = calcNum(s.restants), sal = calcNum(s.salaire);
@@ -24180,7 +24629,7 @@ renderers.calculateurs = function(root){
   root.appendChild(h("p", {class:"lede"}, "Montants légaux minimaux, avec le détail du calcul et l’article appliqué. Rien n’est enregistré : les saisies servent seulement au calcul en cours."));
 
   var results = h("div");
-  function refresh(){ clear(results); renderCalcResults(results); }
+  function refresh(){ clear(results); results.appendChild(calcGate("sommes", calcSommesSig(), calcSommesCheck, renderCalcResults)); }
 
   /* ---------- Saisies communes ---------- */
   root.appendChild(h("div", {class:"section-title"}, "Le salarié"));
@@ -24237,8 +24686,8 @@ renderers.calculateurs = function(root){
     clear(periodNote);
     var first = s.salaires[0].key, last = s.salaires[s.salaires.length-1].key;
     periodNote.appendChild(document.createTextNode(s.finPreavis
-      ? "Les 12 mois complets précédant la fin du contrat, de "+monthLabel(first).toLowerCase()+" à "+monthLabel(last).toLowerCase()+", primes comprises. Laissez vide un mois non travaillé (ancienneté de moins d’un an)."
-      : "Saisissez d’abord la fin du préavis : les mois ci-dessous se caleront sur les 12 mois complets qui la précèdent. Primes comprises ; laissez vide un mois non travaillé."));
+      ? "Les 12 mois complets précédant la fin du contrat, de "+monthLabel(first).toLowerCase()+" à "+monthLabel(last).toLowerCase()+", primes comprises. Laissez vides les mois antérieurs à l’entrée ; indiquez 0 pour un mois sans salaire."
+      : "Saisissez d’abord la fin du préavis : les mois ci-dessous se caleront sur les 12 mois complets qui la précèdent. Primes comprises."));
     s.salaires.forEach(function(x){
       var lab = monthLabel(x.key);
       var inp = h("input", {type:"text", inputmode:"decimal", value:x.brut, "aria-label":"Salaire brut de "+lab, placeholder:"0,00"});
@@ -24347,7 +24796,7 @@ function renderCalcResults(root){
   root.appendChild(h("div", {class:"section-title"}, "Indemnité compensatrice de préavis"));
   var pPr = h("div", {class:"panel"});
   var convIn = h("input", {type:"text", inputmode:"decimal", value:s.preavisConv, placeholder:"—"});
-  convIn.addEventListener("change", function(){ s.preavisConv = convIn.value; render("calculateurs"); });
+  convIn.addEventListener("change", function(){ s.preavisConv = convIn.value; calcShown.sommes = calcSommesSig(); render("calculateurs"); });
   pPr.appendChild(h("label", {class:"field-label"}, "Durée prévue par la convention, le contrat ou l’usage (en mois, facultatif)"));
   pPr.appendChild(convIn);
   pPr.appendChild(h("div", {class:"footnote", style:"margin:4px 0 8px"}, "Retenue si elle est plus favorable que la durée légale (art. L1234-1, dernier alinéa). Sous 6 mois d’ancienneté, c’est la seule source de la durée."));
@@ -24386,7 +24835,7 @@ function renderCalcResults(root){
   root.appendChild(h("div", {class:"section-title"}, "Licenciement sans cause réelle et sérieuse (barème)"));
   var pBa = h("div", {class:"panel"});
   var nulBox = h("input", {type:"checkbox", id:"calc-nul"}); nulBox.checked = s.nul;
-  nulBox.addEventListener("change", function(){ s.nul = nulBox.checked; render("calculateurs"); });
+  nulBox.addEventListener("change", function(){ s.nul = nulBox.checked; calcShown.sommes = calcSommesSig(); render("calculateurs"); });
   pBa.appendChild(h("label", {class:"check-row", style:"display:flex; gap:8px; align-items:center; margin-bottom:8px", for:"calc-nul"}, nulBox, h("span", null, "Licenciement nul (art. L1235-3-1)")));
   /* Licenciement nul : en mode direct, seul le total des 6 derniers mois
      compte ; avec la grille, conditions inchangées. */
