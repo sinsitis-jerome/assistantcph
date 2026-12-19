@@ -149,7 +149,7 @@
 <div class="wrap">
   <span class="eyebrow">Mon Assistant CPH</span>
   <h1>Politique de confidentialité</h1>
-  <p class="updated">Dernière mise à jour : 13 décembre 2026</p>
+  <p class="updated">Dernière mise à jour : 19 décembre 2026</p>
 
   <div class="card">
     <p class="lead">Mon Assistant CPH aide les conseillers prud’homaux dans leurs missions. Vos données personnelles de travail (vacations, notes, outils) restent sur votre appareil. Ce que vous partagez avec votre section (annuaire, planning des audiences) est chiffré sur votre appareil avant d’être envoyé : les hébergeurs stockent ces informations sans pouvoir les lire.</p>
@@ -181,6 +181,7 @@
     <h3>Les données de votre section</h3>
     <p>Annuaire de la section (nom, prénom, collège, syndicat, téléphone, courriel, fonction), planning des audiences, dossiers en délibéré, réglages de la section, ainsi que la mention « dernière modification par… le… » affichée à la présidence. Ces données sont chiffrées avant envoi avec une clé tirée du code de votre section. Les personnes qui détiennent ce code peuvent les lire : les conseillers de la section, sa présidence, les greffiers autorisés (en lecture) et l’administrateur de l’application. Google, qui les héberge, ne le peut pas.</p>
     <p>Si votre conseil l’a activé, un annuaire commun à tout le conseil (nom, prénom, collège, téléphone, courriel) est publié de la même façon, chiffré avec un code propre au conseil.</p>
+    <p>Depuis l’annuaire, vous pouvez ajouter des fiches aux contacts de votre téléphone. Le fichier de contacts est créé sur votre appareil : l’application n’envoie rien à personne. Une fois dans vos contacts, ces coordonnées suivent les réglages de votre téléphone, par exemple leur synchronisation avec un compte Google ou iCloud.</p>
   </div>
   <div class="card">
     <h3>Votre sauvegarde personnelle</h3>
@@ -197,6 +198,12 @@
   <div class="card">
     <h3>Les notifications</h3>
     <p>Si vous les activez, l’adresse technique d’abonnement de votre appareil (fournie par le service de notification de votre navigateur) est enregistrée avec l’identifiant de votre fiche, pour vous prévenir d’un changement de votre planning ou d’une vigilance météo rouge. Le contenu des notifications (nature et date de l’audience concernée) est chiffré jusqu’à votre appareil.</p>
+    <p>Pour le rappel la veille de vos audiences (réglable à part, sur chaque appareil), la liste des audiences à venir de la section est confiée au service d’envoi des notifications : pour chacune, l’identifiant de fiche des conseillers désignés, la date, le type d’audience et l’horaire habituel de la section — jamais de nom ni de rôle. Cette liste est remplacée à chaque modification du planning, et chaque audience en est retirée 30 jours après sa date.</p>
+    <p>Si vous abonnez votre agenda (Mon planning › « Abonner mon agenda »), ce même service sert à votre agenda (Google, Outlook, iPhone…) un lien qui vous est propre. Vos audiences de section y figurent avec leur date, leur type, leur horaire et la composition de la formation. Les noms de la composition sont envoyés par votre seul appareil, chiffrés avec une clé qui ne figure que dans votre lien : le service ne les garde jamais en clair et ne les déchiffre que le temps de répondre à votre agenda. Toute personne qui détient votre lien voit ces informations : ne le partagez pas. Vous pouvez le régénérer ou le supprimer à tout moment. Une fois dans votre agenda, ces informations suivent les règles de son éditeur.</p>
+  </div>
+  <div class="card">
+    <h3>La recherche d’une entreprise</h3>
+    <p>Dans l’outil « Identification IDCC/Section », la recherche par entreprise envoie le nom ou le numéro SIRET que vous saisissez à l’annuaire public des entreprises de l’État, pour afficher les conventions collectives déclarées par l’employeur. Rien d’autre n’est envoyé, et rien n’est enregistré par l’application.</p>
   </div>
   <div class="card">
     <h3>Les informations techniques</h3>
@@ -208,9 +215,10 @@
     <tr><th>Prestataire</th><th>Rôle</th><th>Ce qu’il voit</th></tr>
     <tr><td>Google (Firebase, Cloud Firestore)</td><td>Base de données de l’application, située dans l’Union européenne (Belgique et Pays-Bas, avec une copie de contrôle en Finlande). Le logiciel Firebase lui-même est fourni avec l’application (hébergé sur GitHub) : Google n’est contacté que lors des échanges avec la base de données.</td><td>Des données chiffrées qu’il ne peut pas lire ; les quelques informations techniques décrites ci-dessus ; votre adresse IP.</td></tr>
     <tr><td>Google (reCAPTCHA, via Firebase App Check)</td><td>Protection contre les abus : vérifie, de façon invisible, que les échanges avec la base de données viennent bien de l’application et non d’un autre programme.</td><td>Votre adresse IP et des informations techniques sur votre navigateur et votre utilisation de la page, selon les <a href="https://policies.google.com/privacy">règles de confidentialité</a> et les <a href="https://policies.google.com/terms">conditions d’utilisation</a> de Google.</td></tr>
-    <tr><td>Cloudflare</td><td>Service d’envoi des notifications et de surveillance de la vigilance météo.</td><td>Le code de section, l’identifiant de fiche et la nature et la date du changement à notifier, le temps de l’envoi ; votre adresse IP. Journaux techniques conservés 7 jours au plus.</td></tr>
+    <tr><td>Cloudflare</td><td>Service d’envoi des notifications et de surveillance de la vigilance météo.</td><td>Le code de section, l’identifiant de fiche et la nature et la date du changement à notifier, le temps de l’envoi ; pour les rappels de la veille et l’agenda par abonnement, la liste des audiences de la section (identifiant de fiche, date, type, horaire), gardée jusqu’à 30 jours après la date de chaque audience ; si vous abonnez votre agenda, la composition de vos audiences, chiffrée avec la clé de votre lien ; votre adresse IP. Journaux techniques conservés 7 jours au plus.</td></tr>
     <tr><td>Services de notification (Google, Apple ou Mozilla, selon votre navigateur)</td><td>Acheminement des notifications jusqu’à votre appareil.</td><td>Un message chiffré qu’ils ne peuvent pas lire, et son heure d’envoi.</td></tr>
     <tr><td>GitHub (GitHub Pages)</td><td>Hébergement des fichiers de l’application.</td><td>Votre adresse IP et la date de vos visites, selon sa propre politique.</td></tr>
+    <tr><td>Direction interministérielle du numérique (API « Recherche d’entreprises »)</td><td>Annuaire public des entreprises, interrogé par l’outil « Identification IDCC/Section ».</td><td>Le nom ou le numéro SIRET de l’entreprise recherchée ; votre adresse IP.</td></tr>
     <tr><td>Météo-France</td><td>Carte de vigilance, consultée par le service d’envoi des notifications.</td><td>Aucune donnée vous concernant.</td></tr>
   </table>
   <p>Google, Cloudflare et GitHub sont des sociétés soumises au droit américain. Les transferts de données vers les États-Unis qui peuvent en résulter (adresse IP, données techniques) sont encadrés par les garanties qu’elles mettent en œuvre au titre du RGPD, notamment le cadre de protection des données UE–États-Unis ou les clauses contractuelles types de la Commission européenne.</p>
@@ -228,6 +236,8 @@
     <li>Données de la section : tant que la section utilise l’application ; une fiche retirée de l’annuaire par la présidence ou l’administrateur disparaît des données partagées.</li>
     <li>Sauvegarde personnelle, statistiques de vacations, fiche déplacements, date de dernière synchronisation : remplacées à chaque mise à jour, effacées sur demande.</li>
     <li>Abonnement aux notifications : jusqu’à leur désactivation sur l’appareil, ou jusqu’à ce que le service de notification le déclare expiré.</li>
+    <li>Liste des audiences pour les rappels de la veille et l’agenda par abonnement : chaque audience jusqu’à 30 jours après sa date ; la liste entière disparaît d’elle-même si elle n’est plus mise à jour pendant 130 jours.</li>
+    <li>Lien d’agenda et composition chiffrée de vos audiences : jusqu’à ce que vous supprimiez ou régénériez le lien, ou 400 jours sans mise à jour.</li>
   </ul>
 
   <h2>Sécurité</h2>

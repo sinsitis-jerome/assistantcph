@@ -478,6 +478,21 @@
   .calc-r-amount{ font-family:var(--font-display); font-size:1.6rem; margin:2px 0 6px; }
   .calc-r-line{ font-size:.85rem; line-height:1.5; margin-top:3px; }
   .calc-note{ margin-top:12px; padding:10px 12px; border-radius:var(--radius-sm); background:var(--panel-2); font-size:.82rem; line-height:1.5; }
+  /* Identification IDCC/Section — recherche par entreprise (B1, décembre 2026) */
+  .ent-form{ display:flex; gap:8px; align-items:stretch; }
+  .ent-form .ent-go{ flex:none; margin:0; }
+  .ent-card + .ent-card, .banner + .ent-card{ margin-top:12px; }
+  .ent-head{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ent-name{ font-size:.98rem; font-weight:600; line-height:1.35; }
+  .ent-meta{ font-size:.78rem; color:var(--text-muted); margin-top:3px; font-variant-numeric:tabular-nums; }
+  .ent-warn{ margin:10px 0 0; }
+  .ent-etab{ margin-top:12px; padding-top:10px; border-top:1px solid var(--divider); }
+  .ent-etab-title{ font-size:.84rem; font-weight:600; display:flex; align-items:center; flex-wrap:wrap; }
+  .ent-etab-sub{ font-size:.74rem; color:var(--text-muted); margin-top:2px; line-height:1.45; }
+  .ent-conv{ margin-top:2px; }
+  .ent-conv .row-click{ padding:10px 4px; }
+  .ent-empty{ font-size:.8rem; color:var(--text-muted); padding:8px 4px 2px; }
+  .ent-indicatif{ margin-top:14px; }
   .calc-memo{ display:flex; justify-content:space-between; gap:12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--divider); }
   .calc-memo:last-of-type{ border-bottom:0; }
   .calc-pick{ display:flex; width:100%; justify-content:space-between; gap:10px; align-items:center; font:inherit; font-size:.9rem; text-align:left;
@@ -591,6 +606,9 @@
     background:var(--amber-glow); color:var(--text); font-size:.82rem; line-height:1.5; margin-bottom:16px;
   }
   .banner b{ color:var(--amber-text); }
+  /* Jours fériés (B2, décembre 2026) */
+  .banner.holiday-warn{ margin:8px 0 0; }
+  .holiday-badge{ margin-left:8px; vertical-align:2px; }
   .banner a{ color:var(--amber-text); }
   .banner.blue a{ color:var(--blue-text); }
   .banner.red a{ color:var(--red-text); }
@@ -1021,7 +1039,11 @@ var NATURES = [
   {id:"ag", label:"Assemblée Générale"},
   {id:"as", label:"Assemblée de Section"},
   {id:"formation", label:"Formation"},
-  {id:"administration", label:"Administration"},
+  /* "administration" : identifiant d'origine conservé (données déjà
+     enregistrées, statistiques, sauvegardes) — renommée « Présidence CPH »
+     le 19/12/2026, quand « Présidence section » en a été séparée. */
+  {id:"administration", label:"Présidence CPH"},
+  {id:"presidence-section", label:"Présidence section"},
   {id:"mission", label:"Mission"},
   {id:"deontologie", label:"Entretien déontologie",
     alwaysAlert:"Attention, activité réservée au Président de Formation de l’audience à venir."},
@@ -1866,6 +1888,10 @@ var DEFAULT_STATE = {
        propre au navigateur, qu'ensurePlanningPushSubscription() recrée au
        besoin si jamais perdu. */
     planningPushEnabled:false,
+    /* Rappel la veille des audiences (point A2, décembre 2026) : réglage
+       propre à cet appareil, activé par défaut, transmis avec son
+       abonnement aux notifications (voir RAPPEL LA VEILLE DES AUDIENCES). */
+    reminderEveEnabled:true,
     /* Signature manuscrite (tracée au doigt/souris dans Réglages),
        enregistrée en PNG data-URL. Vide = aucune signature enregistrée.
        Apposée automatiquement, en complément de la mention de validation
@@ -1978,8 +2004,14 @@ var DEFAULT_STATE = {
      restauration (choix explicite de l'utilisateur). Inclus dans
      l'export/import JSON du profil comme le reste de `state`. */
   redactionsMasquees:[],
-  bj:{ checked:[], startedAt:null },
-  bco:{ checked:[], startedAt:null },
+  /* Agenda par abonnement (B5, 19/12/2026) : {token, key, section,
+     memberId, createdAt} — jeton et clé tirés au hasard sur cet appareil ;
+     la clé ne figure que dans le lien. null tant qu'aucun lien n'existe. */
+  calendarFeed:null,
+  /* lastCheckAt : date de la dernière case cochée ou décochée (C3, 19/12/2026) :
+     « Reprendre » n'est proposé que le jour même. */
+  bj:{ checked:[], startedAt:null, lastCheckAt:null },
+  bco:{ checked:[], startedAt:null, lastCheckAt:null },
   priseFonction:{ checked:[], startedAt:null },
   /* Progression des checklists « PCA - Urgences » (voir PCA_PROCEDURES
      plus haut) — un objet par procédure, clé = PCA_PROCEDURES[].id,
@@ -2279,6 +2311,7 @@ function migrate(parsed){
       s.profile.ritaReminders = p.ritaReminders===true;
       s.profile.redactionReminders = p.redactionReminders===true;
       s.profile.planningPushEnabled = p.planningPushEnabled===true;
+      s.profile.reminderEveEnabled = p.reminderEveEnabled!==false;
       s.profile.signature = (typeof p.signature==="string" && /^data:image\/png;base64,/.test(p.signature) && p.signature.length<400000) ? p.signature : "";
       s.profile.memberId = (typeof p.memberId==="string" && p.memberId) ? p.memberId : null;
     }
@@ -2426,13 +2459,16 @@ function migrate(parsed){
         };
       });
     }
+    s.calendarFeed = sanitizeCalendarFeed(parsed.calendarFeed);
     if(parsed.bj && typeof parsed.bj==="object"){
       s.bj.checked = Array.isArray(parsed.bj.checked) ? parsed.bj.checked.map(String) : [];
       s.bj.startedAt = parsed.bj.startedAt || null;
+      s.bj.lastCheckAt = typeof parsed.bj.lastCheckAt==="string" && !isNaN(new Date(parsed.bj.lastCheckAt)) ? parsed.bj.lastCheckAt : null;
     }
     if(parsed.bco && typeof parsed.bco==="object"){
       s.bco.checked = Array.isArray(parsed.bco.checked) ? parsed.bco.checked.map(String) : [];
       s.bco.startedAt = parsed.bco.startedAt || null;
+      s.bco.lastCheckAt = typeof parsed.bco.lastCheckAt==="string" && !isNaN(new Date(parsed.bco.lastCheckAt)) ? parsed.bco.lastCheckAt : null;
     }
     if(parsed.priseFonction && typeof parsed.priseFonction==="object"){
       s.priseFonction.checked = Array.isArray(parsed.priseFonction.checked) ? parsed.priseFonction.checked.map(String) : [];
@@ -2573,6 +2609,22 @@ function migrate(parsed){
     } else {
       s.onboarding.done = true;
     }
+    /* « Présidence section » séparée d'« Administration » (renommée
+       « Présidence CPH ») le 19/12/2026 — conversion UNE SEULE FOIS par
+       appareil (drapeau vacationNaturesV2) : les vacations « Administration »
+       d'un(e) président(e)/vice-président(e) de section qui n'est pas aussi
+       président(e)/vice-président(e) du Conseil relevaient de la présidence
+       de section ; celles de qui tient les deux rôles restent « Présidence
+       CPH » (choix de l'utilisateur). Une seule fois : sinon, une personne
+       qui perdrait plus tard sa fonction au Conseil verrait ses vraies
+       vacations « Présidence CPH » converties à tort. */
+    if(parsed.vacationNaturesV2!==true){
+      var wasSectionOfficer = s.profile.sectionRole==="president" || s.profile.sectionRole==="vice-president";
+      if(wasSectionOfficer && !isCphOfficer(s.profile.cphRole)){
+        s.vacations.forEach(function(v){ if(v.nature==="administration") v.nature = "presidence-section"; });
+      }
+    }
+    s.vacationNaturesV2 = true;
   }
   return s;
 }
@@ -3181,7 +3233,10 @@ function pullSectionSync(sectionCode){
   return window.__fbFirestore.getSectionDoc(sectionCode).then(function(doc){
     if(!doc) return null;
     return decryptSyncPayload(sectionCode, {iv:doc.iv, ciphertext:doc.ciphertext}).then(function(payload){
-      return { cph: doc.cph||"", section: doc.section||"", payload: payload };
+      /* « Moi-même » enregistré par une version plus ancienne : rattaché
+         au/à la P ou VP du collège (voir resolveLegacySelfSeats). */
+      var r = resolveLegacySelfSeats(payload);
+      return { cph: doc.cph||"", section: doc.section||"", payload: r.payload, legacySelfSeats: r.converted };
     });
   });
 }
@@ -3410,8 +3465,59 @@ function syncMergePayload(base, local, remote, ctx){
 /* Mises en forme identiques à celles appliquées à la réception
    (applySyncPayloadToState, refreshAdminBuffer, applyRefereSyncPayloadToState),
    pour comparer la version en ligne à la copie locale sur un pied d'égalité. */
+/* =================================================================
+   « MOI-MÊME » DANS LE PLANNING PARTAGÉ (correctif du 19/12/2026)
+   ------------------------------------------------------------------
+   Constat : le choix « Moi-même » d'un(e) président(e)/vice-président(e)
+   de section dans l'outil de planification était enregistré tel quel
+   ("__self__") dans le planning PARTAGÉ — et chaque autre appareil le
+   lisait comme « soi-même » (Mon planning, statistiques, échanges…) :
+   une conseillère qui ne siégeait pas voyait « Vous présidez ».
+   Correction validée par l'utilisateur :
+   1. désormais, « Moi-même » enregistre la FICHE de la personne
+      (state.profile.memberId — un(e) P/VP de section a toujours sa fiche,
+      son rôle en vient) ; sa fiche n'est plus proposée en double dans la
+      liste. Un changement de fonction futur (nouveau président, échange
+      P/VP, ancien président redevenu conseiller) ne change donc rien aux
+      audiences déjà posées : elles restent au nom de qui y siège ;
+   2. les "__self__" déjà enregistrés sont rattachés, à la lecture, au/à la
+      P ou VP de section du COLLÈGE de l'audience (seul(e) à pouvoir
+      choisir « Moi-même » pour ce collège, voir allowSelf ; P et VP sont
+      toujours de collèges différents). L'utilisateur a confirmé qu'aucun
+      changement de fonction n'a eu lieu depuis la mise en service : le
+      titulaire actuel est bien l'auteur. Entrée laissée telle quelle si ce
+      n'est pas univoque (aucun ou plusieurs titulaires pour ce collège) ;
+   3. le planning partagé est réécrit une fois, sans notification, par
+      l'appareil d'un(e) P/VP de section (maybeAutoPullSection), et de toute
+      façon à chaque enregistrement par n'importe qui (version en ligne mise
+      en forme ci-dessous). */
+function legacySelfSeatOwner(entry, members){
+  var officers = (members||[]).filter(function(m){
+    return m && m.id && (m.sectionRole==="president" || m.sectionRole==="vice-president") && m.college===(entry && entry.college);
+  });
+  return officers.length===1 ? officers[0].id : null;
+}
+/* Renvoie {payload, converted} : une copie où chaque "__self__" résolu est
+   remplacé par la fiche correspondante (payload inchangé si rien à faire). */
+function resolveLegacySelfSeats(payload){
+  if(!payload || !Array.isArray(payload.planning)) return { payload:payload, converted:0 };
+  var members = payload.sectionMembers || [], n = 0;
+  var planning = payload.planning.map(function(p){
+    if(!p || (p.president!=="__self__" && (p.assesseurs||[]).indexOf("__self__")===-1)) return p;
+    var owner = legacySelfSeatOwner(p, members);
+    if(!owner) return p;
+    var q = Object.assign({}, p);
+    if(q.president==="__self__"){ q.president = owner; n++; }
+    q.assesseurs = (q.assesseurs||[]).map(function(a){ if(a==="__self__"){ n++; return owner; } return a; });
+    return q;
+  });
+  if(!n) return { payload:payload, converted:0 };
+  return { payload:Object.assign({}, payload, { planning:planning }), converted:n };
+}
+
 function syncNormalizeSectionPayload(p){
   p = p || {};
+  if(Array.isArray(p.planning)) p = resolveLegacySelfSeats(p).payload;
   return {
     sectionMembers: Array.isArray(p.sectionMembers) ? p.sectionMembers : [],
     planning: Array.isArray(p.planning) ? p.planning : [],
@@ -3420,6 +3526,18 @@ function syncNormalizeSectionPayload(p){
     exchangeLog: sanitizeExchangeLogArray(p.exchangeLog),
     indisponibilites: sanitizeIndisponibilites(p.indisponibilites)
   };
+}
+var legacySelfRewriteDone = {};
+function rewriteLegacySelfSeats(code, cph, section){
+  if(!code || legacySelfRewriteDone[code]) return Promise.resolve(false);
+  legacySelfRewriteDone[code] = true;
+  return syncRunExclusive("remote:"+code, function(){
+    return syncTransactSection(code, cph, section, syncNormalizeSectionPayload, function(remote){
+      /* remote est déjà mis en forme : il suffit de le réécrire, et
+         seulement s'il restait des « Moi-même » à rattacher. */
+      return { payload:remote, write:!!remote };
+    });
+  }).then(function(res){ return !!(res && res.write); }).catch(function(){ legacySelfRewriteDone[code] = false; return false; });
 }
 function syncNormalizeReferePayload(p){
   p = p || {};
@@ -3456,9 +3574,10 @@ function syncRunExclusive(key, fn){
    chiffre et écrit — le tout en une seule transaction. */
 function syncTransactSection(code, cphHint, sectionHint, normalize, compute){
   if(!syncAvailable() || !window.__fbFirestore.transactSectionDoc) return Promise.reject(new Error("sync-unavailable"));
-  var result = null;
+  var result = null, sectionWritten = sectionHint || "";
   return window.__fbFirestore.transactSectionDoc(code, function(cur){
     result = null;
+    sectionWritten = sectionHint || (cur && cur.section) || "";
     var read = cur ? decryptSyncPayload(code, { iv:cur.iv, ciphertext:cur.ciphertext }) : Promise.resolve(null);
     return read.then(function(raw){
       var r = compute(raw ? normalize(raw) : null);
@@ -3469,7 +3588,13 @@ function syncTransactSection(code, cphHint, sectionHint, normalize, compute){
           schemaVersion: SYNC_SCHEMA_VERSION, iv: env.iv, ciphertext: env.ciphertext };
       });
     });
-  }).then(function(){ return result; });
+  }).then(function(){
+    /* Rappels de la veille (point A2) : la liste des audiences à venir
+       suit chaque enregistrement réel du planning d'une section (jamais
+       celui des référés). Best-effort, sans attendre. */
+    if(result && result.write && result.payload && sectionWritten!==REFERE_SECTION_KEY){ publishSectionReminders(code, result.payload); publishMyCalendarFeed(code, result.payload); }
+    return result;
+  });
 }
 
 /* Envoi d'une copie locale (section de l'appareil, référés, section
@@ -3481,8 +3606,12 @@ function syncPushMerged(t){
   return syncRunExclusive(t.key, function(){
     return new Promise(function(resolve, reject){
       function attempt(resolutions){
-        var sentLocal = syncClone(t.getLocal());
+        /* Même mise en forme de « Moi-même » que la version en ligne (voir
+           syncNormalizeSectionPayload) : sinon, une ancienne copie locale
+           ferait croire à un conflit pendant la transition. */
+        var sentLocal = resolveLegacySelfSeats(syncClone(t.getLocal())).payload;
         var base = t.getBase();
+        if(base) base = resolveLegacySelfSeats(base).payload;
         var stamp = { by: t.editor(), at: new Date().toISOString(), via: t.via || "" };
         syncTransactSection(t.code, t.cph, t.section, t.normalize, function(remote){
           var b = base || remote || sentLocal;   // aucune référence connue : la version en ligne en tient lieu
@@ -4054,7 +4183,15 @@ function personalBackupPayload(){
     bco: state.bco,
     priseFonction: state.priseFonction,
     planningPersonnel: state.planningPersonnel,
-    redactionsMasquees: state.redactionsMasquees
+    redactionsMasquees: state.redactionsMasquees,
+    /* Lien d'agenda (B5) : repris sur un nouvel appareil, la composition
+       continue de s'y mettre à jour. */
+    calendarFeed: state.calendarFeed,
+    /* Vacations déjà passées par la conversion « Présidence section »
+       (voir migrate()) : une sauvegarde faite par une version plus
+       ancienne n'a pas ce repère, et ses vacations « Administration »
+       seront converties à la restauration selon le profil. */
+    vacationNaturesV2: state.vacationNaturesV2===true
   };
 }
 /* Applique une sauvegarde personnelle restaurée : on fait passer une copie
@@ -4070,11 +4207,16 @@ function applyPersonalBackupPayload(payload){
   ["vacations","bj","bco","priseFonction","planningPersonnel","redactionsMasquees","theme"].forEach(function(k){
     if(payload[k]!==undefined) parsedForMigrate[k] = payload[k];
   });
+  if(!state.calendarFeed && payload.calendarFeed) parsedForMigrate.calendarFeed = payload.calendarFeed;
   if(payload.profile && typeof payload.profile==="object"){
     parsedForMigrate.profile = Object.assign({}, state.profile, payload.profile);
   }
+  /* Conversion « Présidence section » : appliquée aux vacations restaurées
+     si la sauvegarde ne l'avait pas encore reçue (voir migrate()). */
+  parsedForMigrate.vacationNaturesV2 = payload.vacationNaturesV2===true;
   var merged = migrate(parsedForMigrate);
   state.vacations = merged.vacations;
+  state.calendarFeed = merged.calendarFeed;
   state.bj = merged.bj;
   state.bco = merged.bco;
   state.priseFonction = merged.priseFonction;
@@ -4466,7 +4608,7 @@ function enablePlanningPushAlerts(){
   }).then(function(subscription){
     var json = subscription.toJSON();
     return pushDeviceKeyFor(json.endpoint).then(function(deviceKey){
-      return window.__fbFirestore.setPushDeviceEntry(sectionCode, memberId, deviceKey, json);
+      return window.__fbFirestore.setPushDeviceEntry(sectionCode, memberId, deviceKey, json, { reminders: state.profile.reminderEveEnabled!==false });
     }).then(function(){
       return clearLegacyPushEntryIfThisDevice(sectionCode, memberId, json.endpoint);
     });
@@ -4548,6 +4690,349 @@ function ensurePlanningPushSubscription(){
   enablePlanningPushAlerts().catch(function(err){
     if(window.console && console.warn) console.warn("Abonnement aux alertes de planning non renouvelé :", err);
   });
+}
+
+/* =================================================================
+   RAPPEL LA VEILLE DES AUDIENCES (point A2, décembre 2026)
+   ------------------------------------------------------------------
+   Choix de l'utilisateur (19/12/2026) :
+   1. transmis en clair au Worker : la date, le type et l'heure de chaque
+      audience (pas le rôle), avec l'identifiant opaque de la fiche du
+      conseiller — jamais de nom ;
+   2. le Worker envoie le rappel la veille à 18 h (heure de Paris), quel
+      que soit le jour (le dimanche pour une audience du lundi) ;
+   3. interrupteur séparé « Me rappeler la veille de mes audiences »
+      (Réglages), activé par défaut, enregistré avec l'abonnement de CET
+      appareil (pushSubscriptions/{section}.members.{fiche}.devices.{clé}
+      .reminders) ; aucune règle Firestore à changer (tout reste dans la
+      carte « members ») ;
+   4. seulement les audiences de section (BJ, BCO, BCO MEE) — les référés
+      restent à voir (idées en attente).
+   Le Worker ne peut pas lire le planning (chiffré) : c'est l'appareil qui
+   ENREGISTRE le planning d'une section (présidence, administrateur,
+   échange, remplaçant PCA — tout passe par syncTransactSection) qui lui
+   envoie la liste COMPLÈTE des audiences des 120 prochains jours de cette
+   section ; elle remplace la précédente (POST /reminders). Un appareil de
+   président(e)/vice-président(e) de section l'envoie aussi après un
+   chargement automatique de la section (maybeAutoPullSection), ce qui
+   met la liste en place sans attendre une modification. Pour ne pas
+   renvoyer sans cesse la même chose, une empreinte de la dernière liste
+   acceptée par le Worker est gardée par section sur l'appareil
+   (localStorage, REMINDERS_SENT_KEY) — rien d'autre n'y est noté.
+   « Moi-même » ("__self__") dans une audience : seul(e) le/la
+   président(e) ou vice-président(e) de section du collège de l'audience
+   peut l'avoir choisi (voir allowSelf dans openPlanningForm) ; la fiche
+   correspondante est retrouvée ainsi, et l'entrée est ignorée si ce
+   n'est pas univoque. « Autre section » n'est jamais rappelé.
+   ================================================================= */
+var REMINDERS_HORIZON_DAYS = 120;
+var CAL_HISTORY_DAYS = 30;
+var REMINDERS_SENT_KEY = "cph-toolbox.reminders-sent.v1";
+var REMINDER_TYPES = ["bj", "bco", "bco-mee"];
+var REMINDERS_RETRY_MS = 10*60*1000;
+var remindersLastAttempt = {};   /* en mémoire : {code: {hash, at}} */
+
+function remindersWorkerUrl(){
+  return PLANNING_PUSH_WORKER_URL ? PLANNING_PUSH_WORKER_URL.replace(/\/notify$/, "/reminders") : "";
+}
+function isSectionOfficerProfile(){
+  return state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president";
+}
+function reminderSeatMemberId(id, entry, members){
+  if(!id || id===OTHER_SECTION_ID) return null;
+  if(id!=="__self__") return id;
+  return legacySelfSeatOwner(entry, members);   /* même règle que la lecture du planning partagé */
+}
+/* Liste envoyée au Worker : [{m: fiche, d: date, t: type, h: heure}] —
+   des CAL_HISTORY_DAYS derniers jours (l'agenda par abonnement les garde,
+   point B5) à REMINDERS_HORIZON_DAYS jours ; le rappel, lui, ne concerne
+   que le lendemain (voir le Worker). L'heure est
+   l'horaire habituel de la section pour ce type (vide s'il n'est pas
+   renseigné). Triée, sans doublon, pour une empreinte stable. */
+function buildSectionReminders(payload, todayStr){
+  var members = (payload && payload.sectionMembers) || [];
+  var times = (payload && payload.sectionSettings && payload.sectionSettings.defaultTimes) || {};
+  var end = addDaysISO(todayStr, REMINDERS_HORIZON_DAYS);
+  var start = addDaysISO(todayStr, -CAL_HISTORY_DAYS);
+  var seen = {}, items = [];
+  ((payload && payload.planning) || []).forEach(function(p){
+    if(!p || !p.date || REMINDER_TYPES.indexOf(p.type)===-1) return;
+    if(p.date < start || p.date > end) return;
+    var hour = (times[p.type] && times[p.type].debut) || "";
+    [p.president].concat(p.assesseurs || []).forEach(function(id){
+      var m = reminderSeatMemberId(id, p, members);
+      if(!m) return;
+      var k = m+"|"+p.date+"|"+p.type;
+      if(seen[k]) return;
+      seen[k] = true;
+      items.push({ m:m, d:p.date, t:p.type, h:hour });
+    });
+  });
+  items.sort(function(a, b){ return a.d.localeCompare(b.d) || a.m.localeCompare(b.m) || a.t.localeCompare(b.t); });
+  return items;
+}
+function remindersSentMap(){
+  try{ var v = JSON.parse(localStorage.getItem(REMINDERS_SENT_KEY) || "{}"); return v && typeof v==="object" ? v : {}; }catch(e){ return {}; }
+}
+function remindersHash(str){
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+    var bytes = new Uint8Array(buf), hex = "";
+    for(var i=0;i<16;i++) hex += bytes[i].toString(16).padStart(2,"0");
+    return hex;
+  });
+}
+/* Best-effort, jamais bloquant : résout true si le Worker a rangé une
+   nouvelle liste, false sinon (inchangée, inactif, réseau…). */
+function publishSectionReminders(code, payload){
+  if(!code || !payload || !planningPushConfigured() || !remindersWorkerUrl()) return Promise.resolve(false);
+  var items;
+  try{ items = buildSectionReminders(payload, todayISO()); }catch(e){ return Promise.resolve(false); }
+  var body = JSON.stringify({ sectionCode: code, items: items });
+  return remindersHash(body).then(function(hash){
+    if(remindersSentMap()[code]===hash) return false;
+    var last = remindersLastAttempt[code];
+    if(last && last.hash===hash && Date.now()-last.at < REMINDERS_RETRY_MS) return false;
+    remindersLastAttempt[code] = { hash:hash, at:Date.now() };
+    return fetch(remindersWorkerUrl(), { method:"POST", headers:{ "Content-Type":"application/json" }, body:body }).then(function(r){
+      return r.ok ? r.json() : null;
+    }).then(function(res){
+      if(!(res && res.ok && res.stored)) return false;
+      var sent = remindersSentMap();
+      sent[code] = hash;
+      try{ localStorage.setItem(REMINDERS_SENT_KEY, JSON.stringify(sent)); }catch(e){}
+      return !res.unchanged;
+    });
+  }).catch(function(){ return false; });
+}
+/* =================================================================
+   AGENDA MIS À JOUR AUTOMATIQUEMENT (point B5, 19/12/2026, choix de
+   l'utilisateur) : un lien d'abonnement propre à chaque conseiller, à
+   ajouter une fois dans Google Agenda, Outlook ou l'agenda de l'iPhone.
+   Chaque audience de section (BJ, BCO, BCO MEE) : titre « BJ — CPH
+   Béziers », heure de début, durée de 4 h, composition si elle est connue.
+   Référés et planning personnel : plus tard (choix de l'utilisateur).
+   - Dates, types et heures : la liste des rappels de la veille (envoyée
+     par l'appareil qui enregistre le planning), déjà en clair chez le
+     Worker ; elle garde désormais aussi les 30 derniers jours.
+   - Composition (noms) : envoyée par CET appareil seulement, chiffrée
+     (AES-GCM) avec une clé tirée au hasard ici et qui ne figure que dans
+     le lien (paramètre k) — jamais rangée en clair chez Cloudflare. Mise
+     à jour quand l'application se synchronise sur cet appareil.
+   Le lien est gardé dans state.calendarFeed (et dans la sauvegarde
+   personnelle) ; « Régénérer » en crée un autre et supprime l'ancien.
+   ================================================================= */
+var CAL_SENT_KEY = CPH_DEMO ? "cph-toolbox.demo.calendar-sent.v1" : "cph-toolbox.calendar-sent.v1";
+var calendarLastAttempt = {};
+function sanitizeCalendarFeed(f){
+  if(!f || typeof f!=="object") return null;
+  if(!/^[A-Za-z0-9_-]{22,64}$/.test(f.token||"") || !/^[A-Za-z0-9_-]{43}$/.test(f.key||"")) return null;
+  return { token:f.token, key:f.key, section: typeof f.section==="string" ? f.section : "", memberId: typeof f.memberId==="string" ? f.memberId : "", createdAt: typeof f.createdAt==="string" ? f.createdAt : null };
+}
+function calendarWorkerUrl(){ return PLANNING_PUSH_WORKER_URL ? PLANNING_PUSH_WORKER_URL.replace(/\/notify$/, "/calendar") : ""; }
+function calendarFeedLink(f){
+  f = f || state.calendarFeed;
+  if(!f || !f.token || !PLANNING_PUSH_WORKER_URL) return "";
+  return PLANNING_PUSH_WORKER_URL.replace(/\/notify$/, "/cal/"+f.token+".ics?k="+f.key);
+}
+function calendarFeedMatchesProfile(f){
+  f = f || state.calendarFeed;
+  return !!(f && f.section===state.sync.sectionCode && f.memberId===state.profile.memberId);
+}
+function calRandomB64u(n){ var b = new Uint8Array(n); crypto.getRandomValues(b); return syncBytesToBase64Url(b); }
+function calSentMap(){ try{ var v = JSON.parse(localStorage.getItem(CAL_SENT_KEY) || "{}"); return v && typeof v==="object" ? v : {}; }catch(e){ return {}; } }
+/* Nom d'un siège, comme sur le document imprimé (« NOM Prénom (E) »). */
+function calSeatName(members, id, entry){
+  if(!id) return "";
+  if(id===OTHER_SECTION_ID) return "Conseiller d’une autre section";
+  var real = reminderSeatMemberId(id, entry, members);
+  var m = real ? members.filter(function(x){ return x.id===real; })[0] : null;
+  return m ? memberDisplayName(m)+collegeSuffix(m.college) : "";
+}
+function calendarCompositionText(group, members){
+  var pres = "";
+  var presEntry = group.byCollege[group.presidence] || null;
+  if(presEntry && presEntry.president) pres = calSeatName(members, presEntry.president, presEntry);
+  if(!pres) COLLEGES.forEach(function(c){ var e = group.byCollege[c]; if(!pres && e && e.president) pres = calSeatName(members, e.president, e); });
+  var ass = [];
+  COLLEGES.forEach(function(c){
+    var e = group.byCollege[c];
+    if(e) (e.assesseurs||[]).forEach(function(a){ var n = calSeatName(members, a, e); if(n) ass.push(n); });
+  });
+  var parts = [];
+  if(pres) parts.push("Président : "+pres+".");
+  if(ass.length) parts.push((ass.length>1 ? "Assesseurs : " : "Assesseur : ")+ass.join(", ")+".");
+  return parts.join(" ");
+}
+function calMemberSeatedIn(group, members, memberId){
+  return COLLEGES.some(function(c){
+    var e = group.byCollege[c];
+    return !!e && [e.president].concat(e.assesseurs||[]).some(function(id){ return reminderSeatMemberId(id, e, members)===memberId; });
+  });
+}
+/* Contenu chiffré : mes audiences (secours si la liste de la section n'est
+   pas encore chez le Worker) et leur composition. */
+function buildMyCalendarBlob(payload, todayStr, memberId){
+  if(!memberId) return null;
+  var members = (payload && payload.sectionMembers) || [];
+  var times = (payload && payload.sectionSettings && payload.sectionSettings.defaultTimes) || {};
+  var start = addDaysISO(todayStr, -CAL_HISTORY_DAYS), end = addDaysISO(todayStr, REMINDERS_HORIZON_DAYS);
+  var recs = ((payload && payload.planning) || []).filter(function(p){
+    return p && p.date && REMINDER_TYPES.indexOf(p.type)!==-1 && p.date>=start && p.date<=end;
+  });
+  var items = [], compo = {};
+  groupPlanningByAudience(recs).forEach(function(g){
+    if(!calMemberSeatedIn(g, members, memberId)) return;
+    items.push({ d:g.date, t:g.type, h:(times[g.type] && times[g.type].debut) || "" });
+    var c = calendarCompositionText(g, members);
+    if(c) compo[g.date+"|"+g.type] = c;
+  });
+  return { v:1, cph: cphLabel(state.profile), at: todayStr, items: items, compo: compo };
+}
+function calEncrypt(keyB64u, text){
+  return crypto.subtle.importKey("raw", syncBase64UrlToBytes(keyB64u), {name:"AES-GCM"}, false, ["encrypt"]).then(function(k){
+    var iv = new Uint8Array(12); crypto.getRandomValues(iv);
+    return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, k, new TextEncoder().encode(text)).then(function(ct){
+      return { iv: syncBytesToBase64Url(iv), ct: syncBytesToBase64Url(new Uint8Array(ct)) };
+    });
+  });
+}
+/* Envoie la composition chiffrée de MES audiences au Worker. Best-effort :
+   résout true si le Worker l'a rangée (ou si rien n'a changé). feed : le
+   lien à utiliser (par défaut celui de l'appareil) ; force : envoyer même
+   si rien n'a changé (création du lien). */
+function publishMyCalendarFeed(code, payload, feed, force){
+  var f = feed || state.calendarFeed;
+  if(!f || !f.token || !code || code!==state.sync.sectionCode || !payload || !planningPushConfigured() || !calendarWorkerUrl()) return Promise.resolve(false);
+  if(f.section!==code || f.memberId!==state.profile.memberId) return Promise.resolve(false);
+  var blob;
+  try{ blob = buildMyCalendarBlob(payload, todayISO(), f.memberId); }catch(e){ return Promise.resolve(false); }
+  if(!blob) return Promise.resolve(false);
+  var plain = JSON.stringify(blob);
+  return remindersHash(f.token+"|"+code+"|"+f.memberId+"|"+plain).then(function(hash){
+    if(!force && calSentMap()[f.token]===hash) return true;
+    var last = calendarLastAttempt[f.token];
+    if(!force && last && last.hash===hash && Date.now()-last.at < REMINDERS_RETRY_MS) return false;
+    calendarLastAttempt[f.token] = { hash:hash, at:Date.now() };
+    return calEncrypt(f.key, plain).then(function(enc){
+      return fetch(calendarWorkerUrl(), { method:"POST", headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ action:"put", sectionCode:code, memberId:f.memberId, token:f.token, cph:cphLabel(state.profile), blob:enc }) });
+    }).then(function(r){ return r.ok ? r.json() : null; }).then(function(res){
+      if(!(res && res.ok && res.stored)) return false;
+      var sent = calSentMap(); sent[f.token] = hash;
+      try{ localStorage.setItem(CAL_SENT_KEY, JSON.stringify(sent)); }catch(e){}
+      return true;
+    });
+  }).catch(function(){ return false; });
+}
+function revokeCalendarFeedRemote(token){
+  if(!token || !calendarWorkerUrl()) return Promise.resolve(false);
+  return fetch(calendarWorkerUrl(), { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"revoke", token:token }) })
+    .then(function(r){ return r.ok ? r.json() : null; }).then(function(res){ return !!(res && res.ok); }).catch(function(){ return false; });
+}
+/* Crée un lien (ou le remplace) : il n'est gardé que si le Worker l'a accepté. */
+function createCalendarFeed(){
+  var code = state.sync.sectionCode, memberId = state.profile.memberId;
+  if(!code || !memberId) return Promise.resolve(false);
+  var feed = { token:"c"+calRandomB64u(24), key:calRandomB64u(32), section:code, memberId:memberId, createdAt:new Date().toISOString() };
+  var old = state.calendarFeed;
+  return publishMyCalendarFeed(code, syncPayloadFromState(), feed, true).then(function(ok){
+    if(!ok) return false;
+    state.calendarFeed = feed;
+    saveState();
+    if(old && old.token && old.token!==feed.token) revokeCalendarFeedRemote(old.token);
+    return true;
+  });
+}
+function openCalendarFeedSheet(){
+  var body = h("div");
+  function close(){ closeSheet(); }
+  function draw(){
+    clear(body);
+    var f = state.calendarFeed;
+    body.appendChild(h("p", {class:"lede"}, "Un lien propre à vous, à ajouter une fois à Google Agenda, Outlook ou l’agenda de l’iPhone. Vos audiences de section (BJ, BCO, BCO MEE) s’y ajoutent et s’y mettent à jour d’elles-mêmes : titre, heure de début, durée de 4 h et composition de la formation."));
+    body.appendChild(h("p", {class:"footnote", style:"margin:0 0 10px"}, "Votre agenda va chercher les mises à jour à son rythme : souvent toutes les quelques heures, parfois une fois par jour. La composition se met à jour quand vous ouvrez l’application. Les référés et le planning personnel n’y figurent pas."));
+    if(CPH_DEMO || !planningPushConfigured()){
+      body.appendChild(h("div", {class:"calc-note"}, CPH_DEMO ? "Indisponible en démonstration." : "Indisponible pour le moment."));
+      body.appendChild(h("button", {class:"sheet-btn ghost", onclick:close}, "Fermer"));
+      return;
+    }
+    if(!state.sync.sectionCode || !state.profile.memberId){
+      body.appendChild(h("div", {class:"calc-note"}, "Choisissez d’abord votre fiche dans la section (Réglages)."));
+      body.appendChild(h("button", {class:"sheet-btn ghost", onclick:close}, "Fermer"));
+      return;
+    }
+    var warn = h("div", {class:"calc-note", style:"margin-bottom:12px"}, "Toute personne qui a ce lien voit vos audiences et leur composition : ne le partagez pas. Vous pouvez le régénérer à tout moment.");
+    function busy(btn, label, fn){
+      btn.disabled = true; var old = btn.textContent; btn.textContent = label;
+      fn().then(function(ok){ btn.disabled = false; btn.textContent = old; if(ok) draw(); });
+    }
+    if(!f){
+      body.appendChild(warn);
+      var createBtn = h("button", {type:"button", class:"sheet-btn primary", onclick:function(){
+        busy(createBtn, "Création du lien…", function(){ return createCalendarFeed().then(function(ok){ if(!ok) toast("Impossible de créer le lien pour le moment (connexion ?)."); return ok; }); });
+      }}, "Créer mon lien");
+      body.appendChild(createBtn);
+      body.appendChild(h("button", {class:"sheet-btn ghost", onclick:close}, "Fermer"));
+      return;
+    }
+    if(!calendarFeedMatchesProfile(f)){
+      body.appendChild(h("div", {class:"calc-note", style:"margin-bottom:12px"}, "Ce lien a été créé pour une autre fiche ou une autre section : il ne se met plus à jour. Créez-en un nouveau, puis remplacez-le dans votre agenda."));
+      var renewBtn = h("button", {type:"button", class:"sheet-btn primary", onclick:function(){
+        busy(renewBtn, "Création du lien…", function(){ return createCalendarFeed().then(function(ok){ if(!ok) toast("Impossible de créer le lien pour le moment (connexion ?)."); return ok; }); });
+      }}, "Créer un nouveau lien");
+      body.appendChild(renewBtn);
+    } else {
+      var link = calendarFeedLink(f), webcal = link.replace(/^https:/, "webcal:");
+      body.appendChild(warn);
+      body.appendChild(h("label", {class:"field-label"}, "Votre lien"));
+      body.appendChild(h("input", {type:"text", readonly:"readonly", value:link, "aria-label":"Lien d’abonnement de votre agenda", style:"font-family:var(--font-mono); font-size:.72rem", onfocus:function(e){ e.target.select(); }}));
+      body.appendChild(h("button", {type:"button", class:"sheet-btn primary", style:"margin-top:10px", onclick:function(){ copyText(link); }}, "Copier le lien"));
+      body.appendChild(h("button", {type:"button", class:"sheet-btn ghost", onclick:function(){ window.open("https://calendar.google.com/calendar/render?cid="+encodeURIComponent(webcal), "_blank", "noopener"); }}, "Ajouter à Google Agenda"));
+      body.appendChild(h("a", {href:webcal, class:"sheet-btn ghost", style:"display:block; text-align:center; text-decoration:none"}, "Ouvrir dans l’agenda de l’appareil"));
+      body.appendChild(h("p", {class:"footnote", style:"margin:6px 0 12px"}, "iPhone et Mac : « Ouvrir dans l’agenda de l’appareil ». Outlook : Ajouter un calendrier › À partir d’Internet, puis collez le lien."));
+      var regenBtn = h("button", {type:"button", class:"sheet-btn ghost", onclick:function(){
+        openSheet("Régénérer le lien", h("div", null,
+          h("p", {class:"lede"}, "L’ancien lien cessera de fonctionner : il faudra ajouter le nouveau à votre agenda et y retirer l’ancien abonnement."),
+          h("button", {class:"sheet-btn primary", onclick:function(e){
+            var b = e.target; b.disabled = true; b.textContent = "Création du lien…";
+            createCalendarFeed().then(function(ok){ if(!ok){ toast("Impossible de créer le lien pour le moment (connexion ?)."); b.disabled = false; b.textContent = "Régénérer"; return; } openCalendarFeedSheet(); });
+          }}, "Régénérer"),
+          h("button", {class:"sheet-btn ghost", onclick:openCalendarFeedSheet}, "Annuler")));
+      }}, "Régénérer le lien");
+      body.appendChild(regenBtn);
+    }
+    body.appendChild(h("button", {type:"button", class:"sheet-btn ghost", onclick:function(){
+      openSheet("Supprimer le lien", h("div", null,
+        h("p", {class:"lede"}, "Le lien cessera de fonctionner et votre agenda ne recevra plus vos audiences. Pensez à retirer l’abonnement de votre agenda."),
+        h("button", {class:"sheet-btn danger", onclick:function(e){
+          var b = e.target; b.disabled = true;
+          revokeCalendarFeedRemote(state.calendarFeed && state.calendarFeed.token).then(function(ok){
+            if(!ok){ toast("Impossible de supprimer le lien pour le moment (connexion ?)."); b.disabled = false; return; }
+            state.calendarFeed = null; saveState(); toast("Lien supprimé."); openCalendarFeedSheet();
+          });
+        }}, "Supprimer le lien"),
+        h("button", {class:"sheet-btn ghost", onclick:openCalendarFeedSheet}, "Annuler")));
+    }}, "Supprimer le lien"));
+    body.appendChild(h("button", {class:"sheet-btn ghost", onclick:close}, "Fermer"));
+  }
+  draw();
+  openSheet("Agenda mis à jour automatiquement", body);
+}
+
+/* Réglage « Me rappeler la veille de mes audiences » de CET appareil,
+   transmis à son entrée d'abonnement. Résout false s'il n'a pas pu être
+   transmis (il le sera au prochain renouvellement de l'abonnement, voir
+   ensurePlanningPushSubscription/enablePlanningPushAlerts). */
+function setThisDeviceReminders(enabled){
+  if(!planningPushSupported() || !planningPushConfigured()) return Promise.resolve(false);
+  if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId || !window.__fbFirestore.setPushDeviceReminders) return Promise.resolve(false);
+  var code = state.sync.sectionCode, memberId = state.profile.memberId;
+  return navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(sub){
+    if(!sub) return false;
+    return pushDeviceKeyFor(sub.endpoint).then(function(key){
+      return window.__fbFirestore.setPushDeviceReminders(code, memberId, key, !!enabled);
+    }).then(function(){ return true; });
+  }).catch(function(){ return false; });
 }
 
 /* Identifiants RÉELS (memberId de sectionMembers) concernés par un
@@ -4912,6 +5397,18 @@ function maybeAutoPullSection(force){
   if(isDirty){ checkRemoteFreshnessOnly(); return; }
   pullSectionSync(state.sync.sectionCode).then(function(result){
     if(!result) return;
+    /* Rappels de la veille : l'appareil d'un(e) président(e)/vice-président(e)
+       de section met la liste en place (ou à jour) sans attendre une
+       modification — rien n'est envoyé si elle n'a pas changé. */
+    if(isSectionOfficerProfile()) publishSectionReminders(state.sync.sectionCode, result.payload);
+    /* Agenda par abonnement : la composition de mes audiences, chiffrée
+       avec la clé de mon lien (rien n'est envoyé sans lien). */
+    publishMyCalendarFeed(state.sync.sectionCode, result.payload);
+    /* « Moi-même » (correctif du 19/12/2026) : l'appareil d'un(e) P/VP de
+       section réécrit une fois le planning partagé avec les fiches
+       retrouvées — enregistrement ordinaire, sans notification (ce sont
+       les mêmes personnes qui siègent). */
+    if(result.legacySelfSeats && isSectionOfficerProfile()) rewriteLegacySelfSeats(state.sync.sectionCode, result.cph, result.section);
     var remoteSnapshot = JSON.stringify(result.payload);
     if(remoteSnapshot===localSnapshot) return; // déjà à jour, rien à faire
     /* Modification locale faite PENDANT le chargement : on ne l'écrase
@@ -5615,7 +6112,7 @@ function openAdminCodeGateSheet(onVerified){
 }
 
 function openAdminRecoverySheet(onVerified){
-  var input = h("input", {type:"text", autocomplete:"off", autocapitalize:"characters", spellcheck:"false",
+  var input = h("input", {type:"text", autocomplete:"off", spellcheck:"false",
     placeholder:"XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", style:"font-family:var(--font-mono); letter-spacing:1px; text-align:center"});
   var btn;
   openSheet("Code de secours", h("div", null,
@@ -9222,7 +9719,8 @@ renderers["sysadmin-section-planning"] = function(root){
         h("div", {class:"rc-main"},
           h("div", {class:"rc-title"},
             incomplete ? h("span", {class:"warn-blink", title:"Conseiller manquant"}, "⚠ ") : null,
-            planningDateLabel(g.date)+" — "+planningTypeLabel(g.type)
+            planningDateLabel(g.date)+" — "+planningTypeLabel(g.type),
+            holidayBadge(g.date)
           ),
           h("div", {class:"rc-sub"}, (incomplete ? "Conseiller manquant · " : "") + (people || "—"))
         )
@@ -9313,7 +9811,7 @@ function renderAdminPlanningWide(root, opts){
       if(missing) assLines.push(h("div", {class:"aw-missing"}, missing>1 ? missing+" assesseurs à désigner" : "1 assesseur à désigner"));
       var state = x.comp.incomplete ? awStatusBadge("red", "Incomplète") : awStatusBadge("green", "Complète");
       var cells = [
-        h("span", {class:"aw-nowrap aw-strong"}, awShortDate(x.g.date) || "—"),
+        h("span", {class:"aw-nowrap aw-strong"}, awShortDate(x.g.date) || "—", holidayBadge(x.g.date)),
       ];
       if(opts.showType) cells.push(h("span", {class:"aw-nowrap"}, planningTypeLabel(x.g.type)));
       cells.push(presCol==="Salarié" ? "Salariée" : presCol==="Employeur" ? "Employeur" : "");
@@ -10314,6 +10812,83 @@ function loadAnnuaireCph(force){
    propre section (voir openSectionMemberView) ou les fiches contact de
    « Paramètres de la section », pour rester cohérent avec le reste de
    l'application plutôt que d'inventer une présentation différente ici. */
+/* =================================================================
+   EXPORT VERS LES CONTACTS DU TÉLÉPHONE (A7, 19/12/2026, choix de
+   l'utilisateur) : fichier vCard 3.0 (.vcf), créé sur l'appareil, rien
+   n'est envoyé. Tout le monde peut exporter : une fiche, la liste des
+   conseillers affichée (filtres et recherche compris) et les contacts
+   utiles (greffiers, présidence, contacts institutionnels pour la
+   présidence du CPH). Entreprise « CPH Béziers », fonction « Conseiller
+   prud'homme — section …, collège … ». iPhone et iPad : feuille de
+   partage (comme l'export d'agenda) ; ailleurs : téléchargement.
+   ================================================================= */
+function vcfEscape(v){ return String(v==null?"":v).replace(/\\/g,"\\\\").replace(/\r?\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;"); }
+/* Lignes de 75 octets au plus (RFC 2426), sans couper un caractère. */
+function vcfFold(line){
+  var out = [], cur = "", bytes = 0, enc = (typeof TextEncoder!=="undefined") ? new TextEncoder() : null;
+  Array.from(line).forEach(function(ch){
+    var b = enc ? enc.encode(ch).length : (ch.charCodeAt(0) < 128 ? 1 : 3);
+    if(bytes + b > 75){ out.push(cur); cur = " "+ch; bytes = 1 + b; }
+    else { cur += ch; bytes += b; }
+  });
+  out.push(cur);
+  return out.join("\r\n");
+}
+function vcfTel(tel){
+  var d = telDigits(tel);
+  return /^0\d{9}$/.test(d) ? "+33"+d.slice(1) : d;
+}
+function vcfOrgName(){ var c = cphLabel(state.profile); return c ? "CPH "+c : ""; }
+/* c : {prenom, nom, label, org, title, note, tel, email}. Sans nom, le
+   libellé (par ex. « Procureur de la République ») tient lieu de nom. */
+function vcardFor(c){
+  var prenom = (c.prenom||"").trim(), nom = (c.nom||"").trim();
+  var fn = [prenom, nom].filter(Boolean).join(" ") || (c.label||"").trim() || "Contact";
+  var lines = ["BEGIN:VCARD", "VERSION:3.0",
+    "N:"+(nom||prenom ? vcfEscape(nom)+";"+vcfEscape(prenom) : vcfEscape(fn)+";")+";;;",
+    "FN:"+vcfEscape(fn)];
+  if(c.org) lines.push("ORG:"+vcfEscape(c.org));
+  if(c.title) lines.push("TITLE:"+vcfEscape(c.title));
+  if(c.tel){ var d = telDigits(c.tel); lines.push("TEL;TYPE="+(/^0[67]/.test(d) || /^\+33[67]/.test(d) ? "CELL" : "WORK,VOICE")+":"+vcfTel(c.tel)); }
+  if(c.email) lines.push("EMAIL;TYPE=INTERNET:"+String(c.email).trim());
+  if(c.note) lines.push("NOTE:"+vcfEscape(c.note));
+  lines.push("END:VCARD");
+  return lines.map(vcfFold).join("\r\n");
+}
+function vcfHasContact(c){ return !!(c && ((c.tel && telDigits(c.tel)) || (c.email && String(c.email).trim()))); }
+function vcfSlug(t){
+  return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "contacts";
+}
+function vcfMemberContact(m){
+  var college = (m.college||"").toLowerCase();
+  var title = "Conseiller prud’homme"+(m.section ? " — section "+m.section : "")+(college ? (m.section ? ", " : " — ")+"collège "+college : "");
+  return { prenom:m.prenom, nom:m.nom, org:vcfOrgName(), title:title, tel:m.tel, email:m.email };
+}
+function vcfIsAppleMobile(){
+  try{ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1); }catch(e){ return false; }
+}
+function exportContactsVcf(contacts, filename){
+  var list = (contacts||[]).filter(vcfHasContact);
+  if(!list.length){ toast("Aucun téléphone ni email à exporter."); return 0; }
+  var text = list.map(vcardFor).join("\r\n")+"\r\n";
+  try{
+    if(vcfIsAppleMobile() && typeof File!=="undefined" && navigator.canShare){
+      var file = new File([text], filename, {type:"text/vcard"});
+      if(navigator.canShare({files:[file]})){
+        navigator.share({files:[file], title:"Contacts"}).catch(function(){});
+        return list.length;
+      }
+    }
+  }catch(e){}
+  if(triggerFileDownload(filename, text, "text/vcard")) toast("Fichier « "+filename+" » téléchargé — ouvrez-le pour ajouter "+(list.length>1 ? "les "+list.length+" contacts" : "le contact")+".");
+  else showDownloadFallback(text, filename);
+  return list.length;
+}
+function vcfDuplicateNote(){ return h("div", {class:"footnote", style:"margin:6px 0 0"}, "Importer deux fois le même contact crée un doublon sur la plupart des téléphones."); }
+function vcfExportButton(label, getContacts, filename){
+  return h("button", {type:"button", class:"sheet-btn ghost", style:"margin-top:12px", onclick:function(){ exportContactsVcf(getContacts(), filename); }}, label);
+}
+
 function openAnnuaireCphMemberDetail(m){
   var info = h("div", {class:"info-list"});
   function infoRow(label, value, href){
@@ -10329,7 +10904,12 @@ function openAnnuaireCphMemberDetail(m){
   infoRow("Email", m.email, m.email ? "mailto:"+m.email : null);
   if(m.tel) info.appendChild(h("div", {class:"info-row"}, h("div", {class:"info-label"}, "Téléphone"), telActionsRow(m.tel)));
   else infoRow("Téléphone", "");
-  openSheet(memberDisplayName(m) || "Conseiller", info);
+  var wrap = h("div", null, info);
+  if(vcfHasContact(m)){
+    wrap.appendChild(vcfExportButton("Ajouter à mes contacts", function(){ return [vcfMemberContact(m)]; }, "contact-"+vcfSlug([m.nom, m.prenom].join(" "))+".vcf"));
+    wrap.appendChild(vcfDuplicateNote());
+  }
+  openSheet(memberDisplayName(m) || "Conseiller", wrap);
 }
 /* RECHERCHE PAR NOM (revue UI du 13/12, point 12) — Annuaire du CPH et
    Acteurs de ma section : nom et prénom, sans tenir compte des accents ni
@@ -10391,7 +10971,7 @@ function contactInfoRow(label, sub, f){
 function sectionRoleContact(role){
   var m = (state.sectionMembers||[]).filter(function(x){ return x.sectionRole===role; })[0];
   if(!m) return null;
-  return { name: memberDisplayName(m), tel: m.tel||"", email: m.email||"" };
+  return { name: memberDisplayName(m), prenom: m.prenom||"", nom: m.nom||"", tel: m.tel||"", email: m.email||"" };
 }
 renderers["annuaire-cph"] = function(root){
   if(!state.sync.sectionCode){
@@ -10472,6 +11052,19 @@ renderers["annuaire-cph"] = function(root){
     contactsPanel.appendChild(contactInfoRow("Vice-président(e) de section", vicePresSection && vicePresSection.name, vicePresSection));
     contactsPanel.appendChild(contactInfoRow("Président(e) du CPH", ficheName(sc.presidentCph), sc.presidentCph));
     contactsPanel.appendChild(contactInfoRow("Vice-président(e) du CPH", ficheName(sc.vicePresidentCph), sc.vicePresidentCph));
+    var mySection = state.profile.section || "";
+    var usefulContacts = [];
+    myGreffiers.forEach(function(g){ usefulContacts.push({ prenom:g.prenom, nom:g.nom, label:"Greffe", org:vcfOrgName(), title:"Greffier"+(mySection ? " — section "+mySection : ""), tel:g.tel, email:g.email }); });
+    if(vacationsResponsable && myGreffiers.indexOf(vacationsResponsable)===-1) usefulContacts.push({ prenom:vacationsResponsable.prenom, nom:vacationsResponsable.nom, label:"Responsable vacations", org:vcfOrgName(), title:"Greffier — responsable vacations", tel:vacationsResponsable.tel, email:vacationsResponsable.email });
+    if(presSection) usefulContacts.push({ prenom:presSection.prenom, nom:presSection.nom, label:"Président(e) de section", org:vcfOrgName(), title:"Président(e) de la section"+(mySection ? " "+mySection : ""), tel:presSection.tel, email:presSection.email });
+    if(vicePresSection) usefulContacts.push({ prenom:vicePresSection.prenom, nom:vicePresSection.nom, label:"Vice-président(e) de section", org:vcfOrgName(), title:"Vice-président(e) de la section"+(mySection ? " "+mySection : ""), tel:vicePresSection.tel, email:vicePresSection.email });
+    if(sc.presidentCph) usefulContacts.push({ prenom:sc.presidentCph.prenom, nom:sc.presidentCph.nom, label:"Président(e) du CPH", org:vcfOrgName(), title:"Président(e) du CPH", tel:sc.presidentCph.tel, email:sc.presidentCph.email });
+    if(sc.vicePresidentCph) usefulContacts.push({ prenom:sc.vicePresidentCph.prenom, nom:sc.vicePresidentCph.nom, label:"Vice-président(e) du CPH", org:vcfOrgName(), title:"Vice-président(e) du CPH", tel:sc.vicePresidentCph.tel, email:sc.vicePresidentCph.email });
+    var nUseful = usefulContacts.filter(vcfHasContact).length;
+    if(nUseful){
+      contactsPanel.appendChild(vcfExportButton(nUseful>1 ? "Ajouter ces "+nUseful+" contacts à mes contacts" : "Ajouter ce contact à mes contacts", function(){ return usefulContacts; }, "contacts-utiles-"+vcfSlug(vcfOrgName())+".vcf"));
+      contactsPanel.appendChild(vcfDuplicateNote());
+    }
     root.appendChild(contactsPanel);
   }
 
@@ -10502,6 +11095,15 @@ renderers["annuaire-cph"] = function(root){
           var sectionsLabel = (g.sections||[]).length ? (g.sections||[]).join(", ") : "Aucune section affectée";
           greffiersPanel.appendChild(contactInfoRow(sectionsLabel+(g.vacationsResponsable ? " — Responsable vacations" : ""), sub, g));
         });
+        var greffierContacts = cphGreffiers.map(function(g){
+          var secs = (g.sections||[]).length ? ((g.sections||[]).length>1 ? " — sections " : " — section ")+(g.sections||[]).join(", ") : "";
+          return { prenom:g.prenom, nom:g.nom, label:"Greffe", org:vcfOrgName(), title:"Greffier"+secs+(g.vacationsResponsable ? " — responsable vacations" : ""), tel:g.tel, email:g.email };
+        });
+        var nGreffiers = greffierContacts.filter(vcfHasContact).length;
+        if(nGreffiers){
+          greffiersPanel.appendChild(vcfExportButton(nGreffiers>1 ? "Ajouter ces "+nGreffiers+" greffiers à mes contacts" : "Ajouter ce greffier à mes contacts", function(){ return greffierContacts; }, "greffiers-"+vcfSlug(vcfOrgName())+".vcf"));
+          greffiersPanel.appendChild(vcfDuplicateNote());
+        }
       }
       root.appendChild(greffiersPanel);
     }
@@ -10521,6 +11123,19 @@ renderers["annuaire-cph"] = function(root){
         var f = sc[key];
         institPanel.appendChild(contactInfoRow(c.label, ficheName(f), f));
       });
+      /* Contacts extérieurs au conseil : pas d'entreprise « CPH … », le
+         libellé sert de fonction, une note les rattache au conseil. */
+      var institContacts = CPH_INSTITUTIONAL_CONTACT_KEYS.map(function(key){
+        var c = SECTION_SETTINGS_CONTACTS.filter(function(sc0){ return sc0.key===key; })[0];
+        var f = sc[key];
+        if(!c || !f) return null;
+        return { prenom:f.prenom, nom:f.nom, label:c.label, title:c.label, note:"Contact institutionnel — "+(vcfOrgName() || "CPH"), tel:f.tel, email:f.email };
+      }).filter(Boolean);
+      var nInstit = institContacts.filter(vcfHasContact).length;
+      if(nInstit){
+        institPanel.appendChild(vcfExportButton(nInstit>1 ? "Ajouter ces "+nInstit+" contacts à mes contacts" : "Ajouter ce contact à mes contacts", function(){ return institContacts; }, "contacts-institutionnels-"+vcfSlug(vcfOrgName())+".vcf"));
+        institPanel.appendChild(vcfDuplicateNote());
+      }
       root.appendChild(institPanel);
     }
   }
@@ -10583,6 +11198,16 @@ renderers["annuaire-cph"] = function(root){
       }
       listWrap.appendChild(list);
       listWrap.appendChild(h("div", {class:"footnote", style:"margin-top:10px"}, filtered.length+(filtered.length>1 ? " conseillers" : " conseiller")));
+      var nExport = filtered.filter(vcfHasContact).length;
+      if(nExport){
+        var fileParts = ["conseillers", annuaireCphFilters.section, annuaireCphFilters.college].filter(Boolean);
+        if(fileParts.length===1) fileParts.push(vcfOrgName());
+        listWrap.appendChild(vcfExportButton(nExport>1 ? "Ajouter ces "+nExport+" conseillers à mes contacts" : "Ajouter ce conseiller à mes contacts",
+          function(){ return filtered.map(vcfMemberContact); }, vcfSlug(fileParts.join(" "))+".vcf"));
+        var nSkip = filtered.length - nExport;
+        if(nSkip) listWrap.appendChild(h("div", {class:"footnote", style:"margin:6px 0 0"}, nSkip>1 ? nSkip+" conseillers sans téléphone ni email ne sont pas exportés." : "1 conseiller sans téléphone ni email n’est pas exporté."));
+        listWrap.appendChild(vcfDuplicateNote());
+      }
   }
   if(sharedDirActive){
     root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:function(){ loadAnnuaireCph(true); }}, "Actualiser"));
@@ -10890,7 +11515,7 @@ var NATURE_EMOJI = {
   "delibere":"🗣️", "etude-dossier":"📂",
   "redaction-jugement":"✍️", "redaction-ordonnance":"✍️", "redaction-pv":"📝",
   "relecture":"🔍", "reunion":"🗓️", "ag":"🏛️", "as":"🏛️",
-  "formation":"🎓", "administration":"🗂️", "mission":"🧳", "deontologie":"🎗️",
+  "formation":"🎓", "administration":"🗂️", "presidence-section":"🗃️", "mission":"🧳", "deontologie":"🎗️",
   "conseiller-rapporteur":"📣"
 };
 function natureEmoji(id){ return NATURE_EMOJI[id] || "•"; }
@@ -10948,7 +11573,10 @@ function isSelfMemberId(id){
      lié à une faute de frappe, un accent oublié ou un ordre nom/prénom
      différent entre le profil et l'annuaire. */
   if(state.profile.memberId && id===state.profile.memberId) return true;
-  if(id==="__self__") return true;
+  /* "__self__" résiduel (voir « MOI-MÊME » DANS LE PLANNING PARTAGÉ) :
+     seul un appareil de P/VP de section a pu l'enregistrer — jamais
+     reconnu comme « soi-même » sur l'appareil d'un autre conseiller. */
+  if(id==="__self__") return isSectionOfficerProfile();
   var m = state.sectionMembers.filter(function(x){ return x.id===id; })[0];
   if(!m) return false;
   return normName(m.nom)===normName(state.profile.nom) && normName(m.prenom)===normName(state.profile.prenom);
@@ -13873,89 +14501,58 @@ function makeTimeField(labelText, initialHHMM, onChange){
 }
 
 /* =================================================================
-   RÈGLES DE SAISIE LIÉES AU PROFIL — nature "Administration" (décembre
-   2026, demande explicite de l'utilisateur)
+   RÈGLES DE SAISIE LIÉES AU PROFIL — « Présidence CPH » et « Présidence
+   section » (décembre 2026, demandes explicites de l'utilisateur)
    ------------------------------------------------------------------
-   Deux règles indépendantes, l'une n'impliquant pas l'autre :
-   1. Visibilité : la nature "Administration" n'apparaît dans le
-      formulaire de saisie (voir openVacationForm ci-dessous) que pour
-      les président(e)s/vice-président(e)s du CONSEIL (n'importe quel
-      CPH) et de SECTION — jamais pour un conseiller "ordinaire". Une
-      vacation déjà enregistrée sous cette nature reste par ailleurs
-      toujours modifiable par son auteur, même si son rôle a changé
-      depuis (voir l'appel à peutSaisirAdministration dans
-      openVacationForm, qui garde l'option visible pour l'entrée en
-      cours d'édition).
-   2. Plafond mensuel : les président(e)s/vice-président(e)s du CONSEIL
-      DE BÉZIERS exclusivement (pas les autres CPH, et pas les
-      président(e)s/vice-président(e)s de section) ne peuvent déclarer
-      plus de 39 heures de nature "Administration" sur un même mois
-      civil — celui de la DATE de la vacation saisie, pas la date de
-      saisie elle-même. Bloquant à l'enregistrement, comme
-      hardCapMinutes plus haut dans NATURES — jamais une simple alerte
-      contournable. Ce plafond n'est, volontairement, pas rattaché à
-      NATURES (contrairement à hardCapMinutes) : il ne dépend pas que de
-      la nature, mais aussi du profil — d'où ces fonctions dédiées
-      plutôt qu'un champ supplémentaire sur l'entrée "administration" de
-      NATURES.
-   3. Plafond annuel (ajouté ensuite, même fonctionnement, demande
-      explicite de l'utilisateur) : les président(e)s/vice-président(e)s
-      de SECTION — n'importe quel CPH, cette fois, contrairement au
-      plafond mensuel ci-dessus qui reste réservé à Béziers — ne peuvent
-      déclarer plus de 5 heures de nature "Administration" sur une même
-      ANNÉE civile, celle de la date de la vacation.
-   4. Cumul des deux rôles (correction, décembre 2026 — demande explicite
-      de l'utilisateur : « il faut prévoir le cas où la personne est à la
-      fois P VP de section et de conseil. Dans ce cas, les deux plafonds
-      se cumulent »). Avant cette correction, une personne qui cumule les
-      deux rôles (président(e) de section ET du Conseil de Béziers) était
-      soumise aux deux plafonds INDÉPENDAMMENT (le premier dépassé
-      bloquait) — ce qui, en pratique, revenait à la limiter au plus
-      petit des deux (5h/an) et annulait presque totalement le bénéfice
-      du plafond mensuel, bien plus généreux, auquel son rôle de Conseil
-      lui donne par ailleurs droit. Désormais, pour cette personne
-      précisément (les deux conditions réunies — voir
-      administrationMonthlyCapAppliesToProfile ET
-      administrationYearlyCapAppliesToProfile toutes deux vraies), le
-      plafond ANNUEL devient la SOMME des deux : 39h×12 (équivalent
-      annuel du plafond mensuel) + 5h (plafond annuel de section) =
-      473h/an (voir administrationYearlyCapMinutesForProfile) — le
-      contrôle MENSUEL à 39h continue, lui, de s'appliquer exactement
-      comme avant, mois par mois, en parallèle. Le bandeau d'alerte
-      annuel précise explicitement, dans ce cas, qu'il s'agit du cumul
-      des deux plafonds (P/VP de section ET du Conseil). Pour une
-      personne qui n'a qu'un seul des deux rôles, rien ne change :
-      seul le plafond qui la concerne s'applique, à sa valeur d'origine. */
-var ADMINISTRATION_MONTHLY_CAP_MINUTES = 39*60; // 2340 — 39h/mois, P/VP du Conseil de Béziers
-var ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION = 5*60; // 300 — 5h/an, P/VP de section (tout CPH)
-/* Cumul des deux rôles (voir point 4 du commentaire ci-dessus) : pour qui
-   a BOTH les deux rôles, le plafond annuel devient la somme de
-   l'équivalent annuel du plafond mensuel (39h×12) et du plafond annuel de
-   section (5h) — 473h/an — plutôt que les 5h/an seuls qui s'appliqueraient
-   à un président(e)/vice-président(e) de section qui n'est pas aussi au
-   Conseil de Béziers. */
-var ADMINISTRATION_YEARLY_CAP_MINUTES_COMBINED = ADMINISTRATION_MONTHLY_CAP_MINUTES*12 + ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION; // 28380 — 473h/an
-function peutSaisirAdministration(profile){
-  return isCphOfficer(profile.cphRole) || profile.sectionRole==="president" || profile.sectionRole==="vice-president";
+   Historique : une seule nature « Administration » portait d'abord les
+   deux plafonds (39h/mois pour les P/VP du Conseil de Béziers, 5h/an pour
+   les P/VP de section, et un plafond annuel cumulé de 473h pour qui
+   tenait les deux rôles). Le 19/12/2026, l'utilisateur l'a scindée :
+   « Administration » est renommée « Présidence CPH » (même identifiant
+   "administration", pour ne rien perdre des données existantes) et une
+   nouvelle nature « Présidence section » ("presidence-section") est
+   créée. Chaque nature a désormais son propre plafond ; le cumul de 473h
+   n'a plus lieu d'être et a été retiré.
+   1. Visibilité (choix de l'utilisateur, 19/12/2026) :
+      - « Présidence CPH » : président(e)s et vice-président(e)s du
+        CONSEIL (n'importe quel CPH) ;
+      - « Présidence section » : président(e)s et vice-président(e)s de
+        SECTION ;
+      - qui tient les deux rôles voit les deux. Une vacation déjà
+        enregistrée reste modifiable par son auteur, même si son rôle a
+        changé depuis (l'option reste visible pour l'entrée en cours
+        d'édition, voir openVacationForm).
+   2. Plafond mensuel « Présidence CPH » : P/VP du CONSEIL DE BÉZIERS
+      exclusivement, 39 heures par mois civil (celui de la DATE de la
+      vacation). Bloquant à l'enregistrement, avec aperçu en direct.
+   3. Plafond annuel « Présidence section » : P/VP de SECTION (tout CPH,
+      comme auparavant), 5 heures par année civile (celle de la date de la
+      vacation). Même fonctionnement.
+   4. Conversion des anciennes saisies (une seule fois par appareil, voir
+      migrate() et le drapeau vacationNaturesV2) : les vacations
+      « Administration » d'un(e) P/VP de section qui n'est pas P/VP du
+      Conseil deviennent « Présidence section » ; celles de qui tient les
+      deux rôles restent « Présidence CPH » (impossible de savoir à quoi
+      elles correspondaient — reclassement à la main par la personne). */
+var ADMINISTRATION_MONTHLY_CAP_MINUTES = 39*60; // 2340 — 39h/mois, « Présidence CPH », P/VP du Conseil de Béziers
+var PRESIDENCE_SECTION_YEARLY_CAP_MINUTES = 5*60; // 300 — 5h/an, « Présidence section », P/VP de section (tout CPH)
+var PRESIDENCE_SECTION_NATURE_ID = "presidence-section";
+function peutSaisirPresidenceCph(profile){
+  return isCphOfficer(profile.cphRole);
+}
+function peutSaisirPresidenceSection(profile){
+  return profile.sectionRole==="president" || profile.sectionRole==="vice-president";
 }
 function administrationMonthlyCapAppliesToProfile(profile){
   return isCphOfficer(profile.cphRole) && profile.cph==="Béziers";
 }
-function administrationYearlyCapAppliesToProfile(profile){
-  return profile.sectionRole==="president" || profile.sectionRole==="vice-president";
+function presidenceSectionYearlyCapAppliesToProfile(profile){
+  return peutSaisirPresidenceSection(profile);
 }
-/* Valeur du plafond annuel réellement applicable à CE profil : combinée
-   (473h/an) si les deux rôles sont cumulés, sinon la valeur d'origine
-   (5h/an, section seule) — n'est appelée que là où
-   administrationYearlyCapAppliesToProfile vaut déjà true. */
-function administrationYearlyCapMinutesForProfile(profile){
-  return administrationMonthlyCapAppliesToProfile(profile) ? ADMINISTRATION_YEARLY_CAP_MINUTES_COMBINED : ADMINISTRATION_YEARLY_CAP_MINUTES_SECTION;
-}
-/* Total déjà déclaré pour la nature "Administration", sur le mois civil
-   `monthKeyStr` ("AAAA-MM", voir monthKey) — `excludeId` permet de ne
-   jamais compter l'ancienne version d'une entrée en cours de
-   modification (sans quoi modifier une vacation "Administration" déjà
-   enregistrée la compterait deux fois). */
+/* Total déjà déclaré pour « Présidence CPH » (id "administration"), sur
+   le mois civil `monthKeyStr` ("AAAA-MM", voir monthKey) — `excludeId`
+   permet de ne jamais compter l'ancienne version d'une entrée en cours
+   de modification. */
 function administrationMinutesLoggedInMonth(monthKeyStr, excludeId){
   var total = 0;
   state.vacations.forEach(function(v){
@@ -13966,12 +14563,12 @@ function administrationMinutesLoggedInMonth(monthKeyStr, excludeId){
   });
   return total;
 }
-/* Même principe qu'administrationMinutesLoggedInMonth ci-dessus, mais sur
-   l'année civile `yearStr` ("AAAA") plutôt que le mois. */
-function administrationMinutesLoggedInYear(yearStr, excludeId){
+/* Même principe, pour « Présidence section », sur l'année civile
+   `yearStr` ("AAAA"). */
+function presidenceSectionMinutesLoggedInYear(yearStr, excludeId){
   var total = 0;
   state.vacations.forEach(function(v){
-    if(v.nature!=="administration") return;
+    if(v.nature!==PRESIDENCE_SECTION_NATURE_ID) return;
     if(excludeId && v.id===excludeId) return;
     if(!v.date || v.date.slice(0,4)!==yearStr) return;
     total += v.minutes||0;
@@ -13991,14 +14588,17 @@ function openVacationForm(existing){
   form.appendChild(dateInput);
 
   form.appendChild(h("label", {class:"field-label"}, "Nature de la vacation"));
-  /* "Administration" réservée aux président(e)s/vice-président(e)s du
-     Conseil et de section (voir peutSaisirAdministration ci-dessus) —
+  /* « Présidence CPH » réservée aux président(e)s/vice-président(e)s du
+     Conseil, « Présidence section » à ceux de section (voir
+     peutSaisirPresidenceCph / peutSaisirPresidenceSection ci-dessus) —
      sauf si c'est déjà la nature de l'entrée en cours de modification,
      pour ne jamais faire disparaître du menu la valeur déjà enregistrée
      (profil éventuellement différent aujourd'hui de celui au moment de
      la saisie initiale). */
   var natureOptions = NATURES.filter(function(n){
-    return n.id!=="administration" || peutSaisirAdministration(state.profile) || draft.nature==="administration";
+    if(n.id==="administration") return peutSaisirPresidenceCph(state.profile) || draft.nature==="administration";
+    if(n.id===PRESIDENCE_SECTION_NATURE_ID) return peutSaisirPresidenceSection(state.profile) || draft.nature===PRESIDENCE_SECTION_NATURE_ID;
+    return true;
   });
   var natureSel = h("select", null, natureOptions.map(function(n){
     return h("option", {value:n.id, selected: n.id===draft.nature ? "selected" : null}, n.label);
@@ -14028,7 +14628,7 @@ function openVacationForm(existing){
     if(n.hardCapMinutes!=null && total!=null && total>n.hardCapMinutes){
       natureAlertBox.appendChild(h("div", {class:"banner red"}, h("b", null, "⛔ "), n.hardCapAlert));
     }
-    /* Plafond mensuel "Administration" (voir administrationMonthlyCapAppliesToProfile
+    /* Plafond mensuel « Présidence CPH » (voir administrationMonthlyCapAppliesToProfile
        ci-dessus) : aperçu en direct, avant même l'enregistrement — bloquant
        déjà visible ici (rouge), confirmé puis réellement appliqué au moment
        d'enregistrer (voir le bouton d'action plus bas). */
@@ -14039,36 +14639,27 @@ function openVacationForm(existing){
       if(total!=null && newTotalLive>ADMINISTRATION_MONTHLY_CAP_MINUTES){
         var remainingLive = Math.max(0, ADMINISTRATION_MONTHLY_CAP_MINUTES-alreadyLive);
         natureAlertBox.appendChild(h("div", {class:"banner red"}, h("b", null, "⛔ "),
-          "Plafond mensuel atteint : "+minutesLabel(alreadyLive)+" déjà déclarées pour « Administration » en "+monthLabel(capMonthKeyLive)+" — maximum 39h/mois pour les président(e)s et vice-président(e)s du Conseil de Béziers. Il vous reste "+minutesLabel(remainingLive)+" disponibles ce mois-ci."));
+          "Plafond mensuel atteint : "+minutesLabel(alreadyLive)+" déjà déclarées pour « Présidence CPH » en "+monthLabel(capMonthKeyLive)+" — maximum 39h/mois pour les président(e)s et vice-président(e)s du Conseil de Béziers. Il vous reste "+minutesLabel(remainingLive)+" disponibles ce mois-ci."));
       } else {
         natureAlertBox.appendChild(h("div", {class:"banner"},
-          minutesLabel(alreadyLive)+" déjà déclarées pour « Administration » en "+monthLabel(capMonthKeyLive)+", sur un plafond de 39h/mois."));
+          minutesLabel(alreadyLive)+" déjà déclarées pour « Présidence CPH » en "+monthLabel(capMonthKeyLive)+", sur un plafond de 39h/mois."));
       }
     }
-    /* Plafond annuel "Administration" (voir administrationYearlyCapAppliesToProfile
-       ci-dessus) — même principe que le plafond mensuel ci-dessus, sur
-       l'année civile plutôt que le mois. Les deux bandeaux peuvent
-       coexister pour qui cumule les deux rôles (président(e) de section
-       ET du Conseil de Béziers) ; dans ce cas, le plafond annuel affiché
-       ici est le plafond COMBINÉ de 473h (voir
-       administrationYearlyCapMinutesForProfile ci-dessus, et le point 4
-       du grand commentaire en tête de ce module). */
-    if(n.id==="administration" && administrationYearlyCapAppliesToProfile(state.profile)){
+    /* Plafond annuel « Présidence section » (voir
+       presidenceSectionYearlyCapAppliesToProfile ci-dessus) — même principe
+       que le plafond mensuel ci-dessus, sur l'année civile. */
+    if(n.id===PRESIDENCE_SECTION_NATURE_ID && presidenceSectionYearlyCapAppliesToProfile(state.profile)){
       var capYearLive = (dateInput.value || todayISO()).slice(0,4);
-      var alreadyYearLive = administrationMinutesLoggedInYear(capYearLive, isEdit ? draft.id : null);
+      var alreadyYearLive = presidenceSectionMinutesLoggedInYear(capYearLive, isEdit ? draft.id : null);
       var newYearTotalLive = alreadyYearLive + (total||0);
-      var yearCapLive = administrationYearlyCapMinutesForProfile(state.profile);
-      var isCombinedLive = administrationMonthlyCapAppliesToProfile(state.profile);
-      var yearCapLabelLive = isCombinedLive
-        ? "473h/an (cumul des plafonds président(e)/vice-président(e) de section ET du Conseil de Béziers)"
-        : "5h/an pour les président(e)s et vice-président(e)s de section";
+      var yearCapLive = PRESIDENCE_SECTION_YEARLY_CAP_MINUTES;
       if(total!=null && newYearTotalLive>yearCapLive){
         var remainingYearLive = Math.max(0, yearCapLive-alreadyYearLive);
         natureAlertBox.appendChild(h("div", {class:"banner red"}, h("b", null, "⛔ "),
-          "Plafond annuel atteint : "+minutesLabel(alreadyYearLive)+" déjà déclarées pour « Administration » en "+capYearLive+" — maximum "+yearCapLabelLive+". Il vous reste "+minutesLabel(remainingYearLive)+" disponibles cette année."));
+          "Plafond annuel atteint : "+minutesLabel(alreadyYearLive)+" déjà déclarées pour « Présidence section » en "+capYearLive+" — maximum 5h/an pour les président(e)s et vice-président(e)s de section. Il vous reste "+minutesLabel(remainingYearLive)+" disponibles cette année."));
       } else {
         natureAlertBox.appendChild(h("div", {class:"banner"},
-          minutesLabel(alreadyYearLive)+" déjà déclarées pour « Administration » en "+capYearLive+", sur un plafond de "+yearCapLabelLive+"."));
+          minutesLabel(alreadyYearLive)+" déjà déclarées pour « Présidence section » en "+capYearLive+", sur un plafond de 5h/an."));
       }
     }
   }
@@ -14115,7 +14706,7 @@ function openVacationForm(existing){
   var actStartF = makeTimeField("Heure de début de l’activité / audience", draft.actStart, updateComputed);
   var actEndF = makeTimeField("Heure de fin de l’activité / audience", draft.actEnd, updateComputed);
   form.appendChild(h("div", {class:"btn-row"}, actStartF.wrap, actEndF.wrap));
-  /* Le plafond mensuel "Administration" (voir updateNatureAlert) dépend du
+  /* Le plafond mensuel « Présidence CPH » (voir updateNatureAlert) dépend du
      mois de la date saisie : son aperçu en direct doit donc aussi se
      recalculer quand la date change, pas seulement la nature ou les
      heures. */
@@ -14238,7 +14829,7 @@ function openVacationForm(existing){
       return;
     }
 
-    /* Plafond mensuel "Administration", président(e)s/vice-président(e)s
+    /* Plafond mensuel « Présidence CPH », président(e)s/vice-président(e)s
        du Conseil de Béziers exclusivement — voir
        administrationMonthlyCapAppliesToProfile ci-dessus. Calculé sur le
        mois de la DATE de la vacation (pas la date de saisie), en excluant
@@ -14250,26 +14841,22 @@ function openVacationForm(existing){
       var capNewTotal = alreadyLogged + (e-s);
       if(capNewTotal > ADMINISTRATION_MONTHLY_CAP_MINUTES){
         var capRemaining = Math.max(0, ADMINISTRATION_MONTHLY_CAP_MINUTES - alreadyLogged);
-        toast("Plafond mensuel atteint : "+minutesLabel(alreadyLogged)+" déjà déclarées pour « Administration » en "+monthLabel(capMonthKey)+" — maximum 39h/mois pour les président(e)s et vice-président(e)s du Conseil de Béziers. Il vous reste "+minutesLabel(capRemaining)+" disponibles ce mois-ci.");
+        toast("Plafond mensuel atteint : "+minutesLabel(alreadyLogged)+" déjà déclarées pour « Présidence CPH » en "+monthLabel(capMonthKey)+" — maximum 39h/mois pour les président(e)s et vice-président(e)s du Conseil de Béziers. Il vous reste "+minutesLabel(capRemaining)+" disponibles ce mois-ci.");
         actEndF.focus();
         return;
       }
     }
 
-    /* Plafond annuel "Administration", président(e)s/vice-président(e)s
-       de section (tout CPH) — voir administrationYearlyCapAppliesToProfile
+    /* Plafond annuel « Présidence section », président(e)s/vice-président(e)s
+       de section (tout CPH) — voir presidenceSectionYearlyCapAppliesToProfile
        ci-dessus. Calculé sur l'année de la DATE de la vacation. */
-    if(n && n.id==="administration" && administrationYearlyCapAppliesToProfile(state.profile)){
+    if(n && n.id===PRESIDENCE_SECTION_NATURE_ID && presidenceSectionYearlyCapAppliesToProfile(state.profile)){
       var entryYear = (dateInput.value || todayISO()).slice(0,4);
-      var alreadyLoggedYear = administrationMinutesLoggedInYear(entryYear, isEdit ? draft.id : null);
+      var alreadyLoggedYear = presidenceSectionMinutesLoggedInYear(entryYear, isEdit ? draft.id : null);
       var yearNewTotal = alreadyLoggedYear + (e-s);
-      var yearCap = administrationYearlyCapMinutesForProfile(state.profile);
-      var yearCapLabel = administrationMonthlyCapAppliesToProfile(state.profile)
-        ? "473h/an (cumul des plafonds président(e)/vice-président(e) de section ET du Conseil de Béziers)"
-        : "5h/an pour les président(e)s et vice-président(e)s de section";
-      if(yearNewTotal > yearCap){
-        var yearRemaining = Math.max(0, yearCap - alreadyLoggedYear);
-        toast("Plafond annuel atteint : "+minutesLabel(alreadyLoggedYear)+" déjà déclarées pour « Administration » en "+entryYear+" — maximum "+yearCapLabel+". Il vous reste "+minutesLabel(yearRemaining)+" disponibles cette année.");
+      if(yearNewTotal > PRESIDENCE_SECTION_YEARLY_CAP_MINUTES){
+        var yearRemaining = Math.max(0, PRESIDENCE_SECTION_YEARLY_CAP_MINUTES - alreadyLoggedYear);
+        toast("Plafond annuel atteint : "+minutesLabel(alreadyLoggedYear)+" déjà déclarées pour « Présidence section » en "+entryYear+" — maximum 5h/an pour les président(e)s et vice-président(e)s de section. Il vous reste "+minutesLabel(yearRemaining)+" disponibles cette année.");
         actEndF.focus();
         return;
       }
@@ -14937,6 +15524,7 @@ function renderChecklistItem(stepId, label){
       var idx = gs.checked.indexOf(itemKey);
       if(e.target.checked && idx===-1) gs.checked.push(itemKey);
       if(!e.target.checked && idx!==-1) gs.checked.splice(idx,1);
+      gs.lastCheckAt = new Date().toISOString();
       saveState();
       row.classList.toggle("checked", e.target.checked);
       updateGuideProgress();
@@ -14975,10 +15563,10 @@ function updateGuideProgress(){
       chip.setAttribute("aria-label", "Étape "+chip.textContent+" : "+step.title+(isDone ? " (terminée)" : ""));
     }
   });
-  var fill = document.getElementById("guide-progress-fill");
-  var label = document.getElementById("guide-progress-label");
-  if(fill) fill.style.width = (totalKeys ? Math.round(doneKeys/totalKeys*100) : 0)+"%";
-  if(label) label.textContent = doneKeys+" / "+totalKeys+" points vérifiés";
+  /* Barre de progression supprimée (C3, 19/12/2026, choix de l'utilisateur) :
+     elle comptait toutes les variantes et n'atteignait jamais 100 %. Les
+     pastilles et les étapes barrées restent. */
+  if(typeof guideResumeRefresh==="function") guideResumeRefresh();
 }
 
 /* Intertitres de présentation du guide BJ (choix de l'utilisateur, revue
@@ -14986,10 +15574,53 @@ function updateGuideProgress(){
 var GUIDE_GROUPS = {
   bj: [
     {from:0, to:4, label:"Avant et ouverture"},
-    {from:5, to:15, label:"Incidents possibles"},
+    {from:5, to:15, label:"Incidents possibles", resumeSkip:true},
     {from:16, to:18, label:"Fin d'audience"}
   ]
 };
+/* « Reprendre » (C3, 19/12/2026, choix de l'utilisateur) :
+   - l'étape de la dernière case cochée (gs.checked garde l'ordre des
+     coches), si elle n'est pas terminée ;
+   - sinon l'étape suivante du déroulé normal, incidents sautés (pour le
+     BJ : après la 5, la 17) ;
+   - un incident terminé ramène à la dernière étape du déroulé normal
+     touchée, avec la même règle (à défaut, l'étape normale qui suit) ;
+   - proposé seulement le jour de la dernière coche ; sinon, invitation à
+     une nouvelle audience. Renvoie l'index de l'étape, ou -1. */
+var guideResumeRefresh = null;
+function guideStepDone(step, gs){
+  var keys = stepItemKeys(step);
+  return keys.length>0 && keys.every(function(k){ return gs.checked.indexOf(k)!==-1; });
+}
+function guideSkipOnResume(guideKey, i){
+  return (GUIDE_GROUPS[guideKey]||[]).some(function(g){ return g.resumeSkip && i>=g.from && i<=g.to; });
+}
+function guideNextNormalStep(guideKey, steps, i){
+  for(var j=i+1; j<steps.length; j++){ if(!guideSkipOnResume(guideKey, j)) return j; }
+  return -1;
+}
+function guideResumeIndex(guideKey, steps, gs){
+  var pos = {};
+  steps.forEach(function(st, i){ pos[st.id] = i; });
+  var touched = [];
+  (gs.checked||[]).forEach(function(k){ var id = String(k).split("::")[0]; if(pos[id]!=null) touched.push(pos[id]); });
+  if(!touched.length) return -1;
+  function fromStep(i){ return guideStepDone(steps[i], gs) ? guideNextNormalStep(guideKey, steps, i) : i; }
+  var last = touched[touched.length-1];
+  if(!guideStepDone(steps[last], gs)) return last;
+  if(guideSkipOnResume(guideKey, last)){
+    for(var t=touched.length-1; t>=0; t--){
+      if(!guideSkipOnResume(guideKey, touched[t])) return fromStep(touched[t]);
+    }
+  }
+  return guideNextNormalStep(guideKey, steps, last);
+}
+function localDateOfISO(iso){
+  var d = iso ? new Date(iso) : null;
+  if(!d || isNaN(d)) return null;
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
 /* Tout le texte d'une étape, pour la recherche : paragraphes, listes,
    sous-cas, et code + titre des articles cités (refs). */
 function guideStepText(step){
@@ -15031,17 +15662,14 @@ function renderGuide(root, guideKey){
     ));
   }
 
+  var resumeBox = h("div", {id:"guide-resume"});
   root.appendChild(h("div", {class:"panel", style:"margin-bottom:16px"},
-    h("div", {style:"display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"},
-      h("span", {style:"font-size:.8rem;font-weight:600"}, "Progression de l’audience"),
-      h("span", {id:"guide-progress-label", style:"font-size:.74rem;color:var(--text-muted)"}, "")
-    ),
-    h("div", {class:"progress-track"}, h("div", {id:"guide-progress-fill", class:"progress-fill", style:"width:0%"})),
-    h("button", {class:"sheet-btn ghost small", style:"margin-top:12px", onclick:function(){
+    resumeBox,
+    h("button", {class:"sheet-btn ghost small", style:"margin-top:0", onclick:function(){
       openSheet("Nouvelle audience", h("div", null,
         h("p", {class:"lede"}, "Cela remet à zéro les cases cochées pour ce guide. Utile en début de nouvelle audience."),
         h("button", {class:"sheet-btn danger", onclick:function(){
-          gs.checked=[]; gs.startedAt=new Date().toISOString(); saveState(); closeSheet(); render(guideKey);
+          gs.checked=[]; gs.startedAt=new Date().toISOString(); gs.lastCheckAt=null; saveState(); closeSheet(); render(guideKey);
         }}, "Réinitialiser la progression"),
         h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler")
       ));
@@ -15060,6 +15688,26 @@ function renderGuide(root, guideKey){
     c.classList.add("open");
     c.scrollIntoView({behavior:"smooth", block:"start"});
   }
+  guideResumeRefresh = function(){
+    if(currentGuide!==guideKey || !document.body.contains(resumeBox)) return;
+    clear(resumeBox);
+    if(!(gs.checked||[]).length) return;
+    var day = localDateOfISO(gs.lastCheckAt);
+    if(day!==todayISO()){
+      var when = "";
+      if(day){
+        var p = day.split("-");
+        when = "le "+p[2]+"/"+p[1]+(p[0]!==todayISO().slice(0,4) ? "/"+p[0] : "");
+      }
+      resumeBox.appendChild(h("p", {class:"footnote", style:"margin:0 0 10px"},
+        (when ? "Cases cochées "+when : "Des cases restent cochées d’une audience précédente")+" — nouvelle audience ?"));
+      return;
+    }
+    var t = guideResumeIndex(guideKey, steps, gs);
+    if(t<0) return;
+    resumeBox.appendChild(h("button", {type:"button", class:"sheet-btn primary", style:"margin:0 0 10px", onclick:function(){ openStep(steps[t].id); }},
+      "Reprendre : étape "+(t+1)+" — "+steps[t].title));
+  };
   var chips = h("div", {class:"guide-chips", role:"navigation", "aria-label":"Sommaire des étapes"});
   steps.forEach(function(step, i){
     chips.appendChild(h("button", {type:"button", class:"guide-chip", id:"guidechip-"+step.id, title:step.title, onclick:function(){ openStep(step.id); }}, String(i+1)));
@@ -16367,7 +17015,13 @@ var OTHER_SECTION_ID = "__other-section__";
    openAudienceDetail), pour ne jamais dupliquer cette résolution. */
 function resolveMemberNameIn(members, id){
   if(!id) return "";
-  if(id==="__self__") return "Moi-même"+(fullName(state.profile) ? " — "+fullName(state.profile)+collegeSuffix(state.profile.college) : "");
+  if(id==="__self__") return isSectionOfficerProfile()
+    ? "Moi-même"+(fullName(state.profile) ? " — "+fullName(state.profile)+collegeSuffix(state.profile.college) : "")
+    : "Président(e) ou vice-président(e) de section";
+  if(id && id===state.profile.memberId && isSectionOfficerProfile()){
+    var meM = members.filter(function(x){ return x.id===id; })[0];
+    if(meM) return "Moi-même — "+memberDisplayName(meM)+collegeSuffix(meM.college);
+  }
   if(id===OTHER_SECTION_ID) return "Autre section";
   var m = members.filter(function(x){ return x.id===id; })[0];
   return m ? memberDisplayName(m)+collegeSuffix(m.college) : "(Conseiller supprimé)";
@@ -16378,7 +17032,13 @@ function resolveMemberName(id){ return resolveMemberNameIn(state.sectionMembers,
    autres conseillers, sans la mention « Moi-même ». */
 function resolveMemberNameForPrint(id){
   if(!id) return "";
-  if(id==="__self__") return (memberDisplayName({nom:state.profile.nom, prenom:state.profile.prenom}) || "Moi-même")+collegeSuffix(state.profile.college);
+  if(id==="__self__") return isSectionOfficerProfile()
+    ? (memberDisplayName({nom:state.profile.nom, prenom:state.profile.prenom}) || "Moi-même")+collegeSuffix(state.profile.college)
+    : "Président(e) ou vice-président(e) de section";
+  if(id && id===state.profile.memberId){
+    var meP = state.sectionMembers.filter(function(x){ return x.id===id; })[0];
+    if(meP) return memberDisplayName(meP)+collegeSuffix(meP.college);
+  }
   return resolveMemberName(id);
 }
 
@@ -16386,6 +17046,118 @@ function planningDateLabel(dateStr){
   var label = parseISODate(dateStr).toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
+
+/* =================================================================
+   JOURS FÉRIÉS (point B2, décembre 2026)
+   ------------------------------------------------------------------
+   Calcul local, sans aucun service extérieur (choix de l'utilisateur) :
+   les 11 fêtes légales de l'article L3133-1 du code du travail, Pâques
+   étant calculé (algorithme grégorien dit de Meeus/Jones/Butcher).
+   Vérifié le 19/12/2026 contre la liste officielle de l'État
+   (calendrier.api.gouv.fr, zone métropole), années 2006 à 2031.
+   Seuls les jours fériés de métropole sont pris en compte : l'application
+   sert le CPH de Béziers. Demande de l'utilisateur (19/12/2026) : si elle
+   est un jour étendue à d'autres conseils, ajouter ceux d'Alsace-Moselle
+   (Vendredi saint, 26 décembre) et d'outre-mer (abolition de l'esclavage).
+   Usages :
+   - Délais de prescription : avertissement quand la date limite tombe un
+     samedi, un dimanche ou un jour férié, SANS report au jour ouvrable
+     suivant (art. 2229 C. civ. ; Cass. 2e civ., 7 avril 2016, n° 15-12.960 ;
+     Cass. 1re civ., 12 décembre 2018, n° 17-25.697 : les articles 641 et
+     642 CPC ne s'appliquent pas à la prescription) ;
+   - Planning : avertissement non bloquant sous les champs de date (le
+     bouton devient « Enregistrer quand même ») et pastille « Férié » dans
+     les listes d'audiences.
+   ================================================================= */
+var HOLIDAY_CACHE = {};
+function easterSunday(y){
+  var a = y % 19, b = Math.floor(y/100), c = y % 100, d = Math.floor(b/4), e = b % 4;
+  var f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3), hh = (19*a+b-d-g+15) % 30;
+  var i = Math.floor(c/4), k = c % 4, l = (32+2*e+2*i-hh-k) % 7, m = Math.floor((a+11*hh+22*l)/451);
+  var month = Math.floor((hh+l-7*m+114)/31), day = ((hh+l-7*m+114) % 31) + 1;
+  return new Date(y, month-1, day);
+}
+function holidaysOfYear(y){
+  if(HOLIDAY_CACHE[y]) return HOLIDAY_CACHE[y];
+  var map = {};
+  function iso(dt){ return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); }
+  /* Deux fêtes le même jour (ex. Ascension un 1er mai) : noms réunis. */
+  function add(key, name){ map[key] = map[key] ? map[key]+" et "+name : name; }
+  function fixed(mo, da){ return y+"-"+String(mo).padStart(2,"0")+"-"+String(da).padStart(2,"0"); }
+  var e = easterSunday(y);
+  function fromEaster(n){ return iso(new Date(e.getFullYear(), e.getMonth(), e.getDate()+n)); }
+  add(fixed(1,1), "Jour de l’an");
+  add(fromEaster(1), "Lundi de Pâques");
+  add(fixed(5,1), "Fête du Travail");
+  add(fixed(5,8), "Victoire 1945");
+  add(fromEaster(39), "Ascension");
+  add(fromEaster(50), "Lundi de Pentecôte");
+  add(fixed(7,14), "Fête nationale");
+  add(fixed(8,15), "Assomption");
+  add(fixed(11,1), "Toussaint");
+  add(fixed(11,11), "Armistice 1918");
+  add(fixed(12,25), "Noël");
+  HOLIDAY_CACHE[y] = map;
+  return map;
+}
+function holidayName(iso){
+  if(!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  return holidaysOfYear(Number(iso.slice(0,4)))[iso] || null;
+}
+/* Jour non ouvrable : {kind:"ferie"|"samedi"|"dimanche", label} ou null.
+   label se lit après « est » : « un dimanche », « un jour férié (Toussaint) »,
+   « un dimanche, jour férié (Toussaint) ». */
+function nonWorkingDay(iso){
+  if(!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  var n = holidayName(iso);
+  var wd = parseISODate(iso).getDay();
+  var we = wd===6 ? "un samedi" : (wd===0 ? "un dimanche" : null);
+  if(n) return {kind:"ferie", label: we ? we+", jour férié ("+n+")" : "un jour férié ("+n+")"};
+  if(we) return {kind: wd===6 ? "samedi" : "dimanche", label: we};
+  return null;
+}
+function holidayBadge(iso){
+  var n = holidayName(iso);
+  return n ? h("span", {class:"badge amber holiday-badge", title:"Jour férié : "+n}, "Férié") : null;
+}
+/* Avertissement non bloquant sous un ou plusieurs champs de date : un
+   bandeau sous chaque champ dont la date est un jour férié ; le bouton
+   d'enregistrement relié par bindButton() affiche alors « Enregistrer
+   quand même », puis reprend son libellé d'origine. Rien n'est empêché. */
+function attachHolidayWarnings(inputs){
+  var items = inputs.map(function(inp){
+    var warn = h("div", {class:"banner holiday-warn", role:"status", style:"display:none"});
+    inp.insertAdjacentElement("afterend", warn);
+    return {inp:inp, warn:warn};
+  });
+  var btn = null, btnLabel = "";
+  function refresh(){
+    var any = false;
+    items.forEach(function(it){
+      var n = holidayName(it.inp.value);
+      clear(it.warn);
+      if(n){
+        any = true;
+        it.warn.appendChild(h("span", null, h("b", null, "Jour férié : "),
+          "le "+planningDateLabel(it.inp.value).toLowerCase()+" ("+n+")."));
+        it.warn.style.display = "";
+      } else {
+        it.warn.style.display = "none";
+      }
+    });
+    if(btn) btn.textContent = any ? "Enregistrer quand même" : btnLabel;
+  }
+  items.forEach(function(it){
+    it.inp.addEventListener("input", refresh);
+    it.inp.addEventListener("change", refresh);
+  });
+  refresh();
+  return {
+    bindButton: function(b){ if(!b) return; btn = b; btnLabel = b.textContent; refresh(); },
+    refresh: refresh
+  };
+}
+
 
 /* =================================================================
    MES INDISPONIBILITÉS (décembre 2026)
@@ -16655,6 +17427,7 @@ function openPlanningForm(existing, defaultType, prefill){
   form.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Date"));
   var dateInput = h("input", {type:"date", value:draft.date});
   form.appendChild(dateInput);
+  var holidayWarn = attachHolidayWarnings([dateInput]), saveBtn = null;   /* jours fériés (B2) */
 
   /* Le collège n'est plus un choix pour une NOUVELLE date : elle est
      toujours créée dans le collège renseigné dans les paramètres. Lors de
@@ -16675,12 +17448,28 @@ function openPlanningForm(existing, defaultType, prefill){
 
   var presidentSel = null, assesseurSels = [];
 
+  /* « Moi-même » (correctif du 19/12/2026) : la valeur enregistrée est la
+     FICHE de la personne (state.profile.memberId), plus jamais "__self__",
+     que les autres appareils lisaient comme « soi-même ». Sans fiche liée
+     (cas qui ne devrait pas exister pour un(e) P/VP, dont le rôle vient de
+     sa fiche), l'ancien fonctionnement est conservé. Une audience déjà
+     enregistrée avec "__self__" et rattachée à cet appareil (voir
+     legacySelfSeatOwner) est reprise avec la fiche. */
+  var selfValue = state.profile.memberId || "__self__";
+  function selfSeat(v){
+    return (v==="__self__" && state.profile.memberId && legacySelfSeatOwner(draft, state.sectionMembers)===state.profile.memberId) ? state.profile.memberId : v;
+  }
+  draft.president = selfSeat(draft.president);
+  draft.assesseurs = (draft.assesseurs||[]).map(selfSeat);
+
   function roleSelect(candidates, typeId, allowSelf){
     var opts = [ h("option", {value:"", selected:"selected"}, "— Choisir —") ];
     if(allowSelf){
-      opts.push(h("option", {value:"__self__"}, "Moi-même — "+(fullName(state.profile)||"vous")));
+      opts.push(h("option", {value:selfValue}, "Moi-même — "+(fullName(state.profile)||"vous")));
     }
     candidates.forEach(function(c){
+      /* Sa propre fiche n'est pas proposée en double de « Moi-même ». */
+      if(allowSelf && c.id===selfValue) return;
       opts.push(h("option", {value:c.id}, candidateOptionLabel(c, typeId)));
     });
     opts.push(h("option", {value:OTHER_SECTION_ID}, "Autre section"));
@@ -16696,14 +17485,14 @@ function openPlanningForm(existing, defaultType, prefill){
     if(!allowSelf) return;
     var selects = [presidentSel].concat(assesseurSels).filter(Boolean);
     var holder = null;
-    selects.forEach(function(sel){ if(sel.value==="__self__") holder = sel; });
+    selects.forEach(function(sel){ if(sel.value===selfValue) holder = sel; });
     selects.forEach(function(sel){
-      var opt = sel.querySelector('option[value="__self__"]');
+      var opt = sel.querySelector('option[value="'+(window.CSS && CSS.escape ? CSS.escape(selfValue) : selfValue)+'"]');
       if(sel===holder) return;
       if(holder){
         if(opt) opt.remove();
       } else if(!opt){
-        var newOpt = h("option", {value:"__self__"}, "Moi-même — "+(fullName(state.profile)||"vous"));
+        var newOpt = h("option", {value:selfValue}, "Moi-même — "+(fullName(state.profile)||"vous"));
         sel.insertBefore(newOpt, sel.options[1] || null);
       }
     });
@@ -16721,7 +17510,7 @@ function openPlanningForm(existing, defaultType, prefill){
        sont déjà placés sur l'audience (signalés). */
     var avail = candidatesAvailableOn(candidates, state.indisponibilites, dateInput.value, [draft.president].concat(draft.assesseurs||[]));
     candidates = avail.list;
-    if(allowSelf && isUnavailableOn(state.indisponibilites, state.profile.memberId, dateInput.value) && [draft.president].concat(draft.assesseurs||[]).indexOf("__self__")===-1) allowSelf = false;
+    if(allowSelf && isUnavailableOn(state.indisponibilites, state.profile.memberId, dateInput.value) && [draft.president].concat(draft.assesseurs||[]).indexOf(selfValue)===-1) allowSelf = false;
 
     if(candidates.length===0){
       rolesBox.appendChild(h("div", {class:"footnote"}, "Aucun conseiller enregistré dans ce collège — ajoutez-le d’abord dans « Acteurs de ma section »."));
@@ -16761,13 +17550,13 @@ function openPlanningForm(existing, defaultType, prefill){
 
     /* Pré-sélection des valeurs existantes, une fois les menus reconstruits. */
     if(presidentSel){
-      if(draft.president && (draft.president==="__self__" || draft.president===OTHER_SECTION_ID || candidates.some(function(c){ return c.id===draft.president; }))){
+      if(draft.president && ((allowSelf && draft.president===selfValue) || draft.president==="__self__" || draft.president===OTHER_SECTION_ID || candidates.some(function(c){ return c.id===draft.president; }))){
         presidentSel.value = draft.president;
       }
     }
     assesseurSels.forEach(function(sel, i){
       var val = draft.assesseurs[i];
-      if(val && (val==="__self__" || val===OTHER_SECTION_ID || candidates.some(function(c){ return c.id===val; }))){
+      if(val && ((allowSelf && val===selfValue) || val==="__self__" || val===OTHER_SECTION_ID || candidates.some(function(c){ return c.id===val; }))){
         sel.value = val;
       }
     });
@@ -16788,7 +17577,7 @@ function openPlanningForm(existing, defaultType, prefill){
   updateRoles();
 
   var actions = h("div", {style:"margin-top:18px"});
-  actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
+  actions.appendChild(saveBtn = h("button", {class:"sheet-btn primary", onclick:function(){
     if(!dateInput.value){ toast("Choisissez une date."); return; }
 
     var picked = [];
@@ -16832,6 +17621,7 @@ function openPlanningForm(existing, defaultType, prefill){
     scheduleSectionAutoPush();
     toast(isEdit ? "Date modifiée." : "Date ajoutée.");
   }}, isEdit ? "Enregistrer les modifications" : "Ajouter la date"));
+  holidayWarn.bindButton(saveBtn);
   if(isEdit){
     actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
       state.planning = state.planning.filter(function(p){ return p.id!==draft.id; });
@@ -16869,7 +17659,7 @@ function resolveMemberForExport(id){
      SES PROPRES audiences par son nom — ce cas ne concerne jamais personne
      de ce planning-ci. */
   if(id===OTHER_SECTION_ID) return null;
-  if(id==="__self__") return { nom: state.profile.nom||"", prenom: state.profile.prenom||"" };
+  if(id==="__self__") return isSectionOfficerProfile() ? { nom: state.profile.nom||"", prenom: state.profile.prenom||"" } : null;
   var m = state.sectionMembers.filter(function(x){ return x.id===id; })[0];
   return m ? { nom: m.nom||"", prenom: m.prenom||"" } : null;
 }
@@ -19752,6 +20542,7 @@ function openManualPlanningForm(existing){
   body.appendChild(h("label", {class:"field-label"}, "Date"));
   var dateInput = h("input", {type:"date", value:draft.date});
   body.appendChild(dateInput);
+  var holidayWarn = attachHolidayWarnings([dateInput]), saveBtn = null;   /* jours fériés (B2) */
 
   body.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Nature"));
   var typeSel = h("select", null, MANUAL_PLANNING_TYPES.map(function(t){
@@ -19794,7 +20585,7 @@ function openManualPlanningForm(existing){
   body.appendChild(notesIn);
 
   var actions = h("div", {style:"margin-top:18px"});
-  actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
+  actions.appendChild(saveBtn = h("button", {class:"sheet-btn primary", onclick:function(){
     if(!dateInput.value){ toast("Choisissez une date."); return; }
     if(sectionSel && !sectionSel.value){ toast("Choisissez la section d’accueil."); return; }
     var entry = sanitizeManualPlanningEntry({
@@ -19813,6 +20604,7 @@ function openManualPlanningForm(existing){
     render("mon-planning");
     toast(isEdit ? "Entrée modifiée." : "Entrée ajoutée.");
   }}, isEdit ? "Enregistrer les modifications" : "Ajouter l’entrée"));
+  holidayWarn.bindButton(saveBtn);
   if(isEdit){
     actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
       state.planningPersonnel = state.planningPersonnel.filter(function(e){ return e.id!==draft.id; });
@@ -19970,7 +20762,7 @@ renderers["mon-planning"] = function(root){
           else openMyPlanningEntryDetail(e);
         }},
           h("div", {class:"rc-main"},
-            h("div", {class:"rc-title"}, planningDateLabel(e.date)),
+            h("div", {class:"rc-title"}, planningDateLabel(e.date), holidayBadge(e.date)),
             h("div", {class:"rc-sub"}, sub)
           ),
           icon("ic-chev", "chev")
@@ -20016,6 +20808,11 @@ renderers["mon-planning"] = function(root){
     h("button", {class:"sheet-btn ghost small", onclick:openMyPlanningPrintSheet}, "Imprimer")
   ));
   root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:exportUpcomingAudiencesIcs}, "Ajouter mes audiences à venir à mon agenda"));
+  /* Agenda par abonnement (B5) : seulement avec une section et une fiche. */
+  if(state.sync && state.sync.sectionCode && state.profile.memberId){
+    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:openCalendarFeedSheet},
+      state.calendarFeed ? "Mon agenda mis à jour automatiquement" : "Abonner mon agenda (mise à jour automatique)"));
+  }
   /* Mes indisponibilités (décembre 2026). */
   if(state.sync && state.sync.sectionCode){
     var nInd = myUnavailabilities().filter(function(x){ return indispoEnd(x) >= todayISO(); }).length;
@@ -20167,7 +20964,8 @@ renderers["planification"] = function(root){
         h("div", {class:"rc-main"},
           h("div", {class:"rc-title"},
             incomplete ? h("span", {class:"warn-blink", title:"Conseiller manquant"}, "⚠ ") : null,
-            planningDateLabel(g.date)
+            planningDateLabel(g.date),
+            holidayBadge(g.date)
           ),
           h("div", {class:"rc-sub"}, (incomplete ? "Conseiller manquant · " : "") + sub + (roles.length ? " · "+roles.join(" · ") : ""))
         ),
@@ -20384,6 +21182,7 @@ function openDeliberationForm(planningEntryId, existingId){
   form.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Date du délibéré"));
   var delibereIn = h("input", {type:"date", min: rec.date, value: existing ? existing.dateDelibere : ""});
   form.appendChild(delibereIn);
+  var holidayWarn = attachHolidayWarnings([prononceIn, delibereIn]), saveBtn = null;   /* jours fériés (B2) */
   var bornesInfo = h("div", {class:"footnote", style:"margin-top:4px"});
   form.appendChild(bornesInfo);
   var remiseInfo = h("div", {class:"footnote", style:"margin-top:10px"});
@@ -20415,7 +21214,7 @@ function openDeliberationForm(planningEntryId, existingId){
     return null;
   }
 
-  form.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:16px", onclick:function(){
+  form.appendChild(saveBtn = h("button", {class:"sheet-btn accent", style:"margin-top:16px", onclick:function(){
     var rgNumero = padRg8(numeroIn.value);
     numeroIn.value = rgNumero;
     var err = validationError(rgNumero);
@@ -20440,6 +21239,7 @@ function openDeliberationForm(planningEntryId, existingId){
     closeSheet();
     saveAndPushDeliberations(existing ? "Dossier modifié" : "Dossier créé", "Le dossier");
   }}, existing ? "Enregistrer" : "Créer le dossier"));
+  holidayWarn.bindButton(saveBtn);
 
   if(existing){
     form.appendChild(h("button", {class:"sheet-btn danger", style:"margin-top:8px", onclick:function(){
@@ -20616,6 +21416,7 @@ function openSysadminDeliberationForm(planningEntryId, existingId, reRenderScree
   form.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Date du délibéré"));
   var delibereIn = h("input", {type:"date", min: rec.date, value: existing ? existing.dateDelibere : ""});
   form.appendChild(delibereIn);
+  var holidayWarn = attachHolidayWarnings([prononceIn, delibereIn]), saveBtn = null;   /* jours fériés (B2) */
   var bornesInfo = h("div", {class:"footnote", style:"margin-top:4px"});
   form.appendChild(bornesInfo);
   var remiseInfo = h("div", {class:"footnote", style:"margin-top:10px"});
@@ -20648,7 +21449,7 @@ function openSysadminDeliberationForm(planningEntryId, existingId, reRenderScree
   }
 
   var targetScreen = reRenderScreen || navStack[navStack.length-1];
-  form.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:16px", onclick:function(){
+  form.appendChild(saveBtn = h("button", {class:"sheet-btn accent", style:"margin-top:16px", onclick:function(){
     var rgNumero = padRg8(numeroIn.value);
     numeroIn.value = rgNumero;
     var err = validationError(rgNumero);
@@ -20675,6 +21476,7 @@ function openSysadminDeliberationForm(planningEntryId, existingId, reRenderScree
     scheduleAdminAutoPush();
     toast(existing ? "Dossier modifié." : "Dossier créé.");
   }}, existing ? "Enregistrer" : "Créer le dossier"));
+  holidayWarn.bindButton(saveBtn);
 
   if(existing){
     form.appendChild(h("button", {class:"sheet-btn danger", style:"margin-top:8px", onclick:function(){
@@ -20770,6 +21572,7 @@ function openAdminAudienceForm(group){
   form.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Date"));
   var dateInput = h("input", {type:"date", value:group.date||""});
   form.appendChild(dateInput);
+  var holidayWarn = attachHolidayWarnings([dateInput]), saveBtn = null;   /* jours fériés (B2) */
 
   form.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Statut"));
   var presidenceSel = h("select", null, COLLEGES.map(function(c){
@@ -20900,7 +21703,7 @@ function openAdminAudienceForm(group){
   }
 
   var actions = h("div", {style:"margin-top:18px"});
-  actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
+  actions.appendChild(saveBtn = h("button", {class:"sheet-btn primary", onclick:function(){
     if(!dateInput.value){ toast("Choisissez une date."); return; }
 
     var picked = [];
@@ -20946,6 +21749,7 @@ function openAdminAudienceForm(group){
     scheduleAdminAutoPush();
     toast(isEdit ? "Date modifiée." : "Date ajoutée.");
   }}, isEdit ? "Enregistrer les modifications" : "Ajouter la date"));
+  holidayWarn.bindButton(saveBtn);
 
   if(isEdit){
     actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
@@ -21091,6 +21895,7 @@ function buildRefereAudienceForm(group, ctx){
   form.appendChild(h("label", {class:"field-label"}, "Date"));
   var dateInput = h("input", {type:"date", value:group.date||""});
   form.appendChild(dateInput);
+  var holidayWarn = attachHolidayWarnings([dateInput]), saveBtn = null;   /* jours fériés (B2) */
 
   form.appendChild(h("label", {class:"field-label", style:"margin-top:14px"}, "Statut"));
   var presidenceSel = h("select", null, COLLEGES.map(function(c){
@@ -21153,7 +21958,7 @@ function buildRefereAudienceForm(group, ctx){
   updateAllRoles();
 
   var actions = h("div", {style:"margin-top:18px"});
-  actions.appendChild(h("button", {class:"sheet-btn primary", onclick:function(){
+  actions.appendChild(saveBtn = h("button", {class:"sheet-btn primary", onclick:function(){
     if(!dateInput.value){ toast("Choisissez une date."); return; }
 
     var picked = [];
@@ -21193,6 +21998,7 @@ function buildRefereAudienceForm(group, ctx){
     closeSheet();
     ctx.onSaved(isEdit);
   }}, isEdit ? "Enregistrer les modifications" : "Ajouter l'audience"));
+  holidayWarn.bindButton(saveBtn);
 
   if(isEdit){
     actions.appendChild(h("button", {class:"sheet-btn danger", onclick:function(){
@@ -21236,7 +22042,8 @@ renderers["referes-planification"] = function(root){
         h("div", {class:"rc-main"},
           h("div", {class:"rc-title"},
             incomplete ? h("span", {class:"warn-blink", title:"Conseiller manquant"}, "⚠ ") : null,
-            planningDateLabel(g.date)
+            planningDateLabel(g.date),
+            holidayBadge(g.date)
           ),
           h("div", {class:"rc-sub"}, (incomplete ? "Conseiller manquant · " : "") + (people || "—"))
         )
@@ -21349,7 +22156,8 @@ renderers["sysadmin-referes-planning"] = function(root){
           h("div", {class:"rc-main"},
             h("div", {class:"rc-title"},
               incomplete ? h("span", {class:"warn-blink", title:"Conseiller manquant"}, "⚠ ") : null,
-              planningDateLabel(g.date)
+              planningDateLabel(g.date),
+              holidayBadge(g.date)
             ),
             h("div", {class:"rc-sub"}, (incomplete ? "Conseiller manquant · " : "") + (people || "—"))
           )
@@ -22204,7 +23012,9 @@ function idccSearch(query){
   return results.map(function(x){ return x.row; });
 }
 
-renderers["idcc-section"] = function(root){
+/* Onglet « Par convention » : recherche locale d'origine (inchangée). */
+var IDCC_SOURCE_NOTE = "Source : arrêté du 7 avril 2025 fixant le tableau de répartition entre les sections du conseil de prud’hommes pour le mandat prud’homal 2026-2029 (JORFTEXT000051444669), version initiale publiée au Journal officiel du 10 avril 2025. La section Encadrement n’est pas rattachée par convention collective : elle regroupe les candidats cadres indépendamment de l’IDCC. Un arrêté modificatif du 14 mai 2025 remplace l’annexe de ce tableau ; ces données n’ont pas encore pu être recoupées avec cette version modifiée.";
+function renderIdccConventionMode(root){
   root.appendChild(h("p", {class:"lede"}, "Retrouvez la section du conseil de prud’hommes à laquelle est rattachée une convention collective, à partir de son numéro IDCC ou d’un mot-clé."));
 
   var searchWrap = h("div", {class:"search-wrap"}, icon("ic-search"), h("input", {type:"text", inputmode:"search", placeholder:"Numéro IDCC (ex. 1596) ou mot-clé…", id:"idcc-search"}));
@@ -22260,8 +23070,331 @@ renderers["idcc-section"] = function(root){
   draw("");
   loadIdccData().catch(function(){});   /* chargée dès l'ouverture de l'outil */
   document.getElementById("idcc-search").addEventListener("input", function(e){ draw(e.target.value); });
+}
 
-  root.appendChild(h("div", {class:"footnote"}, "Source : arrêté du 7 avril 2025 fixant le tableau de répartition entre les sections du conseil de prud’hommes pour le mandat prud’homal 2026-2029 (JORFTEXT000051444669), version initiale publiée au Journal officiel du 10 avril 2025. La section Encadrement n’est pas rattachée par convention collective : elle regroupe les candidats cadres indépendamment de l’IDCC. Un arrêté modificatif du 14 mai 2025 remplace l’annexe de ce tableau ; ces données n’ont pas encore pu être recoupées avec cette version modifiée."));
+/* =================================================================
+   IDENTIFICATION IDCC/SECTION — RECHERCHE PAR ENTREPRISE (B1, décembre 2026)
+   ------------------------------------------------------------------
+   Deuxième onglet de l'outil : à partir du nom ou du SIRET/SIREN de
+   l'employeur, l'API publique « Recherche d'entreprises » de l'État
+   (https://recherche-entreprises.api.gouv.fr, gratuite, sans clé)
+   renvoie les conventions collectives déclarées par chaque
+   établissement, le code NAF et la tranche d'effectif Insee. La section
+   de chaque convention vient de la table locale IDCC_SECTIONS_DATA.
+   Choix de l'utilisateur (19/12/2026) :
+   1. établissements de l'Hérault par défaut ; sinon toute la France,
+      avec un avertissement ;
+   2. effectif : seulement la tranche Insee trouvée (pas de pré-cochage
+      dans le calculateur) ;
+   3. pas de mention sur la transmission à l'écran ;
+   + sous les résultats, une mention « à titre indicatif » : un
+     établissement peut appliquer plusieurs conventions.
+   Seul le texte saisi (nom ou SIRET de l'entreprise) part vers l'API.
+   Rien n'est enregistré : la dernière recherche reste seulement en
+   mémoire, le temps de la session, pour la retrouver en revenant sur
+   l'écran. Les réponses de l'API ne sont pas gardées par le service
+   worker (réponses d'un autre site, type "cors", jamais mises en cache).
+   Paramètres de l'API utilisés : q, departement, per_page (max 25),
+   limite_matching_etablissements (1 à 100). Avec un SIREN/SIRET, l'API
+   ignore les autres filtres : l'Hérault est alors vérifié ici, sur
+   l'adresse de l'établissement. Débit maximal : 7 requêtes/s par
+   adresse IP (429 au-delà) — la recherche part donc sur « Rechercher »
+   ou Entrée, jamais à chaque frappe.
+   ================================================================= */
+var IDCC_MODE = "convention";      // onglet affiché ("convention" | "entreprise"), le temps de la session
+var ENT_API_URL = "https://recherche-entreprises.api.gouv.fr/search";
+var ENT_DEPT = "34";               // Hérault
+var ENT_DEPT_LABEL = "l’Hérault";
+var ENT_PER_PAGE = 10;
+var ENT_ETAB_LIMIT = 20;
+var ENT_TIMEOUT_MS = 12000;
+var entLast = null;                // {input, kind, q, scope, data} : dernière recherche réussie
+var entSeq = 0;                    // ignore les réponses d'une recherche dépassée
+
+/* Tranches d'effectif salarié de l'Insee (nomenclature SIRENE). */
+var INSEE_TRANCHES = {
+  "NN":"aucun salarié déclaré",
+  "00":"0 salarié au 31 décembre (mais des salariés employés dans l’année)",
+  "01":"1 ou 2 salariés", "02":"3 à 5 salariés", "03":"6 à 9 salariés",
+  "11":"10 à 19 salariés", "12":"20 à 49 salariés", "21":"50 à 99 salariés",
+  "22":"100 à 199 salariés", "31":"200 à 249 salariés", "32":"250 à 499 salariés",
+  "41":"500 à 999 salariés", "42":"1 000 à 1 999 salariés", "51":"2 000 à 4 999 salariés",
+  "52":"5 000 à 9 999 salariés", "53":"10 000 salariés et plus"
+};
+
+function entParseQuery(raw){
+  var t = (raw||"").trim().replace(/\s+/g, " ");
+  var digits = t.replace(/[\s.\-]/g, "");
+  if(/^[0-9]+$/.test(digits)){
+    if(digits.length===14) return {kind:"siret", q:digits};
+    if(digits.length===9) return {kind:"siren", q:digits};
+    return {kind:"bad-number", q:digits};
+  }
+  if(t.length<3) return {kind:"too-short", q:t};
+  return {kind:"nom", q:t};
+}
+/* sep : espace ordinaire (texte copié) ou insécable (affichage, pour que
+   le numéro ne soit jamais coupé en fin de ligne). */
+function entFmtSiren(s, sep){ s = String(s||""); sep = sep||" "; return s.length===9 ? s.slice(0,3)+sep+s.slice(3,6)+sep+s.slice(6) : s; }
+function entFmtSiret(s, sep){ s = String(s||""); sep = sep||" "; return s.length===14 ? entFmtSiren(s.slice(0,9), sep)+sep+s.slice(9) : s; }
+function entInDept(et){
+  if(!et) return false;
+  if(et.departement) return String(et.departement)===ENT_DEPT;
+  var cp = String(et.code_postal||"");
+  if(cp) return cp.slice(0,2)===ENT_DEPT;
+  return String(et.commune||"").slice(0,2)===ENT_DEPT;
+}
+function entIdccLookup(idcc){
+  var code = ("0000"+String(idcc||"").trim()).slice(-4);
+  var rows = IDCC_SECTIONS_DATA||[];
+  for(var i=0;i<rows.length;i++){ if(rows[i][0]===code) return rows[i]; }
+  return null;
+}
+
+function entFetch(params){
+  var url = ENT_API_URL+"?"+Object.keys(params).map(function(k){
+    return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);
+  }).join("&");
+  var ctrl = (typeof AbortController!=="undefined") ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ENT_TIMEOUT_MS) : null;
+  return fetch(url, {headers:{"Accept":"application/json"}, signal: ctrl ? ctrl.signal : undefined, credentials:"omit"})
+    .then(function(r){
+      if(timer) clearTimeout(timer);
+      if(r.status===429) throw {entCode:"rate"};
+      if(r.status===400) throw {entCode:"bad-request"};
+      if(!r.ok) throw {entCode:"http", status:r.status};
+      return r.json();
+    }, function(err){
+      if(timer) clearTimeout(timer);
+      throw {entCode: (err && err.name==="AbortError") ? "timeout" : "network"};
+    });
+}
+
+/* Recherche complète : Hérault d'abord (recherche par nom), toute la
+   France sinon. Résout {scope:"dept"|"national"|"number", data}. */
+function entSearch(parsed){
+  var base = {q:parsed.q, per_page:ENT_PER_PAGE, limite_matching_etablissements:ENT_ETAB_LIMIT};
+  if(parsed.kind!=="nom"){
+    return entFetch(base).then(function(d){ return {scope:"number", data:d}; });
+  }
+  var withDept = {}; for(var k in base) withDept[k] = base[k]; withDept.departement = ENT_DEPT;
+  return entFetch(withDept).then(function(d){
+    if(d && d.results && d.results.length) return {scope:"dept", data:d};
+    return entFetch(base).then(function(d2){ return {scope:"national", data:d2}; });
+  });
+}
+
+function entErrorMessage(e){
+  var code = e && e.entCode;
+  if(code==="rate") return "Trop de recherches en peu de temps. Réessayez dans quelques secondes.";
+  if(code==="timeout") return "Le service de recherche des entreprises ne répond pas. Réessayez dans un instant.";
+  if(code==="bad-request") return "Recherche non comprise. Saisissez au moins 3 caractères du nom, ou un SIRET de 14 chiffres.";
+  if(code==="http") return "Le service de recherche des entreprises est momentanément indisponible (erreur "+e.status+"). Réessayez plus tard.";
+  return "Recherche impossible : vérifiez votre connexion internet. La recherche par convention, elle, fonctionne sans connexion.";
+}
+
+/* Établissements à afficher pour une entreprise : ceux de l'Hérault s'il
+   y en a, sinon ceux trouvés (ou le siège), signalés hors département. */
+function entEstablishments(ent, parsed){
+  var seen = {}, list = [];
+  function add(et){ if(et && et.siret && !seen[et.siret]){ seen[et.siret] = true; list.push(et); } }
+  (ent.matching_etablissements||[]).forEach(add);
+  if(parsed.kind==="siret"){
+    var exact = list.filter(function(et){ return et.siret===parsed.q; });
+    if(!exact.length && ent.siege && ent.siege.siret===parsed.q) exact = [ent.siege];
+    if(exact.length) return {list:exact, inDept:entInDept(exact[0])};
+  }
+  var inDept = list.filter(entInDept);
+  if(!inDept.length && ent.siege && entInDept(ent.siege)){ inDept = [ent.siege]; }
+  if(inDept.length){
+    /* Siège d'abord, puis établissements ouverts avant fermés, puis par commune. */
+    inDept.sort(function(a,b){
+      return (b.est_siege?1:0)-(a.est_siege?1:0)
+        || (a.etat_administratif==="F"?1:0)-(b.etat_administratif==="F"?1:0)
+        || String(a.libelle_commune||"").localeCompare(String(b.libelle_commune||""));
+    });
+    return {list:inDept, inDept:true, capped:(ent.matching_etablissements||[]).length>=ENT_ETAB_LIMIT};
+  }
+  if(!list.length && ent.siege) list = [ent.siege];
+  return {list:list.slice(0, 5), inDept:false};
+}
+
+function entConventionRows(ent, et){
+  var name = ent.nom_complet || ent.nom_raison_sociale || "Entreprise";
+  var codes = (et.liste_idcc||[]).filter(function(c, i, arr){ return c && arr.indexOf(c)===i; });
+  var box = h("div", {class:"ent-conv"});
+  if(!codes.length){
+    box.appendChild(h("div", {class:"ent-empty"}, "Aucune convention collective connue pour cet établissement."));
+    return box;
+  }
+  codes.forEach(function(c){
+    var idcc = ("0000"+String(c)).slice(-4);
+    if(idcc==="9999"){
+      box.appendChild(h("div", {class:"ent-empty"}, "Aucune convention collective déclarée (code 9999)."));
+      return;
+    }
+    var row = entIdccLookup(idcc);
+    var siretTxt = et.siret ? ", SIRET "+entFmtSiret(et.siret) : "";
+    if(row){
+      var label = IDCC_SECTION_LABELS[row[2]];
+      box.appendChild(h("div", {class:"row-click", onclick:function(){
+        copyText(name+siretTxt+" : IDCC "+row[0]+" — "+row[1]+" (section "+label+")");
+      }},
+        h("div", {class:"rc-main"},
+          h("div", {class:"rc-title"}, row[1]),
+          h("div", {class:"rc-sub"}, "IDCC "+row[0])
+        ),
+        h("span", {class:"badge "+IDCC_SECTION_BADGES[row[2]]}, label)
+      ));
+    } else {
+      box.appendChild(h("div", {class:"row-click", onclick:function(){
+        copyText(name+siretTxt+" : IDCC "+idcc);
+      }},
+        h("div", {class:"rc-main"},
+          h("div", {class:"rc-title"}, "IDCC "+idcc),
+          h("div", {class:"rc-sub"}, IDCC_SECTIONS_DATA ? "Absente du tableau de répartition des sections" : "Section non disponible : la liste des conventions n’a pas pu être chargée")
+        )
+      ));
+    }
+  });
+  return box;
+}
+
+function entCard(ent, parsed, scope){
+  var card = h("div", {class:"panel ent-card"});
+  var name = ent.nom_complet || ent.nom_raison_sociale || "Entreprise sans nom";
+  var head = h("div", {class:"ent-head"},
+    h("div", {class:"ent-name"}, name),
+    ent.etat_administratif==="C" ? h("span", {class:"badge red"}, "Cessée") : null
+  );
+  card.appendChild(head);
+  var meta = ["SIREN\u00A0"+entFmtSiren(ent.siren, "\u00A0")];
+  if(ent.activite_principale) meta.push("NAF "+ent.activite_principale);
+  card.appendChild(h("div", {class:"ent-meta"}, meta.join(" · ")));
+  var tr = ent.tranche_effectif_salarie;
+  var trLabel = tr && INSEE_TRANCHES[tr] ? INSEE_TRANCHES[tr] : null;
+  card.appendChild(h("div", {class:"ent-meta"},
+    trLabel
+      ? "Effectif (Insee"+(ent.annee_tranche_effectif_salarie ? ", "+ent.annee_tranche_effectif_salarie : "")+") : "+trLabel
+      : "Effectif : tranche non renseignée à l’Insee"));
+
+  var etabs = entEstablishments(ent, parsed);
+  if(!etabs.inDept && scope!=="national"){
+    card.appendChild(h("div", {class:"banner ent-warn", role:"note"}, h("span", null,
+      parsed.kind==="siret"
+        ? "Cet établissement n’est pas situé dans "+ENT_DEPT_LABEL+". Vérifiez qu’il s’agit bien de celui où travaillait le salarié."
+        : "Aucun établissement dans "+ENT_DEPT_LABEL+" n’a été trouvé pour cette entreprise : établissements situés ailleurs en France.")));
+  }
+  etabs.list.forEach(function(et){
+    var title = (et.est_siege ? "Siège" : "Établissement")+(et.libelle_commune ? " — "+et.libelle_commune : "");
+    var etab = h("div", {class:"ent-etab"},
+      h("div", {class:"ent-etab-title"}, title,
+        et.etat_administratif==="F" || et.etat_administratif==="C" ? h("span", {class:"badge red", style:"margin-left:8px"}, "Fermé") : null),
+      et.adresse ? h("div", {class:"ent-etab-sub"}, et.adresse) : null,
+      et.siret ? h("div", {class:"ent-etab-sub"}, "SIRET\u00A0"+entFmtSiret(et.siret, "\u00A0")) : null,
+      entConventionRows(ent, et)
+    );
+    card.appendChild(etab);
+  });
+  if(etabs.capped){
+    card.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "D’autres établissements peuvent exister dans "+ENT_DEPT_LABEL+" : ajoutez la commune à la recherche, ou saisissez le SIRET."));
+  }
+  return card;
+}
+
+function entRenderResults(box, res, parsed){
+  clear(box);
+  var data = res.data || {};
+  var results = data.results || [];
+  if(!results.length){
+    box.appendChild(h("p", {class:"lede"}, parsed.kind==="nom"
+      ? "Aucune entreprise trouvée, ni dans "+ENT_DEPT_LABEL+" ni dans le reste de la France. Vérifiez l’orthographe, ou saisissez le SIRET."
+      : "Aucune entreprise trouvée pour ce numéro. Vérifiez le "+(parsed.kind==="siret" ? "SIRET (14 chiffres)" : "SIREN (9 chiffres)")+"."));
+    return;
+  }
+  if(res.scope==="national"){
+    box.appendChild(h("div", {class:"banner", role:"note"}, h("span", null,
+      h("b", null, "Aucune entreprise trouvée dans "+ENT_DEPT_LABEL+". "),
+      "Les résultats ci-dessous portent sur toute la France : vérifiez qu’il s’agit bien de l’employeur concerné.")));
+  }
+  results.forEach(function(ent){ box.appendChild(entCard(ent, parsed, res.scope)); });
+  var total = data.total_results || results.length;
+  if(total>results.length){
+    box.appendChild(h("div", {class:"footnote", style:"margin-top:10px"},
+      results.length+" entreprises affichées sur "+total.toLocaleString("fr-FR")+". Précisez la recherche (nom exact, commune) ou saisissez le SIRET."));
+  }
+  box.appendChild(h("div", {class:"calc-note ent-indicatif", role:"note"},
+    h("b", null, "À titre indicatif. "),
+    "Un établissement peut appliquer plusieurs conventions collectives : vérifiez au dossier celle qui s’applique au salarié (contrat de travail, bulletins de paie)."));
+}
+
+function renderIdccEntrepriseMode(root){
+  root.appendChild(h("p", {class:"lede"}, "Retrouvez les conventions collectives déclarées par un employeur, et la section correspondante, à partir de son nom ou de son numéro SIRET."));
+  var input = h("input", {type:"text", inputmode:"search", enterkeyhint:"search", autocomplete:"off", spellcheck:"false",
+    placeholder:"Nom de l’entreprise ou SIRET…", id:"ent-search", "aria-label":"Nom de l’entreprise ou SIRET"});
+  var btn = h("button", {type:"submit", class:"sheet-btn primary small ent-go"}, "Rechercher");
+  var form = h("form", {class:"ent-form", role:"search", onsubmit:function(e){ e.preventDefault(); run(); }},
+    h("div", {class:"search-wrap", style:"margin-bottom:0; flex:1; min-width:0"}, icon("ic-search"), input),
+    btn);
+  root.appendChild(form);
+  root.appendChild(h("div", {class:"footnote", style:"margin:6px 0 14px"}, "Pour affiner, ajoutez la commune au nom de l’entreprise (par exemple « nom Béziers »). Les établissements de "+ENT_DEPT_LABEL+" sont recherchés en premier."));
+  var box = h("div", {"aria-live":"polite"});
+  root.appendChild(box);
+
+  function setBusy(b){
+    btn.disabled = b;
+    btn.textContent = b ? "Recherche…" : "Rechercher";
+  }
+  function run(){
+    var parsed = entParseQuery(input.value);
+    clear(box);
+    if(!parsed.q){ box.appendChild(h("p", {class:"lede"}, "Saisissez le nom de l’entreprise ou son numéro SIRET.")); return; }
+    if(parsed.kind==="too-short"){ box.appendChild(h("p", {class:"lede"}, "Saisissez au moins 3 caractères du nom de l’entreprise.")); return; }
+    if(parsed.kind==="bad-number"){ box.appendChild(h("p", {class:"lede"}, "Un SIRET compte 14 chiffres (un SIREN, 9). Vérifiez le numéro saisi ("+parsed.q.length+" chiffres).")); return; }
+    if(typeof navigator!=="undefined" && navigator.onLine===false){
+      box.appendChild(h("p", {class:"lede"}, "La recherche par entreprise a besoin d’une connexion internet. La recherche par convention, elle, fonctionne sans connexion."));
+      return;
+    }
+    var seq = ++entSeq;
+    setBusy(true);
+    box.appendChild(h("p", {class:"lede"}, "Recherche en cours…"));
+    var tablePromise = loadIdccData().catch(function(){ return null; });
+    entSearch(parsed).then(function(res){
+      return tablePromise.then(function(){ return res; });
+    }).then(function(res){
+      if(seq!==entSeq || !document.body.contains(box)) return;
+      setBusy(false);
+      entLast = {input:input.value, parsed:parsed, res:res};
+      entRenderResults(box, res, parsed);
+    }, function(err){
+      if(seq!==entSeq || !document.body.contains(box)) return;
+      setBusy(false);
+      clear(box);
+      box.appendChild(h("p", {class:"lede"}, entErrorMessage(err)));
+    });
+  }
+
+  if(entLast){
+    input.value = entLast.input;
+    entRenderResults(box, entLast.res, entLast.parsed);
+  } else {
+    box.appendChild(h("p", {class:"lede"}, "Saisissez le nom de l’entreprise ou son numéro SIRET, puis lancez la recherche."));
+  }
+  loadIdccData().catch(function(){});
+}
+
+renderers["idcc-section"] = function(root){
+  /* Deux onglets : Par convention (recherche locale, d'origine) / Par
+     entreprise (API Recherche d'entreprises) — point B1, décembre 2026. */
+  var tabs = h("div", {class:"chip-row", style:"margin-bottom:14px", role:"tablist"});
+  [["convention","Par convention"],["entreprise","Par entreprise"]].forEach(function(t){
+    tabs.appendChild(h("button", {type:"button", role:"tab", class:"chip"+(IDCC_MODE===t[0]?" active":""), "aria-selected":IDCC_MODE===t[0]?"true":"false",
+      onclick:function(){ if(IDCC_MODE!==t[0]){ IDCC_MODE = t[0]; render("idcc-section"); } }}, t[1]));
+  });
+  root.appendChild(tabs);
+  if(IDCC_MODE==="entreprise") renderIdccEntrepriseMode(root);
+  else renderIdccConventionMode(root);
+  root.appendChild(h("div", {class:"footnote"}, IDCC_SOURCE_NOTE));
 };
 
 /* =================================================================
@@ -22335,6 +23468,199 @@ var PRESCRIPTIONS = [
     ]}
 ];
 var delaisState = null;
+
+/* =================================================================
+   CALCULATEUR DE DÉLAIS DE PROCÉDURE (point B2, décembre 2026)
+   ------------------------------------------------------------------
+   Troisième onglet de l'écran Calculateurs, décidé par l'utilisateur le
+   19/12/2026 (liste de 8 délais validée telle quelle, case de délai de
+   distance demandée). À la différence de la prescription, l'article 642
+   CPC s'applique ici : un délai qui expire un samedi, un dimanche ou un
+   jour férié est prorogé au premier jour ouvrable suivant.
+   Règles de calcul (art. 640 à 643 CPC) :
+   - délai en jours : le jour qui le fait courir ne compte pas
+     (point de départ + n jours) ;
+   - délai en mois : même quantième, ou dernier jour du mois (addMonthsISO) ;
+   - mois et jours : les mois d'abord, puis les jours (art. 641, al. 3) —
+     cas du référé (15 jours) augmenté d'un délai de distance ;
+   - délai de distance (art. 643) : + 1 mois outre-mer, + 2 mois à
+     l'étranger, seulement pour les délais que le texte énumère (appel,
+     opposition, révision, pourvoi) — pas pour l'omission de statuer ni la
+     péremption (Cass. 2e civ., 8 févr. 2024, n° 21-23.686 : pas de portée
+     générale) ;
+   - puis report au premier jour ouvrable (art. 642), jours fériés de
+     métropole (holidayName).
+   Textes vérifiés le 19/12/2026. Rien n'est enregistré.
+   ================================================================= */
+var PROC_DELAIS = [
+  { id:"appel", label:"Appel d’un jugement du conseil", months:1, art:"R1461-1 C. trav.", distance:true,
+    depart:"Date de notification du jugement", acte:"Date de la déclaration d’appel",
+    phDepart:"Le jugement ayant été notifié le", phNoun:"le délai d’appel d’un mois prévu par l’article R1461-1 du code du travail",
+    phActe:"l’appel formé le", ok:"est intervenu dans le délai", ko:"est tardif",
+    notes:[
+      "Notification par le greffe : pour la partie, le délai court du jour de la réception de la lettre recommandée (art. 668 CPC).",
+      "Délai augmenté pour la partie qui demeure outre-mer ou à l’étranger (art. 643 CPC)."
+    ]},
+  { id:"opposition", label:"Opposition à un jugement par défaut", months:1, art:"538 CPC", distance:true,
+    depart:"Date de notification du jugement", acte:"Date de l’opposition",
+    phDepart:"Le jugement rendu par défaut ayant été notifié le", phNoun:"le délai d’opposition d’un mois prévu par l’article 538 du code de procédure civile",
+    phActe:"l’opposition formée le", ok:"est intervenue dans le délai", ko:"est tardive",
+    notes:[
+      "Voie de recours ordinaire : un mois en matière contentieuse (art. 538 CPC).",
+      "Délai augmenté pour la partie qui demeure outre-mer ou à l’étranger (art. 643 CPC)."
+    ]},
+  { id:"refere", label:"Appel d’une ordonnance de référé", days:15, art:"490 CPC", distance:true,
+    depart:"Date de notification de l’ordonnance", acte:"Date de l’appel",
+    phDepart:"L’ordonnance de référé ayant été notifiée le", phNoun:"le délai d’appel de quinze jours prévu par l’article 490 du code de procédure civile",
+    phActe:"l’appel formé le", ok:"est intervenu dans le délai", ko:"est tardif",
+    notes:[
+      "Le même délai de quinze jours vaut pour l’opposition à une ordonnance rendue en dernier ressort par défaut (art. 490 CPC).",
+      "Avec un délai de distance, le mois est compté d’abord, puis les quinze jours (art. 641, al. 3 CPC)."
+    ]},
+  { id:"competence", label:"Appel d’un jugement sur la compétence", days:15, art:"84 CPC", distance:true,
+    depart:"Date de notification du jugement", acte:"Date de l’appel",
+    phDepart:"Le jugement statuant sur la compétence ayant été notifié le", phNoun:"le délai d’appel de quinze jours prévu par l’article 84 du code de procédure civile",
+    phActe:"l’appel formé le", ok:"est intervenu dans le délai", ko:"est tardif",
+    notes:[
+      "Jugement qui statue sur la compétence sans trancher le fond (art. 83 et 84 CPC).",
+      "L’appelant doit aussi saisir le premier président dans le délai d’appel, à peine de caducité de la déclaration d’appel (art. 84, al. 2 CPC)."
+    ]},
+  { id:"pourvoi", label:"Pourvoi en cassation", months:2, art:"612 CPC", distance:true,
+    depart:"Date de notification de la décision", acte:"Date du pourvoi",
+    phDepart:"La décision ayant été notifiée le", phNoun:"le délai de pourvoi de deux mois prévu par l’article 612 du code de procédure civile",
+    phActe:"le pourvoi formé le", ok:"est intervenu dans le délai", ko:"est tardif",
+    notes:[
+      "Contre un jugement rendu en dernier ressort.",
+      "Délai augmenté pour la partie qui demeure outre-mer ou à l’étranger (art. 643 CPC)."
+    ]},
+  { id:"revision", label:"Recours en révision", months:2, art:"596 CPC", distance:true,
+    depart:"Date à laquelle la partie a eu connaissance de la cause de révision", acte:"Date du recours",
+    phDepart:"La partie ayant eu connaissance de la cause de révision le", phNoun:"le délai de deux mois prévu par l’article 596 du code de procédure civile",
+    phActe:"le recours en révision formé le", ok:"est intervenu dans le délai", ko:"est tardif",
+    notes:[
+      "Le délai court du jour où la partie a eu connaissance de la cause de révision, que la décision ait été notifiée ou non (Cass. 2e civ., 23 mars 2023, n° 21-18.252).",
+      "Délai augmenté pour la partie qui demeure outre-mer ou à l’étranger (art. 643 CPC)."
+    ]},
+  { id:"omission", label:"Requête en omission de statuer", months:12, art:"463 CPC", distance:false,
+    depart:"Date à laquelle la décision est passée en force de chose jugée", acte:"Date de la requête",
+    phDepart:"La décision étant passée en force de chose jugée le", phNoun:"le délai d’un an prévu par l’article 463 du code de procédure civile",
+    phActe:"la requête présentée le", ok:"est intervenue dans le délai", ko:"est tardive",
+    notes:[
+      "En cas de pourvoi en cassation sur ce chef, le délai court de l’arrêt d’irrecevabilité (art. 463 CPC).",
+      "Pas de délai de distance : l’article 643 CPC ne vise pas cette demande."
+    ]},
+  { id:"peremption", label:"Péremption d’instance", months:24, art:"386 CPC", distance:false,
+    depart:"Date de la dernière diligence des parties", acte:"Date de la diligence suivante",
+    phNoun:"le délai de péremption de deux ans prévu par l’article 386 du code de procédure civile",
+    notes:[
+      "Droit commun pour les instances introduites devant le conseil depuis le 1er août 2016 : le décret n° 2016-660 du 20 mai 2016 a abrogé la règle propre aux prud’hommes (ancien art. R1452-8 C. trav.).",
+      "Le report au premier jour ouvrable s’applique au délai de péremption (Cass. 2e civ., 1er octobre 2020, n° 19-17.797).",
+      "Le juge peut constater la péremption d’office, après avoir invité les parties à présenter leurs observations (art. 388 CPC).",
+      "Pas de délai de distance : l’article 643 CPC ne vise pas ce délai."
+    ]}
+];
+var procState = null;
+function resetProcState(){ procState = { id:"", depart:"", acte:"", distance:0 }; }
+function procDelaiLabel(p){ return p.days ? p.days+" jours" : delaiLabel(p.months); }
+/* Échéance d'un délai de procédure : {fin, report, nw}. fin = terme
+   normal ; report = premier jour ouvrable si fin ne l'est pas (art. 642). */
+function procDeadline(depart, p, distanceMonths){
+  var fin = depart;
+  var months = (p.months||0) + (p.distance ? (distanceMonths||0) : 0);
+  if(months) fin = addMonthsISO(fin, months);       /* les mois d'abord… */
+  if(p.days) fin = addDaysISO(fin, p.days);          /* …puis les jours */
+  var report = fin, guard = 0;
+  while(nonWorkingDay(report) && guard<10){ report = addDaysISO(report, 1); guard++; }
+  return {fin:fin, report:report, nw:nonWorkingDay(fin)};
+}
+function renderProcedureTab(root){
+  if(!procState) resetProcState();
+  var s = procState;
+  root.appendChild(h("p", {class:"lede"}, "Choisissez le délai, puis saisissez son point de départ. Le jour qui fait courir un délai en jours ne compte pas ; un délai qui expire un samedi, un dimanche ou un jour férié est prorogé au premier jour ouvrable suivant (art. 640 à 642 CPC). Résultat indicatif."));
+  root.appendChild(h("div", {class:"section-title"}, "Délai"));
+  var list = h("div", {class:"panel"});
+  PROC_DELAIS.forEach(function(p){
+    list.appendChild(h("button", {type:"button", class:"calc-pick"+(s.id===p.id?" active":""), "aria-pressed":s.id===p.id?"true":"false",
+      onclick:function(){ s.id = p.id; render("calculateurs"); }},
+      h("span", null, p.label), h("span", {class:"calc-pick-d"}, procDelaiLabel(p))));
+  });
+  root.appendChild(list);
+  var p = PROC_DELAIS.filter(function(x){ return x.id===s.id; })[0];
+  if(!p) return;
+
+  root.appendChild(h("div", {class:"section-title"}, "Dates"));
+  var pd = h("div", {class:"panel"});
+  function dateField(label, key){
+    var inp = h("input", {type:"date", value:s[key]});
+    inp.addEventListener("change", function(){ s[key] = inp.value; render("calculateurs"); });
+    pd.appendChild(h("label", {class:"field-label"}, label));
+    pd.appendChild(inp);
+  }
+  dateField("Point de départ — "+p.depart.charAt(0).toLowerCase()+p.depart.slice(1), "depart");
+  dateField(p.acte+" (facultatif)", "acte");
+  if(p.distance){
+    pd.appendChild(h("label", {class:"field-label", style:"margin-top:12px"}, "Délai de distance (art. 643 CPC) — la partie demeure"));
+    var dist = h("div", {class:"chip-row", role:"group", "aria-label":"Délai de distance"});
+    [[0,"En métropole"],[1,"Outre-mer : + 1 mois"],[2,"À l’étranger : + 2 mois"]].forEach(function(o){
+      dist.appendChild(h("button", {type:"button", class:"chip"+(s.distance===o[0]?" active":""), "aria-pressed":s.distance===o[0]?"true":"false",
+        onclick:function(){ s.distance = o[0]; render("calculateurs"); }}, o[1]));
+    });
+    pd.appendChild(dist);
+  }
+  root.appendChild(pd);
+
+  root.appendChild(h("div", {class:"section-title"}, "Résultat"));
+  var pr = h("div", {class:"panel"});
+  if(!s.depart){
+    pr.appendChild(calcMissing("Saisissez le point de départ."));
+  } else {
+    var distM = p.distance ? s.distance : 0;
+    var r = procDeadline(s.depart, p, distM);
+    var distTxt = distM ? " + "+distM+" mois de délai de distance (art. 643 CPC)" : "";
+    var lines = [
+      "Délai : "+procDelaiLabel(p)+" (art. "+p.art+")"+distTxt+".",
+      "Point de départ : "+frDate(s.depart)+(p.days ? " ; ce jour ne compte pas (art. 641 CPC)." : ".")
+    ];
+    if(r.report!==r.fin){
+      lines.push("Le terme tombe le "+planningDateLabel(r.fin).toLowerCase()+" ("+r.nw.label+") : il est prorogé au premier jour ouvrable suivant, le "+planningDateLabel(r.report).toLowerCase()+" à minuit (art. 642 CPC).");
+    } else {
+      lines.push("Le délai expire le "+planningDateLabel(r.fin).toLowerCase()+" à minuit.");
+    }
+    var verdict = "Date limite : "+planningDateLabel(r.report).toLowerCase();
+    var phrase = null;
+    if(s.acte){
+      var inTime = s.acte <= r.report;
+      var days = Math.round((parseISODate(s.acte) - parseISODate(r.report))/86400000);
+      verdict = inTime ? "Dans le délai" : "Hors délai";
+      lines.push(p.acte.replace(/^Date d(e la |e l’|u )/, function(m){ return m==="Date de la " ? "La " : m==="Date de l’" ? "L’" : "Le "; })+" le "+frDate(s.acte)+" : "
+        +(inTime ? (days===0 ? "le dernier jour du délai." : Math.abs(days)+" jour"+(Math.abs(days)>1?"s":"")+" avant l’expiration.")
+                 : days+" jour"+(days>1?"s":"")+" après l’expiration."));
+      var echeance = "expirait le "+frDate(r.fin)
+        + (r.report!==r.fin ? ", terme prorogé au "+frDate(r.report)+" en application de l’article 642 du code de procédure civile" : "");
+      var noun = p.phNoun + (distM ? ", augmenté "+(distM===1 ? "d’un mois" : "de deux mois")+" en application de l’article 643 du même code," : "");
+      if(p.id==="peremption"){
+        phrase = "La dernière diligence des parties ayant été accomplie le "+frDate(s.depart)+", "+noun+" "+echeance+" ; "
+          + (inTime ? "une diligence ayant été accomplie le "+frDate(s.acte)+", l’instance n’est pas périmée."
+                    : "la diligence suivante n’ayant été accomplie que le "+frDate(s.acte)+", l’instance est périmée.");
+      } else {
+        phrase = p.phDepart+" "+frDate(s.depart)+", "+noun+" "+echeance+" ; "+p.phActe+" "+frDate(s.acte)+" "+(inTime ? p.ok : p.ko)+".";
+      }
+    }
+    var box = calcResult(p.label, verdict, lines, phrase);
+    if(s.acte) box.querySelector(".calc-r-amount").classList.add(s.acte <= r.report ? "calc-ok" : "calc-ko");
+    pr.appendChild(box);
+  }
+  root.appendChild(pr);
+
+  root.appendChild(h("div", {class:"section-title"}, "À savoir"));
+  var pj = h("div", {class:"panel"});
+  var ul = h("ul", {class:"calc-juris"});
+  p.notes.forEach(function(j){ ul.appendChild(h("li", null, j)); });
+  pj.appendChild(ul);
+  root.appendChild(pj);
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:18px", onclick:function(){ resetProcState(); render("calculateurs"); }}, "Tout effacer"));
+}
+
 function resetDelaisState(){ delaisState = { id:"", depart:"", saisine:"", rupture:"" }; }
 function addMonthsISO(iso, n){
   var d = parseISODate(iso); if(!d) return null;
@@ -22382,10 +23708,13 @@ function renderDelaisTab(root){
     pr.appendChild(calcMissing("Saisissez le point de départ."));
   } else {
     var limite = addMonthsISO(s.depart, p.months);
+    /* Jours fériés (B2) : terme un samedi, un dimanche ou un jour férié →
+       avertissement, SANS report (prescription, art. 2229 C. civ.). */
+    var nonWorking = nonWorkingDay(limite);
     var lines = [
       "Délai : "+delaiLabel(p.months)+" (art. "+p.art+").",
       "Point de départ : "+frDate(s.depart)+".",
-      "Le délai expire le "+frDate(limite)+" à minuit."
+      "Le délai expire le "+(nonWorking ? planningDateLabel(limite).toLowerCase() : frDate(limite))+" à minuit."
     ];
     var verdict = "Date limite : "+frDate(limite);
     var phrase = null;
@@ -22395,7 +23724,11 @@ function renderDelaisTab(root){
       verdict = inTime ? "Dans le délai" : "Hors délai";
       lines.push("Saisine le "+frDate(s.saisine)+" : "+(inTime ? (days===0 ? "le dernier jour du délai." : Math.abs(days)+" jour"+(Math.abs(days)>1?"s":"")+" avant l’expiration.") : days+" jour"+(days>1?"s":"")+" après l’expiration."));
       lines.push("La saisine du conseil interrompt la prescription (art. 2241 C. civ.).");
-      phrase = "Le point de départ du délai de "+delaiLabel(p.months)+" prévu par l’article "+p.art.replace(" C. trav.", " du code du travail").replace(" C. civ.", " du code civil")+" se situant au "+frDate(s.depart)+", le délai expirait le "+frDate(limite)+" ; le conseil ayant été saisi le "+frDate(s.saisine)+", la demande "+(inTime ? "n’est pas prescrite" : "est prescrite")+".";
+      phrase = "Le point de départ du délai de "+delaiLabel(p.months)+" prévu par l’article "+p.art.replace(" C. trav.", " du code du travail").replace(" C. civ.", " du code civil")+" se situant au "+frDate(s.depart)+", le délai expirait le "
+        + (nonWorking && !inTime
+            ? planningDateLabel(limite).toLowerCase()+(nonWorking.kind==="ferie" ? ", jour férié" : "")+", sans report au premier jour ouvrable suivant s’agissant d’un délai de prescription (article 2229 du code civil)"
+            : frDate(limite))
+        + " ; le conseil ayant été saisi le "+frDate(s.saisine)+", la demande "+(inTime ? "n’est pas prescrite" : "est prescrite")+".";
     }
     if(p.id==="salaires"){
       var base = s.rupture || s.saisine;
@@ -22406,6 +23739,13 @@ function renderDelaisTab(root){
     var box = calcResult(p.label, verdict, lines, phrase);
     if(s.saisine) box.querySelector(".calc-r-amount").classList.add(s.saisine <= limite ? "calc-ok" : "calc-ko");
     pr.appendChild(box);
+    if(nonWorking){
+      pr.appendChild(h("div", {class:"banner holiday-warn", role:"note", style:"margin:12px 0 0"}, h("span", null,
+        h("b", null, "Pas de report. "),
+        "Le délai expire "+nonWorking.label+". Pour un délai de prescription, ce terme n’est pas reporté au premier jour ouvrable suivant : la prescription est acquise à la fin de ce jour (art. 2229 C. civ. ; Cass. 2e civ., 7 avril 2016, ",
+        h("span", {style:"white-space:nowrap"}, "n° 15-12.960"), " ; Cass. 1re civ., 12 décembre 2018, ",
+        h("span", {style:"white-space:nowrap"}, "n° 17-25.697"), ").")));
+    }
   }
   root.appendChild(pr);
 
@@ -22461,6 +23801,23 @@ var BAREME_L1235_3 = [
 var BAREME_L1235_3_MOINS_11 = [null,0.5,0.5,1,1,1.5,1.5,2,2,2.5,2.5];
 
 var calcState = null;
+/* Mode de saisie des salaires (A8, 19/12/2026, choix de l'utilisateur) :
+   "grille" (les 12 derniers salaires, comme avant) ou "direct" (salaire
+   de référence connu, par exemple celui retenu par les parties). Le mode
+   est gardé sur l'appareil, pour le retrouver si l'application se ferme
+   pendant qu'on recopie ; les montants, eux, ne sont pas enregistrés.
+   Mémoire séparée en démonstration. */
+var CALC_MODE_KEY = CPH_DEMO ? "cph-toolbox.demo.calc-salary-mode.v1" : "cph-toolbox.calc-salary-mode.v1";
+var calcModeMem = null;
+function calcSalaryMode(){
+  if(calcModeMem) return calcModeMem;
+  try{ calcModeMem = localStorage.getItem(CALC_MODE_KEY)==="direct" ? "direct" : "grille"; }catch(e){ calcModeMem = "grille"; }
+  return calcModeMem;
+}
+function setCalcSalaryMode(m){
+  calcModeMem = m==="direct" ? "direct" : "grille";
+  try{ localStorage.setItem(CALC_MODE_KEY, calcModeMem); }catch(e){}
+}
 /* Les 12 mois de référence (15/12/2026, correction demandée par
    l'utilisateur) : les 12 derniers mois COMPLETS précédant la fin du
    contrat (fin du préavis saisie), et non plus les 12 mois précédant la
@@ -22494,7 +23851,11 @@ function calcRealignMonths(){
 function resetCalcState(){
   calcState = {
     entree:"", finPreavis:"", moisRetires:"", effectif:"11+", fauteGrave:false,
-    salaires: [], primes3:"", preavisConv:"", nul:false
+    salaires: [], primes3:"", preavisConv:"", nul:false,
+    /* Mode « Salaire de référence connu » : le salaire de référence, puis
+       trois montants facultatifs (sans eux, le résultat correspondant
+       indique « À compléter », sans approximation — choix de l'utilisateur). */
+    refDirect:"", dernierDirect:"", moy3Direct:"", total6Direct:""
   };
   calcRealignMonths();
 }
@@ -22534,8 +23895,13 @@ function calcAncLabel(a){
   if(a.reste || !a.ans) parts.push(a.reste+" mois");
   return parts.join(" et ");
 }
-/* Salaire de référence (R1234-4). */
+/* Salaire de référence (R1234-4). En mode direct, le montant saisi ;
+   null tant qu'il manque. */
 function calcSalaireRef(){
+  if(calcSalaryMode()==="direct"){
+    var r = calcNum(calcState.refDirect);
+    return r!==null && r>0 ? { direct:true, retenu:r } : null;
+  }
   var vals = calcState.salaires.map(function(x){ return calcNum(x.brut); });
   var filled = vals.filter(function(v){ return v!==null && v>0; });
   if(!filled.length) return null;
@@ -22555,6 +23921,24 @@ function calcSalaireRef(){
     formule: (moy3!==null && moy3 > moy12) ? "3" : "12", dernier: vals[vals.length-1],
     six: vals.slice(-6) };
 }
+/* Les autres bases de calcul : dernier salaire (préavis), moyenne des 3
+   derniers mois (exécution provisoire, R1454-28) et total des 6 derniers
+   mois (licenciement nul, PSE). Tirées de la grille, ou des champs
+   facultatifs du mode direct ; null quand elles manquent. */
+function calcOtherBases(ref){
+  function pos(v){ var n = calcNum(v); return n!==null && n>0 ? n : null; }
+  if(calcSalaryMode()==="direct"){
+    return { direct:true, dernier:pos(calcState.dernierDirect), moyEp:pos(calcState.moy3Direct), total6:pos(calcState.total6Direct) };
+  }
+  if(!ref) return { direct:false, dernier:null, moyEp:null, total6:null };
+  var last3 = calcState.salaires.slice(-3).map(function(x){ return calcNum(x.brut); }).filter(function(v){ return v!==null && v>0; });
+  var six = ref.six.filter(function(v){ return v!==null && v>0; });
+  return { direct:false,
+    dernier: ref.dernier && ref.dernier>0 ? ref.dernier : ref.retenu,
+    moyEp: last3.length===3 ? (last3[0]+last3[1]+last3[2])/3 : null,
+    total6: six.length===6 ? six.reduce(function(t,v){ return t+v; }, 0) : null };
+}
+function calcToComplete(title, lines){ return calcResult(title, "À compléter", lines, null); }
 
 function calcCopyButton(text){
   return h("button", {type:"button", class:"sheet-btn ghost", style:"margin-top:10px", onclick:function(){ copyText(text); }}, "Copier la phrase pour la motivation");
@@ -22578,18 +23962,221 @@ function calcConventionNote(){
 }
 function calcMissing(msg){ return h("p", {class:"footnote", style:"margin:6px 0 0"}, msg); }
 
+/* =================================================================
+   CONGÉS PAYÉS ET INTÉRÊTS (A6, 19/12/2026, choix de l'utilisateur)
+   - Congés payés : congés payés afférents à un rappel (1/10) ; indemnité
+     compensatrice des congés non pris à la rupture, règle du dixième
+     comparée au maintien du salaire, la plus favorable retenue
+     (L3141-24, L3141-28). Les jours restant dus sont saisis : leur
+     acquisition (arrêts maladie, loi du 22 avril 2024) n'est pas
+     recalculée. Maintien du salaire au forfait : salaire mensuel ÷ 26 par
+     jour ouvrable ou ÷ 21,67 par jour ouvré, au choix.
+   - Intérêts : aide au dispositif, sans chiffrage — créances salariales à
+     compter de la réception de la convocation (art. 1231-6 C. civ. et
+     R1452-5 C. trav. : devant le BCO ou, s'il est directement saisi,
+     devant le bureau de jugement) ; créances indemnitaires à compter du
+     jugement (art. 1231-7) ; capitalisation si elle est demandée
+     (art. 1343-2).
+   Rien n'est enregistré, comme les autres onglets.
+   ================================================================= */
+var congesState = null;
+function resetCongesState(){ congesState = { rappel:"", unite:"ouvrables", remun:"", acquis:"", restants:"", salaire:"" }; }
+var interetsState = null;
+function resetInteretsState(){ interetsState = { convocation:"", bureau:"bco", capitalisation:false }; }
+function calcFrDateJur(iso){ return frDate(iso).replace(/^1 /, "1er "); }
+/* Résultat avec deux phrases à copier : motivation, puis dispositif. */
+function calcTwoPhrases(title, lines, motivation, dispositif){
+  var box = h("div", {class:"calc-result"});
+  box.appendChild(h("div", {class:"calc-r-title"}, title));
+  lines.forEach(function(l){ box.appendChild(h("div", {class:"calc-r-line"}, l)); });
+  [["Motivation", motivation], ["Dispositif", dispositif]].forEach(function(p){
+    if(!p[1]) return;
+    box.appendChild(h("div", {class:"field-label", style:"margin-top:12px"}, p[0]));
+    box.appendChild(h("div", {class:"quote-block", style:"margin-top:4px; font-size:.85rem"}, p[1]));
+    box.appendChild(h("button", {type:"button", class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ copyText(p[1]); }}, p[0]==="Motivation" ? "Copier la phrase pour la motivation" : "Copier la phrase pour le dispositif"));
+  });
+  return box;
+}
+function calcMoneyField(parent, label, value, onInput, help){
+  var inp = h("input", {type:"text", inputmode:"decimal", value:value, placeholder:"0,00", "aria-label":label});
+  inp.addEventListener("input", function(){ onInput(inp.value); });
+  parent.appendChild(h("label", {class:"field-label", style:"margin-top:12px"}, label));
+  parent.appendChild(inp);
+  if(help) parent.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, help));
+  return inp;
+}
+
+function renderCongesTab(root){
+  if(!congesState) resetCongesState();
+  var s = congesState;
+  root.appendChild(h("p", {class:"lede"}, "Congés payés afférents et indemnité compensatrice des congés non pris, avec le détail du calcul et l’article appliqué. Rien n’est enregistré."));
+
+  /* ---------- Congés payés afférents à un rappel ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Congés payés afférents à un rappel"));
+  var pA = h("div", {class:"panel"});
+  var resA = h("div");
+  function refreshA(){
+    clear(resA);
+    var r = calcNum(s.rappel);
+    if(r===null || r<=0){ resA.appendChild(calcMissing("Indiquez le montant brut du rappel.")); return; }
+    resA.appendChild(calcResult("Congés payés afférents", calcEuros(r/10),
+      ["1/10 de "+calcEuros(r)+" (art. L3141-24 C. trav.)."],
+      "…, outre "+calcEuros(r/10)+" au titre des congés payés afférents (art. L3141-24 du code du travail)."));
+  }
+  calcMoneyField(pA, "Montant brut du rappel", s.rappel, function(v){ s.rappel = v; refreshA(); }, "Rappel de salaire, d’heures supplémentaires, de préavis… Pour le préavis, le calcul figure aussi dans l’onglet « Sommes ».");
+  pA.appendChild(resA);
+  refreshA();
+  root.appendChild(pA);
+
+  /* ---------- Indemnité compensatrice de congés payés ---------- */
+  root.appendChild(h("div", {class:"section-title"}, "Congés non pris à la rupture"));
+  var pB = h("div", {class:"panel"});
+  pB.appendChild(h("p", {class:"footnote", style:"margin:0 0 8px"}, "Un calcul par période de référence : par exemple les congés de la période précédente non pris, puis ceux de la période en cours."));
+  var unit = h("div", {class:"chip-row", role:"group", "aria-label":"Unité de décompte des congés"});
+  var resB = h("div");
+  [["ouvrables","Jours ouvrables (÷ 26)"],["ouvres","Jours ouvrés (÷ 21,67)"]].forEach(function(o, idx){
+    unit.appendChild(h("button", {type:"button", class:"chip"+(s.unite===o[0]?" active":""), "aria-pressed":s.unite===o[0]?"true":"false",
+      onclick:function(){
+        s.unite = o[0];
+        [].forEach.call(unit.children, function(c, i){ var on = i===idx; c.classList.toggle("active", on); c.setAttribute("aria-pressed", on?"true":"false"); });
+        refreshB();
+      }}, o[1]));
+  });
+  pB.appendChild(h("label", {class:"field-label"}, "Décompte des congés"));
+  pB.appendChild(unit);
+  calcMoneyField(pB, "Rémunération brute de la période de référence", s.remun, function(v){ s.remun = v; refreshB(); },
+    "Rémunération brute totale de la période d’acquisition des congés concernés. Les périodes d’arrêt maladie non professionnel n’y comptent qu’à hauteur de 80 % (art. L3141-24).");
+  function dayField(label, key, help){
+    var inp = h("input", {type:"text", inputmode:"decimal", value:s[key], placeholder:"0", "aria-label":label});
+    inp.addEventListener("input", function(){ s[key] = inp.value; refreshB(); });
+    pB.appendChild(h("label", {class:"field-label", style:"margin-top:12px"}, label));
+    pB.appendChild(inp);
+    if(help) pB.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, help));
+  }
+  dayField("Jours de congés acquis sur cette période", "acquis", "Une année complète : 30 jours ouvrables ou 25 jours ouvrés.");
+  dayField("Jours restant dus (non pris)", "restants");
+  calcMoneyField(pB, "Salaire mensuel brut", s.salaire, function(v){ s.salaire = v; refreshB(); }, "Pour le maintien du salaire : ce que le salarié aurait perçu s’il avait travaillé.");
+  pB.appendChild(resB);
+  function refreshB(){
+    clear(resB);
+    var uniteTxt = s.unite==="ouvres" ? "jours ouvrés" : "jours ouvrables";
+    var div = s.unite==="ouvres" ? 21.67 : 26;
+    var remun = calcNum(s.remun), acquis = calcNum(s.acquis), rest = calcNum(s.restants), sal = calcNum(s.salaire);
+    var ok = function(v){ return v!==null && v>0; };
+    if(!ok(rest)){ resB.appendChild(calcMissing("Indiquez le nombre de jours restant dus.")); return; }
+    if(ok(acquis) && rest > acquis){ resB.appendChild(calcMissing("Les jours restant dus dépassent les jours acquis sur la période : faites un calcul par période de référence.")); return; }
+    var nb = (Math.round(rest*100)/100).toLocaleString("fr-FR");
+    var dix = ok(remun) && ok(acquis) ? remun/10 * rest/acquis : null;
+    var mai = ok(sal) ? sal/div * rest : null;
+    var lines = [];
+    if(dix!==null) lines.push("Règle du dixième : 1/10 de "+calcEuros(remun)+" × "+nb+" / "+(Math.round(acquis*100)/100).toLocaleString("fr-FR")+" jours = "+calcEuros(dix)+".");
+    else lines.push("Règle du dixième : indiquez la rémunération de la période et les jours acquis.");
+    if(mai!==null) lines.push("Maintien du salaire : "+calcEuros(sal)+" ÷ "+String(div).replace(".", ",")+" × "+nb+" "+uniteTxt+" = "+calcEuros(mai)+".");
+    else lines.push("Maintien du salaire : indiquez le salaire mensuel brut.");
+    if(dix===null || mai===null){
+      resB.appendChild(calcResult("Indemnité compensatrice de congés payés", "À compléter", lines.concat(["Les deux méthodes doivent être comparées : la plus favorable au salarié est retenue (art. L3141-24)."]), null));
+      return;
+    }
+    var best = Math.max(dix, mai);
+    var meth = dix >= mai ? "la règle du dixième" : "le maintien du salaire";
+    lines.push("Méthode retenue, la plus favorable au salarié : "+meth+" (art. L3141-24 C. trav.).");
+    lines.push("Maintien du salaire calculé au forfait ; le calcul exact retient les "+uniteTxt+" réels de la période de congé.");
+    var ph = "Le salarié n’ayant pu prendre "+nb+" "+uniteTxt+" de congés acquis avant la rupture du contrat, l’indemnité compensatrice de congés payés, calculée selon "+meth+", plus favorable, s’élève à "+calcEuros(best)+" (art. L3141-24 et L3141-28 du code du travail).";
+    resB.appendChild(calcResult("Indemnité compensatrice de congés payés", calcEuros(best), lines, ph));
+  }
+  refreshB();
+  pB.appendChild(calcConventionNote());
+  root.appendChild(pB);
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:18px", onclick:function(){ resetCongesState(); render("calculateurs"); }}, "Tout effacer"));
+}
+
+function renderInteretsTab(root){
+  if(!interetsState) resetInteretsState();
+  var s = interetsState;
+  root.appendChild(h("p", {class:"lede"}, "Point de départ des intérêts au taux légal selon la nature de la créance, avec les phrases pour la motivation et le dispositif. Rien n’est enregistré."));
+  root.appendChild(h("div", {class:"section-title"}, "La convocation"));
+  var p1 = h("div", {class:"panel"});
+  var res = h("div");
+  var bur = h("div", {class:"chip-row", role:"group", "aria-label":"Bureau devant lequel l’employeur a été convoqué"});
+  [["bco","Bureau de conciliation et d’orientation"],["bj","Bureau de jugement (saisine directe)"]].forEach(function(o, idx){
+    bur.appendChild(h("button", {type:"button", class:"chip"+(s.bureau===o[0]?" active":""), "aria-pressed":s.bureau===o[0]?"true":"false",
+      onclick:function(){
+        s.bureau = o[0];
+        [].forEach.call(bur.children, function(c, i){ var on = i===idx; c.classList.toggle("active", on); c.setAttribute("aria-pressed", on?"true":"false"); });
+        refresh();
+      }}, o[1]));
+  });
+  p1.appendChild(h("label", {class:"field-label"}, "Convocation de l’employeur devant le"));
+  p1.appendChild(bur);
+  var d = h("input", {type:"date", value:s.convocation, "aria-label":"Date de réception de la convocation par l’employeur"});
+  d.addEventListener("change", function(){ s.convocation = d.value; refresh(); });
+  p1.appendChild(h("label", {class:"field-label", style:"margin-top:12px"}, "Date de réception de la convocation par l’employeur (facultatif)"));
+  p1.appendChild(d);
+  p1.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, "Sans date, les phrases renvoient à la réception de la convocation sans la dater."));
+  var cap = h("input", {type:"checkbox", id:"int-cap"}); cap.checked = s.capitalisation;
+  cap.addEventListener("change", function(){ s.capitalisation = cap.checked; refresh(); });
+  p1.appendChild(h("label", {class:"check-row", style:"margin-top:12px; display:flex; gap:8px; align-items:center", for:"int-cap"}, cap, h("span", null, "La capitalisation des intérêts est demandée")));
+  root.appendChild(p1);
+  root.appendChild(res);
+  function refresh(){
+    clear(res);
+    var bureauTxt = s.bureau==="bj" ? "le bureau de jugement" : "le bureau de conciliation et d’orientation";
+    var depart = s.convocation
+      ? "du "+calcFrDateJur(s.convocation)+", date de réception par l’employeur de sa convocation devant "+bureauTxt
+      : "de la réception par l’employeur de sa convocation devant "+bureauTxt;
+    res.appendChild(h("div", {class:"section-title"}, "Créances salariales"));
+    var pS = h("div", {class:"panel"});
+    pS.appendChild(calcTwoPhrases("Intérêts à compter de la convocation", [
+        "Salaires et rappels de salaire, heures supplémentaires, préavis, congés payés, indemnité légale ou conventionnelle de licenciement : sommes dont le principe et le montant résultent du contrat, de la loi ou de la convention.",
+        "La convocation devant "+bureauTxt+" vaut citation en justice (art. R1452-5 C. trav.) : les intérêts courent à compter de sa réception (art. 1231-6 C. civ.)."
+      ],
+      "En application des articles 1231-6 du code civil et R. 1452-5 du code du travail, les sommes à caractère salarial produisent intérêts au taux légal à compter "+depart+".",
+      "Dit que les sommes à caractère salarial porteront intérêts au taux légal à compter "+depart+" ;"));
+    res.appendChild(pS);
+    res.appendChild(h("div", {class:"section-title"}, "Créances indemnitaires"));
+    var pI = h("div", {class:"panel"});
+    pI.appendChild(calcTwoPhrases("Intérêts à compter du jugement", [
+        "Dommages et intérêts, dont l’indemnité pour licenciement sans cause réelle et sérieuse : leur montant n’existe qu’à compter de la décision qui les fixe.",
+        "Intérêts dus même sans demande, à compter du prononcé du jugement, sauf si le conseil fixe un autre point de départ (art. 1231-7 C. civ.)."
+      ],
+      "En application de l’article 1231-7 du code civil, les sommes à caractère indemnitaire produisent intérêts au taux légal à compter du prononcé du présent jugement.",
+      "Dit que les sommes à caractère indemnitaire porteront intérêts au taux légal à compter du présent jugement ;"));
+    res.appendChild(pI);
+    res.appendChild(h("div", {class:"section-title"}, "Capitalisation"));
+    var pC = h("div", {class:"panel"});
+    if(s.capitalisation){
+      pC.appendChild(calcTwoPhrases("Capitalisation des intérêts", [
+          "Les intérêts échus, dus au moins pour une année entière, produisent eux-mêmes intérêts lorsqu’une décision de justice le précise (art. 1343-2 C. civ.)."
+        ],
+        "La capitalisation des intérêts étant demandée, il y a lieu de l’ordonner dans les conditions de l’article 1343-2 du code civil.",
+        "Ordonne la capitalisation des intérêts dus pour une année entière, dans les conditions de l’article 1343-2 du code civil ;"));
+    } else {
+      pC.appendChild(calcMissing("La capitalisation ne peut être ordonnée que si elle est demandée (art. 1343-2 C. civ.). Cochez la case ci-dessus si c’est le cas."));
+    }
+    res.appendChild(pC);
+    res.appendChild(h("p", {class:"footnote", style:"margin:14px 0 0"}, "Le taux applicable est celui des créances des personnes physiques n’agissant pas pour des besoins professionnels lorsque le créancier est le salarié. Il est majoré de cinq points de plein droit deux mois après que la décision est devenue exécutoire, même par provision (art. L313-3 C. monét. fin.)."));
+  }
+  refresh();
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:18px", onclick:function(){ resetInteretsState(); render("calculateurs"); }}, "Tout effacer"));
+}
+
 var calcTab = "sommes";
 renderers.calculateurs = function(root){
   if(!calcState) resetCalcState();
   var s = calcState;
-  /* Deux onglets : Sommes / Délais (choix de l'utilisateur). */
+  /* Onglets : Sommes / Congés payés / Intérêts / Délais de prescription /
+     Délais de procédure (choix de l’utilisateur ; « Délais de procédure »,
+     « Congés payés » et « Intérêts » ajoutés le 19/12/2026). */
   var tabs = h("div", {class:"chip-row", style:"margin-bottom:14px", role:"tablist"});
-  [["sommes","Sommes"],["delais","Délais de prescription"]].forEach(function(t){
+  [["sommes","Sommes"],["conges","Congés payés"],["interets","Intérêts"],["delais","Délais de prescription"],["procedure","Délais de procédure"]].forEach(function(t){
     tabs.appendChild(h("button", {type:"button", role:"tab", class:"chip"+(calcTab===t[0]?" active":""), "aria-selected":calcTab===t[0]?"true":"false",
       onclick:function(){ calcTab = t[0]; render("calculateurs"); }}, t[1]));
   });
   root.appendChild(tabs);
   if(calcTab==="delais"){ renderDelaisTab(root); return; }
+  if(calcTab==="procedure"){ renderProcedureTab(root); return; }
+  if(calcTab==="conges"){ renderCongesTab(root); return; }
+  if(calcTab==="interets"){ renderInteretsTab(root); return; }
   root.appendChild(h("p", {class:"lede"}, "Montants légaux minimaux, avec le détail du calcul et l’article appliqué. Rien n’est enregistré : les saisies servent seulement au calcul en cours."));
 
   var results = h("div");
@@ -22624,8 +24211,24 @@ renderers.calculateurs = function(root){
   p1.appendChild(h("label", {class:"check-row", style:"margin-top:12px; display:flex; gap:8px; align-items:center", for:"calc-fg"}, fg, h("span", null, "Faute grave ou lourde retenue")));
   root.appendChild(p1);
 
-  root.appendChild(h("div", {class:"section-title"}, "Les 12 derniers salaires bruts"));
+  /* Deux modes (A8) : la grille des 12 derniers salaires, ou le salaire
+     de référence connu. Les montants de la grille restent en mémoire
+     quand on passe d'un mode à l'autre. */
+  root.appendChild(h("div", {class:"section-title"}, "Les salaires bruts"));
   var p2 = h("div", {class:"panel"});
+  var modeRow = h("div", {class:"chip-row", style:"margin-bottom:12px", role:"group", "aria-label":"Mode de saisie des salaires"});
+  var modeBody = h("div");
+  [["grille","12 derniers salaires"],["direct","Salaire de référence connu"]].forEach(function(o, idx){
+    modeRow.appendChild(h("button", {type:"button", class:"chip"+(calcSalaryMode()===o[0]?" active":""), "aria-pressed":calcSalaryMode()===o[0]?"true":"false",
+      onclick:function(){
+        if(calcSalaryMode()===o[0]) return;
+        setCalcSalaryMode(o[0]);
+        [].forEach.call(modeRow.children, function(c, i){ var on = i===idx; c.classList.toggle("active", on); c.setAttribute("aria-pressed", on?"true":"false"); });
+        buildSalaryBody(); refresh();
+      }}, o[1]));
+  });
+  p2.appendChild(modeRow);
+  p2.appendChild(modeBody);
   var periodNote = h("p", {class:"footnote", style:"margin:0 0 8px"});
   p2.appendChild(periodNote);
   var grid = h("div", {class:"calc-grid"});
@@ -22644,12 +24247,34 @@ renderers.calculateurs = function(root){
     });
   }
   buildSalaryGrid();
-  p2.appendChild(grid);
-  var pr = h("input", {type:"text", inputmode:"decimal", value:s.primes3, placeholder:"0,00"});
+  var gridPart = h("div");
+  gridPart.appendChild(periodNote);
+  gridPart.appendChild(grid);
+  var pr = h("input", {type:"text", inputmode:"decimal", value:s.primes3, placeholder:"0,00", "aria-label":"Dont primes annuelles ou exceptionnelles versées dans les 3 derniers mois"});
   pr.addEventListener("input", function(){ s.primes3 = pr.value; refresh(); });
-  p2.appendChild(h("label", {class:"field-label", style:"margin-top:12px"}, "Dont primes annuelles ou exceptionnelles versées dans les 3 derniers mois"));
-  p2.appendChild(pr);
-  p2.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, "Pour la formule des 3 derniers mois, elles ne comptent qu’à due proportion (3/12) — art. R1234-4."));
+  gridPart.appendChild(h("label", {class:"field-label", style:"margin-top:12px"}, "Dont primes annuelles ou exceptionnelles versées dans les 3 derniers mois"));
+  gridPart.appendChild(pr);
+  gridPart.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, "Pour la formule des 3 derniers mois, elles ne comptent qu’à due proportion (3/12) — art. R1234-4."));
+  var directPart = h("div");
+  function directField(label, key, help, top){
+    var inp = h("input", {type:"text", inputmode:"decimal", value:s[key], placeholder:"0,00", "aria-label":label});
+    inp.addEventListener("input", function(){ s[key] = inp.value; refresh(); });
+    directPart.appendChild(h("label", {class:"field-label", style:top ? "margin-top:"+top : null}, label));
+    directPart.appendChild(inp);
+    if(help) directPart.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, help));
+  }
+  directField("Salaire de référence mensuel brut", "refDirect", "Par exemple celui retenu par les parties ou déjà calculé. Il sert à l’indemnité légale, au barème et aux montants d’un mois du mémo.");
+  directPart.appendChild(h("div", {class:"field-label", style:"margin-top:18px; font-weight:600"}, "Pour les autres résultats (facultatif)"));
+  directPart.appendChild(h("div", {class:"footnote", style:"margin:2px 0 0"}, "Sans ces montants, le résultat correspondant indique «\u00a0À\u00a0compléter\u00a0»."));
+  directField("Dernier salaire mensuel brut", "dernierDirect", "Indemnité compensatrice de préavis (art. L1234-5).", "10px");
+  directField("Moyenne des 3 derniers mois de salaire", "moy3Direct", "Exécution provisoire de droit : elle doit être mentionnée dans le jugement (art. R1454-28).", "12px");
+  function nowrap(t){ return h("span", {style:"white-space:nowrap"}, t); }
+  directField("Total des salaires des 6 derniers mois", "total6Direct", h("span", null, "Plancher du licenciement nul et des cas PSE (art. ", nowrap("L1235-3-1"), ", ", nowrap("L1235-11"), " et ", nowrap("L1235-16"), ")."), "12px");
+  function buildSalaryBody(){
+    clear(modeBody);
+    modeBody.appendChild(calcSalaryMode()==="direct" ? directPart : gridPart);
+  }
+  buildSalaryBody();
   root.appendChild(p2);
 
   root.appendChild(results);
@@ -22661,25 +24286,46 @@ function renderCalcResults(root){
   var s = calcState;
   var anc = calcAnciennete();
   var ref = calcSalaireRef();
+  var bases = calcOtherBases(ref);
+  var direct = bases.direct;
+  /* Message quand il manque des saisies : inchangé pour la grille, précis
+     en mode direct. */
+  function need(needRef){
+    if(!direct) return (!anc || !ref) ? "Il faut la date d’entrée, la fin du préavis et les salaires." : null;
+    var noRef = needRef && !ref;
+    if(!anc && noRef) return "Il faut la date d’entrée, la fin du préavis et le salaire de référence.";
+    if(!anc) return "Il faut la date d’entrée et la fin du préavis.";
+    if(noRef) return "Il faut le salaire de référence.";
+    return null;
+  }
 
   /* ---------- Salaire de référence ---------- */
   root.appendChild(h("div", {class:"section-title"}, "Salaire de référence"));
   var pRef = h("div", {class:"panel"});
-  if(!ref){ pRef.appendChild(calcMissing("Saisissez les salaires bruts pour obtenir le salaire de référence.")); }
+  if(!ref){ pRef.appendChild(calcMissing(direct ? "Indiquez le salaire de référence mensuel brut." : "Saisissez les salaires bruts pour obtenir le salaire de référence.")); }
+  else if(direct){
+    pRef.appendChild(calcResult("Salaire de référence", calcEuros(ref.retenu),
+      ["Montant saisi directement : salaire retenu par les parties ou déjà calculé."],
+      "Le salaire de référence s’établit à "+calcEuros(ref.retenu)+" brut par mois."));
+  }
   else {
     var lines = [
       (ref.nbMois<12 ? "Moyenne des "+ref.nbMois+" mois travaillés : " : "Moyenne des 12 derniers mois : ")+calcEuros(ref.moy12),
       ref.moy3!==null ? "Tiers des 3 derniers mois"+(ref.primes ? " (primes au prorata)" : "")+" : "+calcEuros(ref.moy3) : "Tiers des 3 derniers mois : salaires incomplets"
     ];
     lines.push("Formule retenue, la plus favorable au salarié : "+(ref.formule==="3" ? "3 derniers mois" : (ref.nbMois<12 ? "moyenne des mois travaillés" : "12 derniers mois"))+" (art. R1234-4 C. trav.).");
-    pRef.appendChild(calcResult("Salaire de référence", calcEuros(ref.retenu), lines, null));
+    var formTxt = ref.formule==="3"
+      ? "le tiers des trois derniers mois"+(ref.primes ? ", les primes annuelles ou exceptionnelles n’étant prises en compte qu’à due proportion" : "")
+      : (ref.nbMois<12 ? "la moyenne mensuelle des "+ref.nbMois+" mois travaillés" : "la moyenne mensuelle des douze derniers mois");
+    var phRef = "Selon la formule la plus avantageuse pour le salarié, soit "+formTxt+", le salaire de référence s’établit à "+calcEuros(ref.retenu)+" brut par mois (art. R1234-4 du code du travail).";
+    pRef.appendChild(calcResult("Salaire de référence", calcEuros(ref.retenu), lines, phRef));
   }
   root.appendChild(pRef);
 
   /* ---------- Indemnité légale de licenciement ---------- */
   root.appendChild(h("div", {class:"section-title"}, "Indemnité légale de licenciement"));
   var pIl = h("div", {class:"panel"});
-  if(!anc || !ref){ pIl.appendChild(calcMissing("Il faut la date d’entrée, la fin du préavis et les salaires.")); }
+  if(need(true)){ pIl.appendChild(calcMissing(need(true))); }
   else if(s.fauteGrave){ pIl.appendChild(calcResult("Indemnité légale", "Non due", ["Pas d’indemnité légale en cas de faute grave ou lourde (art. L1234-9 C. trav.)."], null)); }
   else if(anc.mois < 8){ pIl.appendChild(calcResult("Indemnité légale", "Non due", ["Ancienneté de "+calcAncLabel(anc)+" : il faut au moins 8 mois d’ancienneté ininterrompue (art. L1234-9 C. trav.)."], null)); }
   else {
@@ -22705,24 +24351,31 @@ function renderCalcResults(root){
   pPr.appendChild(h("label", {class:"field-label"}, "Durée prévue par la convention, le contrat ou l’usage (en mois, facultatif)"));
   pPr.appendChild(convIn);
   pPr.appendChild(h("div", {class:"footnote", style:"margin:4px 0 8px"}, "Retenue si elle est plus favorable que la durée légale (art. L1234-1, dernier alinéa). Sous 6 mois d’ancienneté, c’est la seule source de la durée."));
-  if(!anc || !ref){ pPr.appendChild(calcMissing("Il faut la date d’entrée, la fin du préavis et les salaires.")); }
+  if(need(false)){ pPr.appendChild(calcMissing(need(false))); }
   else if(s.fauteGrave){ pPr.appendChild(calcResult("Préavis", "Non dû", ["Pas de préavis en cas de faute grave ou lourde (art. L1234-1 C. trav.)."], null)); }
   else {
     var legal = anc.mois < 6 ? 0 : (anc.mois < 24 ? 1 : 2);
     var conv = Math.max(0, calcNum(s.preavisConv)||0);
     var duree = Math.max(legal, conv);
     var source = conv > legal ? "la convention, le contrat ou l’usage" : "la loi (art. L1234-1 C. trav.)";
-    var dernier = ref.dernier && ref.dernier>0 ? ref.dernier : ref.retenu;
+    var dernier = bases.dernier;
     if(!duree){
       pPr.appendChild(calcResult("Préavis", "À déterminer", ["Ancienneté de "+calcAncLabel(anc)+" : moins de 6 mois. La durée est fixée par la loi, la convention ou l’accord collectif, ou à défaut par les usages (art. L1234-1, 1°). Saisissez-la ci-dessus."], null));
+    } else if(!dernier){
+      pPr.appendChild(calcToComplete("Indemnité de préavis", [
+        "Durée retenue : "+calcMois(duree)+", selon "+source+".",
+        "Indiquez le dernier salaire mensuel brut pour obtenir le montant (art. L1234-5)."
+      ]));
     } else {
       var mont = duree * dernier;
       var dt = [
         "Durée légale : "+(legal ? legal+" mois" : "aucune (moins de 6 mois d’ancienneté)")+(conv ? " ; durée conventionnelle, contractuelle ou d’usage : "+calcMois(conv) : "")+".",
         "Durée retenue : "+calcMois(duree)+", selon "+source+".",
-        "Calcul sur le dernier salaire mensuel brut saisi ("+calcEuros(dernier)+") : le salarié perçoit ce qu’il aurait gagné en travaillant pendant le préavis (art. L1234-5)."
+        "Calcul sur le dernier salaire mensuel brut saisi ("+calcEuros(dernier)+") : le salarié perçoit ce qu’il aurait gagné en travaillant pendant le préavis (art. L1234-5).",
+        /* Congés payés afférents (A6, 19/12/2026, choix de l'utilisateur) : 1/10. */
+        "Congés payés afférents : 1/10 de "+calcEuros(mont)+", soit "+calcEuros(mont/10)+" (art. L3141-24)."
       ];
-      var ph = "Le préavis applicable étant de "+calcMois(duree)+", selon "+source+", l’indemnité compensatrice de préavis s’élève à "+calcEuros(mont)+" (art. L1234-5 du code du travail).";
+      var ph = "Le préavis applicable étant de "+calcMois(duree)+", selon "+source+", l’indemnité compensatrice de préavis s’élève à "+calcEuros(mont)+", outre "+calcEuros(mont/10)+" au titre des congés payés afférents (art. L1234-5 et L3141-24 du code du travail).";
       pPr.appendChild(calcResult("Indemnité de préavis", calcEuros(mont), dt, ph));
     }
   }
@@ -22735,16 +24388,18 @@ function renderCalcResults(root){
   var nulBox = h("input", {type:"checkbox", id:"calc-nul"}); nulBox.checked = s.nul;
   nulBox.addEventListener("change", function(){ s.nul = nulBox.checked; render("calculateurs"); });
   pBa.appendChild(h("label", {class:"check-row", style:"display:flex; gap:8px; align-items:center; margin-bottom:8px", for:"calc-nul"}, nulBox, h("span", null, "Licenciement nul (art. L1235-3-1)")));
-  if(!anc || !ref){ pBa.appendChild(calcMissing("Il faut la date d’entrée, la fin du préavis et les salaires.")); }
+  /* Licenciement nul : en mode direct, seul le total des 6 derniers mois
+     compte ; avec la grille, conditions inchangées. */
+  if(!(direct && s.nul) && need(true)){ pBa.appendChild(calcMissing(need(true))); }
   else if(s.nul){
-    var six = ref.six.filter(function(v){ return v!==null && v>0; });
-    var tot6 = six.reduce(function(t,v){ return t+v; }, 0);
+    var tot6 = bases.total6;
     var dn = [
       "Le barème ne s’applique pas : l’indemnité ne peut être inférieure aux salaires des six derniers mois, sans plafond (art. L1235-3-1 C. trav.).",
-      six.length===6 ? "Salaires des 6 derniers mois saisis : "+calcEuros(tot6)+"." : "Saisissez les 6 derniers salaires pour obtenir le plancher en euros."
+      tot6!=null ? "Salaires des 6 derniers mois saisis : "+calcEuros(tot6)+"."
+        : (direct ? "Indiquez le total des salaires des 6 derniers mois pour obtenir le plancher en euros." : "Saisissez les 6 derniers salaires pour obtenir le plancher en euros.")
     ];
-    var phn = six.length===6 ? "Le licenciement étant nul, le salarié a droit à une indemnité qui ne peut être inférieure aux salaires des six derniers mois, soit "+calcEuros(tot6)+" (art. L1235-3-1 du code du travail)." : null;
-    pBa.appendChild(calcResult("Licenciement nul — plancher", six.length===6 ? calcEuros(tot6) : "6 derniers mois", dn, phn));
+    var phn = tot6!=null ? "Le licenciement étant nul, le salarié a droit à une indemnité qui ne peut être inférieure aux salaires des six derniers mois, soit "+calcEuros(tot6)+" (art. L1235-3-1 du code du travail)." : null;
+    pBa.appendChild(calcResult("Licenciement nul — plancher", tot6!=null ? calcEuros(tot6) : (direct ? "À compléter" : "6 derniers mois"), dn, phn));
   } else {
     var y = Math.min(anc.ans, 30);
     var row = BAREME_L1235_3[y];
@@ -22768,10 +24423,10 @@ function renderCalcResults(root){
   /* ---------- Exécution provisoire de droit (R1454-28) ---------- */
   root.appendChild(h("div", {class:"section-title"}, "Exécution provisoire de droit"));
   var pEp = h("div", {class:"panel"});
-  var last3v = ref ? calcState.salaires.slice(-3).map(function(x){ return calcNum(x.brut); }).filter(function(v){ return v!==null && v>0; }) : [];
-  if(last3v.length<3){ pEp.appendChild(calcMissing("Saisissez au moins les 3 derniers salaires.")); }
+  var moyEp = bases.moyEp;
+  if(moyEp==null && direct){ pEp.appendChild(calcToComplete("Plafond de l’exécution provisoire de droit", ["Indiquez la moyenne des 3 derniers mois de salaire : elle doit être mentionnée dans le jugement (art. R1454-28 C. trav.)."])); }
+  else if(moyEp==null){ pEp.appendChild(calcMissing("Saisissez au moins les 3 derniers salaires.")); }
   else {
-    var moyEp = (last3v[0]+last3v[1]+last3v[2])/3;
     var de = [
       "Moyenne des 3 derniers mois de salaire : "+calcEuros(moyEp)+" — à mentionner dans le jugement.",
       "Plafond : 9 mois de salaire, soit "+calcEuros(9*moyEp)+" (art. R1454-28 C. trav.).",
@@ -22787,25 +24442,24 @@ function renderCalcResults(root){
   root.appendChild(h("div", {class:"section-title"}, "Mémo des montants fixés par la loi"));
   var pMe = h("div", {class:"panel"});
   var one = ref ? ref.retenu : null;
-  var sixV = ref ? ref.six.filter(function(v){ return v!==null && v>0; }) : [];
-  var six = sixV.length===6 ? sixV.reduce(function(t,v){ return t+v; }, 0) : null;
+  var six = bases.total6;
   var rows = [
     ["Requalification d’un CDD en CDI", "au moins 1 mois de salaire", "L1245-2", one],
     ["Irrégularité de procédure (licenciement causé)", "au plus 1 mois de salaire", "L1235-2", one],
     ["Travail dissimulé (rupture du contrat)", "6 mois de salaire, forfaitaire", "L8223-1", one!=null ? one*6 : null],
-    ["Licenciement nul", "au moins les salaires des 6 derniers mois", "L1235-3-1", six],
-    ["Économique : nullité faute de PSE", "au moins les salaires des 6 derniers mois", "L1235-11", six],
-    ["Économique : annulation de la décision de validation ou d’homologation du PSE", "au moins les salaires des 6 derniers mois", "L1235-16", six],
+    ["Licenciement nul", "au moins les salaires des 6 derniers mois", "L1235-3-1", six, true],
+    ["Économique : nullité faute de PSE", "au moins les salaires des 6 derniers mois", "L1235-11", six, true],
+    ["Économique : annulation de la décision de validation ou d’homologation du PSE", "au moins les salaires des 6 derniers mois", "L1235-16", six, true],
     ["Économique : non-respect de la priorité de réembauche", "au moins 1 mois de salaire", "L1235-13", one],
     ["Économique : procédure sans représentants du personnel alors qu’ils devaient exister", "au moins 1 mois de salaire brut", "L1235-15", one]
   ];
   rows.forEach(function(r){
     pMe.appendChild(h("div", {class:"calc-memo"},
       h("div", null, h("div", {class:"rc-title"}, r[0]), h("div", {class:"rc-sub"}, r[1]+" — art. "+r[2]+" C. trav.")),
-      h("div", {class:"calc-memo-amt"}, r[3]!=null ? calcEuros(r[3]) : "—")
+      h("div", {class:"calc-memo-amt"}, r[3]!=null ? calcEuros(r[3]) : (direct && r[4] ? "À compléter" : "—"))
     ));
   });
-  pMe.appendChild(h("p", {class:"footnote", style:"margin:8px 0 0"}, "Montants calculés sur le salaire de référence ou, pour les plafonds et planchers de six mois, sur les salaires des six derniers mois saisis. Les indemnités des articles L1235-12, L1235-13 et L1235-15 se cumulent avec celle du barème dans la limite de ses montants maximaux (art. L1235-3)."));
+  pMe.appendChild(h("p", {class:"footnote", style:"margin:8px 0 0"}, (direct ? "Montants calculés sur le salaire de référence saisi ou, pour les planchers de six mois, sur le total des six derniers mois saisi. " : "Montants calculés sur le salaire de référence ou, pour les plafonds et planchers de six mois, sur les salaires des six derniers mois saisis. ")+"Les indemnités des articles L1235-12, L1235-13 et L1235-15 se cumulent avec celle du barème dans la limite de ses montants maximaux (art. L1235-3)."));
   root.appendChild(pMe);
 }
 
@@ -22879,7 +24533,7 @@ renderers["liens-utiles"] = function(root){
     icon("ic-chev", "chev")
   ));
   /* Calculateurs (décembre 2026, voir le module CALCULATEURS DE SOMMES). */
-  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ resetCalcState(); resetDelaisState(); calcTab = "sommes"; go("calculateurs"); }},
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ resetCalcState(); resetDelaisState(); resetCongesState(); resetInteretsState(); calcTab = "sommes"; go("calculateurs"); }},
     h("div", {class:"ic"}, icon("ic-chart")),
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Calculateurs"),
@@ -22907,7 +24561,7 @@ renderers["liens-utiles"] = function(root){
     h("div", {class:"ic"}, icon("ic-search")),
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Identification IDCC/Section"),
-      h("div", {class:"rc-sub"}, "Retrouver la section à partir du numéro IDCC")
+      h("div", {class:"rc-sub"}, "Retrouver la section à partir du numéro IDCC ou de l’entreprise")
     ),
     icon("ic-chev", "chev")
   ));
@@ -23484,6 +25138,19 @@ function renderSettingsAll(root){
         }));
         remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "Vous prévient quand une audience à venir où vous êtes désigné(e) est ajoutée, quand vous en êtes retiré(e) ou quand elle est supprimée (pas pour un simple changement d’horaire), ainsi qu’en cas de vigilance météo rouge sur le département de votre CPH, si cette surveillance y est activée. Sur iPhone, l’application doit d’abord avoir été ajoutée à l’écran d’accueil."));
         remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:4px"}, "Sur Android, si la notification n’arrive que lorsque vous rouvrez Chrome : certains téléphones (Samsung, Xiaomi, Huawei…) limitent Chrome en arrière-plan par souci de batterie. Dans Paramètres → Batterie → Gestion de la batterie des applications, cherchez Chrome et choisissez « Sans restriction » (ou « Ne pas optimiser »)."));
+        /* Rappel la veille des audiences (point A2, décembre 2026) :
+           interrupteur séparé, activé par défaut, propre à cet appareil. */
+        if(p.planningPushEnabled){
+          remindersPanel.appendChild(h("div", {style:"margin-top:14px"}, boolField("Me rappeler la veille de mes audiences", p.reminderEveEnabled!==false, function(v){
+            if((p.reminderEveEnabled!==false)===v) return;
+            p.reminderEveEnabled = v; saveState(); render("settings");
+            setThisDeviceReminders(v).then(function(ok){
+              toast(ok ? (v ? "Rappel de la veille activé sur cet appareil." : "Rappel de la veille désactivé sur cet appareil.")
+                       : "Réglage enregistré ; il sera transmis dès que possible (connexion ?).");
+            });
+          })));
+          remindersPanel.appendChild(h("div", {class:"footnote", style:"margin-top:8px"}, "La veille à 18 h, une notification pour chaque jour où vous siégez dans votre section, par exemple : « Demain, mardi 5 janvier : BJ à 14 h. » L’heure est l’horaire habituel de la section."));
+        }
       }
     }
   }
@@ -23706,7 +25373,7 @@ function renderSettingsAll(root){
 var SETTINGS_GROUPS = [
   { id:"profil", title:"Mon profil", sub:"Identité, activité salariée, signature", icon:"ic-users",
     sections:["Votre profil","Activité salariée","Signature"] },
-  { id:"notifs", title:"Notifications et rappels", sub:"Rédactions à remettre, changements de planning, déplacements", icon:"ic-calendar",
+  { id:"notifs", title:"Notifications et rappels", sub:"Rédactions à remettre, planning, rappel la veille, déplacements", icon:"ic-calendar",
     sections:["Rappels"] },
   { id:"donnees", title:"Données et sauvegardes", sub:"Sauvegardes, synchronisation, confidentialité", icon:"ic-sync",
     sections:["Vos données","Synchronisation avec la section","Sauvegarde personnelle"] },
@@ -23799,7 +25466,7 @@ var HELP_TOPICS = [
   ]},
   { title:"En audience : guide BJ, phrases et textes", paras:[
     "Accueil › Outils et liens : « Présider un BJ » et les calculateurs dans Outils, les phrases rituelles et les textes de référence en tête de Liens.",
-    "Présider un BJ : le sommaire en pastilles et la recherche mènent directement à l’étape voulue (récusation, renvoi…). « Nouvelle audience » remet les cases à zéro.",
+    "Présider un BJ : le sommaire en pastilles et la recherche mènent directement à l’étape voulue (récusation, renvoi…). « Reprendre » rouvre l’étape où vous en étiez, le jour même ; « Nouvelle audience » remet les cases à zéro.",
     "Phrases rituelles : touchez une formule pour l’afficher en grand, l’écran reste allumé pendant la lecture."
   ]},
   { title:"Notifications", paras:[
@@ -23983,6 +25650,7 @@ function installDemoFirestore(){
     setPushSubscriptionEntry: function(){ return ok(); },
     deletePushSubscriptionEntry: function(){ return ok(); },
     setPushDeviceEntry: function(){ return ok(); },
+    setPushDeviceReminders: function(){ return ok(); },
     deletePushDeviceEntry: function(){ return ok(); },
     getPushMemberEntry: function(){ return ok(null); },
     getCphOfficersDoc: function(id){ return ok(get("cphOfficers", id)); },
@@ -24000,13 +25668,20 @@ function installDemoFirestore(){
 
   /* Aucune requête vers un autre site pendant la démonstration (Worker de
      notifications, vérification de clé…) : seules les ressources du site
-     lui-même (liste IDCC, polices) restent chargeables. */
+     lui-même (liste IDCC, polices) restent chargeables.
+     Seule exception (choix de l'utilisateur, 19/12/2026) : l'annuaire
+     public des entreprises (ENT_API_URL), pour que la recherche par
+     entreprise de l'outil « Identification IDCC/Section » fonctionne aussi
+     en démonstration — elle ne touche à aucune donnée de l'application. */
   if(window.fetch){
     var realFetch = window.fetch.bind(window);
+    /* Adresse écrite en clair : cette fonction s'exécute au démarrage, avant
+       que ENT_API_URL (plus bas dans le fichier) ne reçoive sa valeur. */
+    var demoAllowedOrigins = [location.origin, "https://recherche-entreprises.api.gouv.fr"];
     window.fetch = function(input, init){
       try{
         var url = new URL(typeof input==="string" ? input : (input && input.url) || "", location.href);
-        if(url.origin!==location.origin) return Promise.reject(new Error("demo-offline"));
+        if(demoAllowedOrigins.indexOf(url.origin)===-1) return Promise.reject(new Error("demo-offline"));
       }catch(e){ return Promise.reject(new Error("demo-offline")); }
       return realFetch(input, init);
     };
@@ -24308,6 +25983,7 @@ function demoReset(){
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(DEMO_STORE_KEY);
     localStorage.removeItem(DEMO_ROLE_KEY);
+    localStorage.removeItem(CALC_MODE_KEY);
   }catch(e){}
   location.reload();
 }
@@ -24753,9 +26429,20 @@ render(navStack[navStack.length-1]);
     /* Un abonnement par appareil (voir PLUSIEURS APPAREILS PAR CONSEILLER
        dans le script classique) : merge:true fusionne en profondeur, donc
        n'écrit/ne retire que l'entrée de CET appareil. */
-    setPushDeviceEntry: function(sectionCode, memberId, deviceKey, subscriptionJSON){
+    setPushDeviceEntry: function(sectionCode, memberId, deviceKey, subscriptionJSON, extra){
       var devices = {};
       devices[deviceKey] = { subscription: subscriptionJSON, updatedAt: serverTimestamp() };
+      /* Rappel la veille des audiences (réglage de CET appareil). */
+      if(extra && typeof extra.reminders==="boolean") devices[deviceKey].reminders = extra.reminders;
+      var patch = {};
+      patch[memberId] = { devices: devices, updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "pushSubscriptions", sectionCode), { members: patch }, { merge: true });
+    },
+    /* Ne change que le réglage « rappel la veille » de CET appareil
+       (merge:true : l'abonnement lui-même n'est pas touché). */
+    setPushDeviceReminders: function(sectionCode, memberId, deviceKey, enabled){
+      var devices = {};
+      devices[deviceKey] = { reminders: !!enabled, updatedAt: serverTimestamp() };
       var patch = {};
       patch[memberId] = { devices: devices, updatedAt: serverTimestamp() };
       return setDoc(doc(db, "pushSubscriptions", sectionCode), { members: patch }, { merge: true });
