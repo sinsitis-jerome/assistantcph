@@ -817,6 +817,7 @@
   .aw-table td{ padding:11px 14px; border-bottom:1px solid var(--divider); vertical-align:top; line-height:1.45; }
   .aw-table tbody tr:last-child td{ border-bottom:none; }
   .aw-table tr.aw-row{ cursor:pointer; }
+  .aw-table tr.aw-row.aw-static{ cursor:default; }
   .aw-table tr.aw-row:hover td{ background:var(--panel-2); }
   .aw-table tr.aw-row:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
   .aw-table tr.aw-row.incomplete td{ background:var(--red-glow); }
@@ -8243,7 +8244,11 @@ var ADMIN_WIDE_SCREENS = [
   "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
   "sysadmin-deliberations", "sysadmin-referes-planning", "sysadmin-section-stats",
   "cph-sections-presidents", "cph-section-stats", "cph-vacation-stats", "idcc-section",
-  "cph-overview-stats", "sysadmin-global-stats"
+  "cph-overview-stats", "sysadmin-global-stats",
+  /* Espace greffier (20/12/2026, demande explicite de l'utilisateur :
+     « Pour les greffiers uniquement, peux tu prévoir un affichage PC
+     confortable ? ») — voir renderGreffier*Wide plus bas. */
+  "greffier-home", "greffier-section", "greffier-section-planning", "greffier-section-annuaire"
 ];
 var adminWideMql = window.matchMedia ? window.matchMedia(ADMIN_WIDE_QUERY) : null;
 function isAdminWideScreen(screenId){ return !!ADMIN_WIDE_SCREENS && ADMIN_WIDE_SCREENS.indexOf(screenId)!==-1; }
@@ -8554,16 +8559,17 @@ renderers[GREFFIER_HOME_SCREEN] = function(root){
   ));
 
   var sections = state.greffierAccess.sections || [];
+  var wideG = adminWideLayout();
   if(!sections.length){
     wrap.appendChild(h("p", {class:"footnote"}, "Aucune section affectée pour l'instant — contactez l'administrateur."));
   } else {
-    var list = h("div", {class:"panel"});
+    var list = h("div", {class: wideG ? "aw-tiles" : "panel"});
     sections.forEach(function(s){
       list.appendChild(h("div", {class:"row-click", tabindex:"0", onclick:function(){ openGreffierSection(s); },
           onkeydown:function(e){ if(e.key==="Enter") openGreffierSection(s); }},
         h("div", {class:"rc-main"},
           h("div", {class:"rc-title"}, s.name),
-          h("div", {class:"rc-sub"}, "Planning et annuaire")
+          h("div", {class:"rc-sub"}, wideG ? "Planning du mois à l’écran, téléchargement JPEG et annuaire des conseillers" : "Planning et annuaire")
         ),
         icon("ic-chev", "chev")
       ));
@@ -8571,7 +8577,9 @@ renderers[GREFFIER_HOME_SCREEN] = function(root){
     wrap.appendChild(list);
   }
 
-  wrap.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:18px", onclick:function(){
+  var gBtnHost = wideG ? h("div", {class:"btn-row", style:"margin-top:18px; max-width:640px; gap:10px"}) : wrap;
+  if(wideG) wrap.appendChild(gBtnHost);
+  gBtnHost.appendChild(h("button", {class:"sheet-btn ghost", style: wideG ? "margin:0" : "margin-top:18px", onclick:function(){
     toast("Actualisation de l'accès…");
     pullGreffierAccess(state.greffierAccess.code).then(function(bundle){
       if(!bundle){ toast("Cet accès n'est plus valable — contactez l'administrateur."); return; }
@@ -8583,7 +8591,7 @@ renderers[GREFFIER_HOME_SCREEN] = function(root){
       render(GREFFIER_HOME_SCREEN);
     }).catch(function(){ toast("Échec de l'actualisation — vérifiez votre connexion."); });
   }}, "Actualiser mes sections"));
-  wrap.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:openGreffierUnlinkConfirm}, "Se déconnecter de l'espace greffier"));
+  gBtnHost.appendChild(h("button", {class:"sheet-btn ghost", style: wideG ? "margin:0" : "margin-top:8px", onclick:openGreffierUnlinkConfirm}, "Se déconnecter de l'espace greffier"));
 
   root.appendChild(wrap);
 };
@@ -8630,9 +8638,9 @@ renderers["greffier-section"] = function(root){
   var cache = greffierSectionCache[sectionEntry.name] || { status:"idle", members:[], planning:[] };
   root.appendChild(h("p", {class:"lede"}, "Section "+sectionEntry.name+" — lecture seule."));
 
-  var menu = h("div", {class:"panel"});
-  menu.appendChild(h("div", {class:"row-click", tabindex:"0", onclick:function(){ go("greffier-section-planning"); },
-      onkeydown:function(e){ if(e.key==="Enter") go("greffier-section-planning"); }},
+  var menu = h("div", {class: adminWideLayout() ? "aw-tiles" : "panel"});
+  menu.appendChild(h("div", {class:"row-click", tabindex:"0", onclick:function(){ greffierPlanningPendingSync = true; go("greffier-section-planning"); },
+      onkeydown:function(e){ if(e.key==="Enter"){ greffierPlanningPendingSync = true; go("greffier-section-planning"); } }},
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Planning"),
       h("div", {class:"rc-sub"}, "Choisir un mois et télécharger l'image (JPEG)")
@@ -8671,6 +8679,7 @@ renderers["greffier-section-planning"] = function(root){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune section sélectionnée.")));
     return;
   }
+  if(adminWideLayout()){ renderGreffierPlanningWide(root, sectionEntry); return; }
   root.appendChild(h("p", {class:"lede"}, "Section "+sectionEntry.name+" — téléchargement du planning au format JPEG."));
 
   var monthVal = monthKey(todayISO());
@@ -8730,6 +8739,7 @@ renderers["greffier-section-annuaire"] = function(root){
     return;
   }
 
+  if(adminWideLayout()){ renderGreffierAnnuaireWide(root, sectionEntry, cache); return; }
   if(!cache.members.length){
     root.appendChild(h("p", {class:"footnote"}, "Aucun conseiller enregistré pour cette section."));
   } else {
@@ -8752,6 +8762,186 @@ renderers["greffier-section-annuaire"] = function(root){
 
   root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:18px", onclick:function(){ loadGreffierSection(sectionEntry, true); render("greffier-section-annuaire"); }}, "Actualiser cette section"));
 };
+
+/* =================================================================
+   ESPACE GREFFIER — AFFICHAGE PC (20/12/2026)
+   ------------------------------------------------------------------
+   Demande explicite de l'utilisateur : « Pour les greffiers uniquement,
+   peux tu prévoir un affichage PC confortable ? ». Choix de l'utilisateur :
+   - Planning : sur PC, le tableau des audiences du mois choisi (date,
+     type, présidence, président, assesseurs, état) EN PLUS du bouton
+     « Télécharger (JPEG) ». Le tableau ne s'affiche qu'après une
+     synchronisation fraîche faite à l'ouverture de l'écran (jamais sur le
+     seul cache), avec l'heure de mise à jour et un bouton « Actualiser » ;
+     le téléchargement garde sa propre synchronisation au moment du clic.
+     Sur téléphone, rien ne change (pas de liste, voir plus haut).
+   - Annuaire : tableau (conseiller, collège, syndicat, téléphone, email)
+     avec recherche instantanée et filtre par collège.
+   Lecture seule : aucune ligne n'ouvre de formulaire ; une audience ouvre
+   seulement sa composition détaillée (panneau latéral). */
+var greffierWideView = {};   // par section : {month, q, college, fresh:{at, members, planning}, loading, failed}
+function greffierWideState(sectionEntry){
+  var st = greffierWideView[sectionEntry.name];
+  if(!st){ st = greffierWideView[sectionEntry.name] = {month: monthKey(todayISO()), q:"", college:"", fresh:null, loading:false, failed:false}; }
+  return st;
+}
+var greffierPlanningPendingSync = false;   // posé à chaque entrée sur l'écran Planning (menu de la section)
+function greffierRefreshPlanning(sectionEntry, st){
+  st.loading = true; st.failed = false;
+  return pullSectionSync(sectionEntry.sectionCode).then(function(result){
+    var payload = (result && result.payload) || {};
+    st.fresh = {
+      at: new Date(),
+      members: Array.isArray(payload.sectionMembers) ? payload.sectionMembers : [],
+      planning: Array.isArray(payload.planning) ? payload.planning : []
+    };
+    greffierSectionCache[sectionEntry.name] = { status:"loaded", members:st.fresh.members, planning:st.fresh.planning };
+    st.loading = false;
+  }).catch(function(){ st.loading = false; st.failed = true; })
+    .then(function(){ if((navStack[navStack.length-1]||"")==="greffier-section-planning" && greffierCurrentSection===sectionEntry) render("greffier-section-planning"); });
+}
+function openGreffierAudienceDetail(g, members){
+  var body = h("div", null);
+  body.appendChild(h("p", {class:"lede"}, planningTypeLabel(g.type)+(g.presidence ? " · Présidence "+(g.presidence==="Salarié" ? "salariée" : "employeur") : "")));
+  var lines = audienceRosterLines(g, members);
+  var panel = h("div", {class:"panel"});
+  if(!lines.length) panel.appendChild(h("p", {class:"footnote"}, "Aucun conseiller désigné pour l’instant."));
+  lines.forEach(function(l){
+    panel.appendChild(h("div", {style:"margin-bottom:10px"}, h("div", {class:"field-label"}, l.role), h("div", null, l.name)));
+  });
+  body.appendChild(panel);
+  if(mergedEntryCompleteness(mergedRecordFromGroup(g)).incomplete){
+    body.appendChild(h("p", {class:"footnote", style:"margin-top:8px;color:var(--red)"}, "⚠ Audience incomplète — il manque au moins un conseiller."));
+  }
+  body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:12px", onclick:closeSheet}, "Fermer"));
+  openSheet(planningDateLabel(g.date), body);
+}
+function renderGreffierPlanningWide(root, sectionEntry){
+  var st = greffierWideState(sectionEntry);
+  /* Synchronisation fraîche à chaque nouvelle entrée sur l'écran (pas à
+     chaque réaffichage, ni à chaque changement de mois). */
+  if(greffierPlanningPendingSync || (!st.fresh && !st.loading && !st.failed)){
+    greffierPlanningPendingSync = false;
+    if(!st.loading) greffierRefreshPlanning(sectionEntry, st);
+  }
+
+  var statusLine = h("p", {class:"footnote", style:"margin-top:10px"});
+  var dlBtn = h("button", {class:"sheet-btn accent", style:"margin-top:8px", onclick:function(){
+    dlBtn.disabled = true;
+    statusLine.textContent = "Synchronisation en cours…";
+    pullSectionSync(sectionEntry.sectionCode).then(function(result){
+      dlBtn.disabled = false;
+      var payload = (result && result.payload) || {};
+      var freshMembers = Array.isArray(payload.sectionMembers) ? payload.sectionMembers : [];
+      var freshPlanning = Array.isArray(payload.planning) ? payload.planning : [];
+      greffierSectionCache[sectionEntry.name] = { status:"loaded", members:freshMembers, planning:freshPlanning };
+      st.fresh = { at:new Date(), members:freshMembers, planning:freshPlanning };
+      var periodRecords = freshPlanning.filter(function(pl){ return monthKey(pl.date)===st.month; });
+      if(!periodRecords.length){
+        statusLine.textContent = "Section à jour — aucune audience enregistrée pour ce mois.";
+        toast("Aucune audience enregistrée pour ce mois.");
+        paintTable();
+        return;
+      }
+      statusLine.textContent = "Section à jour — préparation de l'image…";
+      exportPlanningImageForGreffierSection(sectionEntry.name, freshMembers, state.greffierAccess.greffierName, st.month, monthLabel(st.month), mergePlanningEntriesForDisplay(periodRecords));
+      statusLine.textContent = "Image téléchargée (planning à jour à l'instant).";
+      paintTable();
+    }).catch(function(){
+      dlBtn.disabled = false;
+      statusLine.textContent = "Échec de la synchronisation — aucun téléchargement effectué.";
+      toast("Impossible de synchroniser cette section pour le moment (connexion ?) — réessayez.");
+    });
+  }}, "Télécharger le mois (JPEG)");
+
+  var tableHost = h("div");
+  var freshLine = h("p", {class:"lede"});
+  function paintTable(){
+    clear(tableHost);
+    if(st.loading && !st.fresh){ freshLine.textContent = "Section "+sectionEntry.name+" — synchronisation en cours…"; tableHost.appendChild(h("div", {class:"aw-table-wrap"}, h("div", {class:"aw-empty"}, "Synchronisation du planning…"))); return; }
+    if(!st.fresh){
+      freshLine.textContent = "Section "+sectionEntry.name+" — planning non disponible.";
+      tableHost.appendChild(h("div", {class:"aw-table-wrap"}, h("div", {class:"aw-empty"}, "Impossible de synchroniser cette section pour le moment (connexion ?). Le planning ne s’affiche qu’une fois à jour.")));
+      return;
+    }
+    var at = st.fresh.at;
+    freshLine.textContent = "Section "+sectionEntry.name+" — lecture seule · planning à jour à "+String(at.getHours()).padStart(2,"0")+"h"+String(at.getMinutes()).padStart(2,"0")+(st.loading ? " (actualisation…)" : "")+(st.failed ? " (dernière actualisation échouée)" : "");
+    var members = st.fresh.members;
+    var groups = groupPlanningByAudience(st.fresh.planning.filter(function(pl){ return monthKey(pl.date)===st.month; }));
+    var rows = groups.map(function(g){
+      var merged = mergedRecordFromGroup(g), comp = mergedEntryCompleteness(merged);
+      var assLines = merged.assesseurs.map(function(a){ return h("div", null, resolveMemberNameIn(members, a)); });
+      var missing = Math.max(0, comp.assesseursExpected - merged.assesseurs.length);
+      if(missing) assLines.push(h("div", {class:"aw-missing"}, missing>1 ? missing+" assesseurs à désigner" : "1 assesseur à désigner"));
+      return { cls: comp.incomplete ? "incomplete" : "", onOpen:function(){ openGreffierAudienceDetail(g, members); }, cells:[
+        h("span", {class:"aw-nowrap aw-strong"}, awShortDate(g.date) || "—", holidayBadge(g.date)),
+        h("span", {class:"aw-nowrap"}, planningTypeLabel(g.type)),
+        g.presidence==="Salarié" ? "Salariée" : g.presidence==="Employeur" ? "Employeur" : "",
+        merged.president ? h("span", {class:"aw-strong"}, resolveMemberNameIn(members, merged.president)) : h("span", {class:"aw-missing"}, "À désigner"),
+        assLines,
+        comp.incomplete ? awStatusBadge("red", "Incomplète") : awStatusBadge("green", "Complète")
+      ]};
+    });
+    tableHost.appendChild(awTable(
+      [{label:"Date", width:"130px"}, {label:"Type", width:"90px"}, {label:"Présidence", width:"110px"}, {label:"Président"}, {label:"Assesseurs"}, {label:"État", width:"110px"}],
+      rows, "Aucune audience enregistrée pour "+monthLabel(st.month).toLowerCase()+"."));
+  }
+
+  var stepper = periodStepper("month", st.month, function(v){ st.month = v; paintTable(); });
+  var aside = [
+    h("div", {class:"section-title"}, "Mois affiché"),
+    h("div", {class:"panel"}, stepper),
+    h("div", {class:"section-title"}, "Télécharger"),
+    h("div", {class:"panel"},
+      h("p", {class:"footnote", style:"margin:0"}, "L’image JPEG du mois affiché, à imprimer ou à joindre. Le planning est resynchronisé au moment du clic."),
+      dlBtn, statusLine),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:14px", onclick:function(){ if(!st.loading){ greffierRefreshPlanning(sectionEntry, st); paintTable(); } }}, "Actualiser le planning")
+  ];
+  root.appendChild(awToolbar(freshLine));
+  root.appendChild(awSplit([tableHost], aside));
+  paintTable();
+}
+function renderGreffierAnnuaireWide(root, sectionEntry, cache){
+  var st = greffierWideState(sectionEntry);
+  var members = cache.members.slice().sort(memberSortCompare);
+  var countEl = h("p", {class:"lede"});
+  var tableHost = h("div");
+  function matches(m){
+    if(st.college && m.college!==st.college) return false;
+    var q = awNormalize(st.q).trim();
+    if(!q) return true;
+    var hay = awNormalize([memberDisplayName(m), m.prenom, m.syndicat, m.email, m.tel, (m.tel||"").replace(/\D/g,"")].join(" "));
+    return q.split(/\s+/).every(function(w){ return hay.indexOf(w)!==-1; });
+  }
+  function paint(){
+    var shown = members.filter(matches);
+    countEl.textContent = (shown.length===members.length ? members.length+(members.length>1 ? " conseillers" : " conseiller") : shown.length+" sur "+members.length+" conseillers affichés");
+    clear(tableHost);
+    tableHost.appendChild(awTable(
+      [{label:"Conseiller"}, {label:"Collège"}, {label:"Syndicat"}, {label:"Téléphone", cls:"aw-mono"}, {label:"Email"}],
+      shown.map(function(m){
+        return { cls:"aw-static", onOpen:function(){}, cells:[
+          h("span", {class:"aw-strong"}, memberDisplayName(m) || "(Sans nom)"),
+          m.college || "", m.syndicat || "",
+          m.tel ? h("a", {href:"tel:"+m.tel}, formatTelFR(m.tel)) : "",
+          m.email ? h("a", {href:"mailto:"+m.email}, m.email) : ""
+        ]};
+      }),
+      members.length ? "Aucun conseiller ne correspond à cette recherche." : "Aucun conseiller enregistré pour cette section."
+    ));
+  }
+  var collegeSel = h("select", {"aria-label":"Filtrer par collège", onchange:function(e){ st.college = e.target.value; paint(); }},
+    h("option", {value:""}, "Tous les collèges"),
+    COLLEGES.map(function(c){ return h("option", {value:c, selected: st.college===c ? "selected" : null}, "Collège "+c.toLowerCase()); }));
+  root.appendChild(awToolbar(
+    countEl,
+    awSearchBox(st.q, "Rechercher (nom, syndicat, téléphone…)", function(v){ st.q = v; paint(); }),
+    collegeSel,
+    h("button", {class:"sheet-btn ghost small", type:"button", onclick:function(){ loadGreffierSection(sectionEntry, true); render("greffier-section-annuaire"); }}, "Actualiser")
+  ));
+  root.appendChild(tableHost);
+  paint();
+}
 
 /* =================================================================
    PARCOURS D'ACCUEIL — ACTIVITÉ SALARIÉE PUIS SIGNATURE
