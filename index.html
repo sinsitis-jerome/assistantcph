@@ -8532,6 +8532,10 @@ function openGreffierJoinSheet(){
    administrateur, l'accès greffier N'EST PAS un simple code de session en
    mémoire vive, il est persisté comme un code de section de conseiller). */
 function openGreffierUnlinkConfirm(){
+  /* Démonstration : se déconnecter ramènerait à l'accueil réel « Qui
+     êtes-vous ? » ; on propose plutôt les options de la démonstration
+     (changer de rôle, recommencer, quitter). */
+  if(CPH_DEMO){ openDemoOptions(); return; }
   openSheet("Se déconnecter de l'espace greffier", h("div", null,
     h("p", {class:"lede"}, "Le code d'accès sera oublié sur cet appareil. Il restera valable ailleurs (ou pourra être recollé ici plus tard) : rien n'est révoqué côté administrateur."),
     h("button", {class:"sheet-btn danger", onclick:function(){
@@ -26342,7 +26346,11 @@ window.__cph = { h:h, icon:icon, clear:clear, toast:toast, openSheet:openSheet, 
      fiction par l'ARCEP (06 39 98 xx xx), adresses en @example.org.
 
    Rôles proposés (choix de l'utilisateur) : conseiller, président(e) de
-   section, président(e) du conseil. Pas d'espace administrateur.
+   section, président(e) du conseil et, depuis le 20/12/2026, greffier
+   (Sylvie PASCAL, sections Commerce, Industrie, Agriculture : un vrai
+   code d'accès greffier est publié dans la base simulée, l'espace
+   greffier fonctionne ensuite exactement comme en vrai). Pas d'espace
+   administrateur.
    ================================================================= */
 
 var DEMO_STORE_KEY = "cph-toolbox.demo.store.v1";
@@ -26356,7 +26364,8 @@ var DEMO_MASTER = "ZGVtby1jcGgtZGUtZGVtb25zdHJhdGlvbi1jbGVmLTAx";
 var DEMO_ROLES = [
   { id:"conseiller", label:"Conseiller ou conseillère", sub:"Planning, échanges, feuille de vacation, rédactions, statistiques" },
   { id:"president-section", label:"Président(e) de section", sub:"En plus : annuaire et planning de la section à gérer, délibérés" },
-  { id:"president-cph", label:"Président(e) du conseil", sub:"En plus : administration du conseil, statistiques de toutes les sections, alerte météo" }
+  { id:"president-cph", label:"Président(e) du conseil", sub:"En plus : administration du conseil, statistiques de toutes les sections, alerte météo" },
+  { id:"greffier", label:"Greffier ou greffière", sub:"Espace greffier en lecture seule : planning du mois (téléchargement JPEG) et annuaire de trois sections" }
 ];
 
 /* ---------------- Base simulée (même interface que le vrai pont) ---------------- */
@@ -26741,7 +26750,7 @@ function demoSeed(role){
       vicePresidentRefSection:"Industrie", vicePresidentRefMemberId:cphVp.id
     });
   }).then(function(){
-    return { me: me, code: codes[persona.section], section: persona.section,
+    return { me: me, code: codes[persona.section], section: persona.section, codes: codes, greffiers: greffiers,
       vacations: demoBuildVacations(me.id, myPlanning, myDelibs, times) };
   });
 }
@@ -26752,6 +26761,7 @@ function demoSeed(role){
 function demoStart(role){
   try{ localStorage.setItem(DEMO_ROLE_KEY, role); }catch(e){}
   return demoSeed(role).then(function(r){
+    if(role==="greffier") return demoStartGreffier(r);
     var p = state.profile;
     p.prenom = r.me.prenom; p.nom = r.me.nom; p.tel = r.me.tel; p.college = r.me.college;
     p.section = r.section; p.cph = CPH_AUTRE; p.cphAutre = DEMO_CPH;
@@ -26764,6 +26774,24 @@ function demoStart(role){
       markSyncDone();
       saveState();
     });
+  });
+}
+/* Rôle greffier : comme en vrai, un code d'accès est publié (chiffré)
+   pour la greffière fictive, avec le code de chacune de ses sections ;
+   l'appareil est ensuite lié à ce code (state.greffierAccess). Le profil
+   de conseiller reste vide, comme sur un appareil de greffier. */
+function demoStartGreffier(r){
+  var g = r.greffiers[0];
+  var sections = g.sections.filter(function(name){ return !!r.codes[name]; })
+    .map(function(name){ return { name:name, sectionCode:r.codes[name] }; });
+  var accessCode = generateSectionCode();
+  var bundle = { greffierName: [g.prenom, g.nom].join(" "), sections: sections };
+  return pushGreffierAccess(accessCode, bundle).then(function(){
+    state.greffierAccess = { code:accessCode, greffierName:bundle.greffierName, sections:sections, linkedAt:new Date().toISOString() };
+    greffierSectionCache = {};
+    state.onboarding.role = "greffier";
+    state.onboarding.done = true;   /* sinon la réouverture ramènerait au choix du rôle */
+    saveState();
   });
 }
 function demoReset(){
@@ -26807,6 +26835,7 @@ renderers["demo-welcome"] = function(root){
     root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Préparation du conseil fictif…")));
     demoStart(roleId).then(function(){
       updateDemoBanner();
+      if(roleId==="greffier"){ navStack = [GREFFIER_HOME_SCREEN]; render(GREFFIER_HOME_SCREEN); return; }
       completeOnboarding(roleId==="president-section" ? "president" : "conseiller", "home");
     }).catch(function(err){
       busy = false;
