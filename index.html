@@ -7876,7 +7876,7 @@ function h(tag, attrs){
 /* Clé de SITE reCAPTCHA v3 pour Firebase App Check (publique par nature,
    comme la clé API Firebase) — voir le module Firebase en bas de page.
    Vide = App Check inactif. */
-window.CPH_APP_CHECK_SITE_KEY = "6LeV1kYuAAAAAJuK_nrOvgRoAJbz_c8Jnk6QVZ6D";   /* reCAPTCHA v3, sinsitis-jerome.github.io — clé de site créée le 13/12/2026 */
+window.CPH_APP_CHECK_SITE_KEY = "6LeV1kYuAAAAAJuK_nrOvgRoAJbz_c8Jnk6QVZ6D";   /* reCAPTCHA v3, sinsitis-jerome.github.io et mon-assistant-cph.github.io (domaine ajouté en décembre 2026) — clé de site créée le 13/12/2026 */
 /* Fournisseur App Check (15/12/2026) : l'application est enregistrée dans
    Firebase › App Check avec « Fraud Defense (anciennement reCAPTCHA
    Enterprise) », la version classique de reCAPTCHA étant déclarée
@@ -18251,7 +18251,7 @@ function buildInviteSmsBody(sectionCode, pin){
   return [
     "Bienvenue sur Mon Assistant CPH.",
     "",
-    "Pour vous connecter, cliquez sur ce lien : https://sinsitis-jerome.github.io/assistantcph/",
+    "Pour vous connecter, cliquez sur ce lien : https://mon-assistant-cph.github.io/",
     "",
     "Utiliser ce code de section : "+sectionCode,
     "",
@@ -18261,7 +18261,11 @@ function buildInviteSmsBody(sectionCode, pin){
 
 /* Invitation au mode démonstration (espace administrateur) : adresse
    fixe de l'application publiée, comme buildInviteSmsBody ci-dessus. */
-var DEMO_INVITE_URL = "https://sinsitis-jerome.github.io/assistantcph/?demo";
+/* Décembre 2026 : les invitations renvoient vers la nouvelle adresse
+   (mon-assistant-cph.github.io). L'ancienne (sinsitis-jerome.github.io/
+   assistantcph/) reste publiée à l'identique pour les utilisateurs déjà
+   installés — les deux sites sont recopiés du même dépôt. */
+var DEMO_INVITE_URL = "https://mon-assistant-cph.github.io/?demo";
 function buildDemoInviteSmsBody(prenom){
   return [
     "Bonjour"+(prenom ? " "+prenom : "")+",",
@@ -26577,7 +26581,7 @@ render(navStack[navStack.length-1]);
      « exigé » dans la console, personne ne puisse écrire dans la base
      depuis un autre programme. Inactif tant que la clé de site
      (publique, créée dans la console reCAPTCHA pour
-     sinsitis-jerome.github.io) n'est pas renseignée dans
+     sinsitis-jerome.github.io et mon-assistant-cph.github.io) n'est pas renseignée dans
      CPH_APP_CHECK_SITE_KEY (script principal). Doit précéder tout accès
      à Firestore. */
   var AppCheckProvider = window.CPH_APP_CHECK_PROVIDER === "enterprise" ? fb.ReCaptchaEnterpriseProvider : fb.ReCaptchaV3Provider;

@@ -2,7 +2,13 @@
 
 Application web installable (PWA) pour accompagner les conseillers prud'homaux dans leurs tâches : vacations et relevé RITA, planning des audiences, guides d'audience (BJ, BCO, référés), délibérés et rédactions, annuaire de section, statistiques, PCA météo, et, pour les présidences et l'administrateur, l'administration des sections et du conseil.
 
-Publiée par GitHub Pages : https://sinsitis-jerome.github.io/assistantcph/ — également disponible en application Android (TWA, voir `.well-known/assetlinks.json`).
+Publiée par GitHub Pages à deux adresses identiques :
+- https://mon-assistant-cph.github.io/ — adresse donnée aux nouveaux utilisateurs (invitations, démonstration) ;
+- https://sinsitis-jerome.github.io/assistantcph/ — adresse d'origine, **à ne jamais supprimer** : les appareils déjà installés, leurs notifications et l'application Android y restent attachés.
+
+Chaque dépôt de fichiers ici est recopié automatiquement vers le dépôt `mon-assistant-cph/mon-assistant-cph.github.io` (`.github/workflows/miroir.yml`, secret `MIROIR_TOKEN`). Ne rien modifier directement dans ce second dépôt : il est écrasé à chaque recopie.
+
+L'application est également disponible sur Android (TWA, voir `.well-known/assetlinks.json`).
 
 Responsable : Jérôme Piquer — presidence.cph.beziers@gmail.com. Politique de confidentialité : `privacy-policy.html`.
 
