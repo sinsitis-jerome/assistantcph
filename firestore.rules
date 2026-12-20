@@ -366,6 +366,28 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    /* CONSULTATION DES RUBRIQUES (voir index.html, module du même nom) —
+       AJOUTÉ le 20/12/2026. Un document par section, JAMAIS chiffré et
+       sans AUCUN identifiant de personne : seulement
+       months.<AAAA-MM>.<rubrique> = nombre d'ouvertures. Les appareils
+       additionnent leurs compteurs dans une transaction (merge:true) ;
+       request.resource.data est le document résultant, d'où la limite
+       sur le nombre de mois (20 ans). Tant que ce bloc n'est pas publié,
+       l'envoi échoue sans gêner l'utilisateur et les compteurs attendent
+       sur chaque appareil. */
+    match /usageStats/{sectionCode} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasOnly(['months', 'updatedAt'])
+                              && request.resource.data.months is map
+                              && request.resource.data.months.size() < 240
+                              && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if false;
+    }
+
     /* CONTRÔLE CROISÉ DES DURÉES D'AUDIENCE (voir index.html, module du
        même nom) — AJOUTÉ le 20/12/2026. Même schéma que "vacationStats"
        ci-dessus : un document par section, une entrée chiffrée par
