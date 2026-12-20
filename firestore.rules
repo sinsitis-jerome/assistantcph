@@ -366,6 +366,26 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    /* CONTRÔLE CROISÉ DES DURÉES D'AUDIENCE (voir index.html, module du
+       même nom) — AJOUTÉ le 20/12/2026. Même schéma que "vacationStats"
+       ci-dessus : un document par section, une entrée chiffrée par
+       memberId, merge:true. Chaque entrée porte la date, la nature, la
+       section et les heures de début et de fin des audiences des 92
+       derniers jours de ce conseiller, jamais de RG, de notes ni de
+       frais. Tant que ce bloc n'est pas publié, l'envoi échoue sans
+       gêner l'utilisateur et aucun écart n'est signalé. */
+    match /audienceShare/{sectionCode} {
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if request.resource.data.keys().hasOnly(['members'])
+                              && request.resource.data.members is map
+                              && request.resource.data.members.size() < 100;
+
+      allow delete: if false;
+    }
+
     /* ABONNEMENTS AUX NOTIFICATIONS DE PLANNING (voir index.html, module
        NOTIFICATIONS DE CHANGEMENT DE PLANNING) — AJOUTÉ (décembre 2026).
        Même schéma que "presence" ci-dessus (document séparé par section,
