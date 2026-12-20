@@ -16324,15 +16324,22 @@ renderers["admin-section"] = function(root){
      l'activité ») — couvre aussi, en mieux (contacts institutionnels ET
      greffier(s) de la section), l'ancienne piste "Contacts du greffe"
      ci-dessous, donc retirée de "Pistes possibles". */
-  var pcaPanel = h("div", {class:"panel"});
-  pcaPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("pca-urgences"); }},
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "PCA - Urgences"),
-      h("div", {class:"rc-sub"}, "Remplacement, contacts d’urgence, procédures")
-    ),
-    icon("ic-chev", "chev")
-  ));
-  root.appendChild(pcaPanel);
+  /* Réservé, depuis le 20/12/2026 (demande explicite de l'utilisateur :
+     « Il ne devrait pas y avoir le PCA pour les présidents de section,
+     c'est réservé au président de CPH »), à la présidence du Conseil et à
+     l'administrateur désigné — plus jamais proposé à un(e) président(e)
+     ou vice-président(e) de section seulement. Voir peutVoirPcaSection. */
+  if(peutVoirPcaSection()){
+    var pcaPanel = h("div", {class:"panel"});
+    pcaPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("pca-urgences"); }},
+      h("div", {class:"rc-main"},
+        h("div", {class:"rc-title"}, "PCA - Urgences"),
+        h("div", {class:"rc-sub"}, "Remplacement, contacts d’urgence, procédures")
+      ),
+      icon("ic-chev", "chev")
+    ));
+    root.appendChild(pcaPanel);
+  }
 
   /* Note « Dites-moi ce qui vous serait le plus utile ici » retirée le
      13/12/2026 (point 10 du contrôle complet). */
@@ -19301,9 +19308,15 @@ function pcaProceduresPanel(isAdmin){
   });
   return panel;
 }
+/* PCA - Urgences de la section : présidence du Conseil (président(e) ou
+   vice-président(e) du CPH) et administrateur désigné uniquement — voir le
+   commentaire du 20/12/2026 dans renderers["admin-section"]. */
+function peutVoirPcaSection(){
+  return isCphOfficer(state.profile.cphRole) || isDesignatedAdmin();
+}
 renderers["pca-urgences"] = function(root){
-  if(!(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president" || isDesignatedAdmin())){
-    renderAccessDenied(root, "section");
+  if(!peutVoirPcaSection()){
+    renderAccessDenied(root, "cph");
     return;
   }
   root.appendChild(h("p", {class:"lede"}, "Des outils pour faire face à une situation qui impacte l’activité de la section."));
