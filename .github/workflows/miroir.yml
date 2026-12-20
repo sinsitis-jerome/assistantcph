@@ -1,0 +1,58 @@
+# Recopie de l'application vers la seconde adresse (décembre 2026).
+#
+# À chaque dépôt de fichiers sur la branche main de ce dépôt, le contenu
+# est recopié tel quel dans le dépôt mon-assistant-cph/mon-assistant-cph.github.io,
+# publié par GitHub Pages à l'adresse https://mon-assistant-cph.github.io/.
+# Ce dépôt-ci reste publié à https://sinsitis-jerome.github.io/assistantcph/
+# pour les utilisateurs déjà installés : les deux sites sont donc identiques.
+#
+# Secret nécessaire (Settings → Secrets and variables → Actions) :
+#   MIROIR_TOKEN — jeton GitHub « fine-grained », propriétaire
+#   mon-assistant-cph, limité au dépôt mon-assistant-cph.github.io,
+#   droit « Contents : Read and write ».
+#
+# Le dossier .github n'est pas recopié. Le second dépôt est écrasé à
+# chaque fois (un seul commit) : ne jamais y modifier de fichier à la main.
+
+name: Recopie vers mon-assistant-cph.github.io
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: miroir
+  cancel-in-progress: true
+
+jobs:
+  recopie:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer l'application
+        uses: actions/checkout@v4
+        with:
+          path: source
+
+      - name: Recopier vers le second dépôt
+        env:
+          MIROIR_TOKEN: ${{ secrets.MIROIR_TOKEN }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MIROIR_TOKEN}" ]; then
+            echo "::error::Secret MIROIR_TOKEN absent : recopie impossible."
+            exit 1
+          fi
+          mkdir cible
+          rsync -a --exclude '.git' --exclude '.github' source/ cible/
+          cd cible
+          git init -q -b main
+          git config user.name "Recopie automatique"
+          git config user.email "presidence.cph.beziers@gmail.com"
+          git add -A
+          git commit -q -m "Recopie de sinsitis-jerome/assistantcph@${SOURCE_SHA}"
+          git push -q --force \
+            "https://x-access-token:${MIROIR_TOKEN}@github.com/mon-assistant-cph/mon-assistant-cph.github.io.git" \
+            main
+          echo "Recopie terminée (${SOURCE_SHA})."
