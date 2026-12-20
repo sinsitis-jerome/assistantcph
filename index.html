@@ -2479,7 +2479,10 @@ function migrate(parsed){
              vacation, pour l'avertissement de repos trop court (L1442-7).
              Gardée avec la vacation, jamais imprimée sur le relevé. */
           finPosteJour: v && (v.finPosteJour==="veille"||v.finPosteJour==="jour") ? v.finPosteJour : "",
-          finPosteHeure: v && typeof v.finPosteHeure==="string" && hmRe.test(v.finPosteHeure) ? v.finPosteHeure : ""
+          finPosteHeure: v && typeof v.finPosteHeure==="string" && hmRe.test(v.finPosteHeure) ? v.finPosteHeure : "",
+          /* Regroupement des rédactions (20/12/2026) : motif facultatif du
+             salarié posté, imprimé sur le relevé (voir REGROUPEMENT_MOTIFS). */
+          regroupementMotif: v && ["delai","aucune-autre","repos","autre"].indexOf(v.regroupementMotif)!==-1 ? v.regroupementMotif : ""
         };
       });
     }
@@ -14482,6 +14485,10 @@ function vacationNotesDisplay(v){
   if(n && (n.requiresAuthorizationNote || (n.redactionCapMinutes!=null && v.minutes>n.redactionCapMinutes))){
     parts.push("Conseiller(e) informé(e) de la nécessité de produire une autorisation");
   }
+  if(v.regroupementMotif){
+    var rm = REGROUPEMENT_MOTIFS.filter(function(m){ return m.value===v.regroupementMotif; })[0];
+    if(rm) parts.push("Regroupement avec une autre journée non effectué : "+rm.releve);
+  }
   if(v.fraisAnnexes>0) parts.push("Frais annexes : "+formatEuros(v.fraisAnnexes));
   return parts.join(" · ");
 }
@@ -14649,6 +14656,97 @@ function presidenceSectionMinutesLoggedInYear(yearStr, excludeId){
   return total;
 }
 
+/* =================================================================
+   REGROUPEMENT DES RÉDACTIONS — salarié(e)s posté(e)s (20/12/2026,
+   choix de l'utilisateur)
+   ------------------------------------------------------------------
+   Un salarié posté est indemnisé d'une journée de travail entière, quelle
+   que soit la durée de la vacation déclarée ce jour-là. Le ministère
+   demande de l'inviter à regrouper ses activités sur une même journée
+   payée. Règle retenue :
+   - journée payée : jour où une vacation porte des horaires de travail
+     (case « Je ne devais pas travailler » non cochée) ; la durée payée est
+     celle de ces horaires ;
+   - un jour A est « évitable » s'il ne comporte que des rédactions
+     (jugement, ordonnance, PV de conciliation) et que le temps déclaré y
+     reste sous 75 % de la durée payée ;
+   - regroupement possible si une autre journée payée B, dans la même
+     période de 7 jours glissants (6 jours d'écart au plus), avait assez de
+     temps libre (durée payée moins temps déclaré) pour ces rédactions.
+   Simple avertissement, jamais bloquant ; motif facultatif, imprimé sur le
+   relevé (vacationNotesDisplay). Aucun retour vers la présidence. */
+var REGROUPEMENT_WINDOW_DAYS = 6;
+var REGROUPEMENT_TAUX_MAX = 0.75;
+var REGROUPEMENT_MOTIFS = [
+  {value:"delai", label:"Délai de rédaction", releve:"délai de rédaction"},
+  {value:"aucune-autre", label:"Aucune autre tâche possible ce jour-là", releve:"aucune autre tâche possible ce jour-là"},
+  {value:"repos", label:"Repos insuffisant (art. L1442-7)", releve:"repos insuffisant (art. L1442-7 du Code du travail)"},
+  {value:"autre", label:"Autre motif", releve:"autre motif"}
+];
+function regroupementAppliesToProfile(p){ return !!p && p.remunere===true && p.poste===true; }
+function isoDayNumber(iso){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");
+  return m ? Math.round(Date.UTC(+m[1], +m[2]-1, +m[3])/86400000) : null;
+}
+function regroupementDayInfo(list){
+  var paid = null, declared = 0, redac = 0;
+  list.forEach(function(v){
+    declared += v.minutes||0;
+    if(REDACTION_NATURE_IDS.indexOf(v.nature)!==-1) redac += v.minutes||0;
+    if(paid===null && v.noWorkDay!==true){
+      var ws = hmToMin(v.workStart), we = hmToMin(v.workEnd);
+      if(ws!==null && we!==null && we>ws) paid = we-ws;
+    }
+  });
+  return {paid:paid, declared:declared, redac:redac};
+}
+/* `entry` : la vacation telle que saisie dans le formulaire ; `others` :
+   toutes les autres vacations (sans l'ancienne version de l'entrée).
+   Renvoie null, ou {side, date, here, other} :
+   - side "ici" : le jour de l'entrée est évitable, ses rédactions auraient
+     pu tenir le `date` ;
+   - side "ailleurs" : c'est le `date` qui est évitable, ses rédactions
+     auraient pu tenir le jour de l'entrée.
+   On préfère "ici" (le motif se saisit sur la rédaction), puis la date la
+   plus proche. */
+function regroupementCheck(entry, others){
+  var d0 = isoDayNumber(entry && entry.date);
+  if(d0===null) return null;
+  var byDate = {};
+  (others||[]).concat([entry]).forEach(function(v){
+    if(!v || !v.date) return;
+    var n = isoDayNumber(v.date);
+    if(n===null || Math.abs(n-d0)>REGROUPEMENT_WINDOW_DAYS) return;
+    (byDate[v.date] = byDate[v.date] || []).push(v);
+  });
+  var here = regroupementDayInfo(byDate[entry.date]||[]);
+  if(here.paid===null) return null;
+  function avoidable(i){ return i.paid!==null && i.redac>0 && i.redac===i.declared && i.declared < REGROUPEMENT_TAUX_MAX*i.paid; }
+  function fits(minutes, i){ return i.paid!==null && minutes <= i.paid-i.declared; }
+  var best = null;
+  Object.keys(byDate).forEach(function(date){
+    if(date===entry.date) return;
+    var other = regroupementDayInfo(byDate[date]);
+    var c = null;
+    if(avoidable(here) && fits(here.redac, other)) c = {side:"ici", date:date, here:here, other:other};
+    else if(avoidable(other) && fits(other.redac, here)) c = {side:"ailleurs", date:date, here:here, other:other};
+    if(!c) return;
+    c.dist = Math.abs(isoDayNumber(date)-d0);
+    var rank = function(x){ return (x.side==="ici" ? 0 : 100) + x.dist; };
+    if(!best || rank(c)<rank(best) || (rank(c)===rank(best) && date<best.date)) best = c;
+  });
+  return best;
+}
+function regroupementMessage(r){
+  var tail = " Les salariés postés sont invités à regrouper leurs rédactions sur une même journée payée, pour limiter le temps indemnisé hors activité prud’homale.";
+  if(r.side==="ici"){
+    return "le "+frDate(r.date)+" est aussi une journée payée : vous y avez déclaré "+minutesLabel(r.other.declared)+" sur "+minutesLabel(r.other.paid)
+      +". Les "+minutesLabel(r.here.redac)+" de rédaction de ce jour auraient pu y tenir."+tail;
+  }
+  return "le "+frDate(r.date)+", journée payée, ne comporte que "+minutesLabel(r.other.redac)+" de rédaction. Elles auraient pu tenir ce jour-ci, où vous déclarez "
+    +minutesLabel(r.here.declared)+" sur "+minutesLabel(r.here.paid)+"."+tail+" Vous pouvez indiquer un motif sur la vacation du "+frDate(r.date)+".";
+}
+
 function openVacationForm(existing){
   var isEdit = !!existing;
   var draft = existing ? Object.assign({}, existing) : { id:uid(), date:todayISO(), nature:"audience-bj", actStart:"", actEnd:"", workStart:"", workEnd:"", noWorkDay:false, section:state.profile.section||"", rg:"", notes:"", depFrom:"domicile", depTo:"domicile", fraisAnnexes:0 };
@@ -14667,6 +14765,7 @@ function openVacationForm(existing){
   form.appendChild(dateAlertBox);
   var timeWarnBox = null, workWarnBox = null, saveBtn = null, saveBtnLabel = "";
   var posteDaySel = null, posteEndF = null, posteWarnBox = null;
+  var regroupWarnBox = null, regroupMotifWrap = null, regroupMotifSel = null;
 
   form.appendChild(h("label", {class:"field-label"}, "Nature de la vacation"));
   /* « Présidence CPH » réservée aux président(e)s/vice-président(e)s du
@@ -14870,7 +14969,27 @@ function openVacationForm(existing){
         }
       }
     }
+    if(regroupWarnBox){
+      clear(regroupWarnBox);
+      var rg = currentRegroupement();
+      regroupMotifWrap.style.display = (rg && rg.side==="ici") ? "" : "none";
+      if(rg){
+        warnings++;
+        regroupWarnBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Regroupement possible : "), regroupementMessage(rg))));
+      }
+    }
     if(saveBtn) saveBtn.textContent = (warnings && !blocked) ? "Enregistrer quand même" : saveBtnLabel;
+  }
+  /* Vacation telle que saisie, comparée aux autres (voir regroupementCheck). */
+  function currentRegroupement(){
+    if(!regroupementAppliesToProfile(state.profile) || !actStartF || !actEndF || !noWorkDayIn) return null;
+    if(noWorkDayIn.checked) return null;
+    var s = actStartF.getMinutes(), e = actEndF.getMinutes();
+    if(s===null || e===null || e<=s) return null;
+    var live = {id:draft.id, date:vacationFormDate(), nature:natureSel.value, minutes:e-s, noWorkDay:false,
+      workStart: workStartF.getHHMM()||"", workEnd: workEndF.getHHMM()||""};
+    var others = (state.vacations||[]).filter(function(v){ return v && !(isEdit && v.id===draft.id); });
+    return regroupementCheck(live, others);
   }
 
   /* Autres vacations du même jour (hors l'entrée en cours de modification)
@@ -15044,6 +15163,18 @@ function openVacationForm(existing){
       posteDaySel.addEventListener("change", function(){ updateEntryChecks(); });
       posteWarnBox = h("div", null);
       form.appendChild(posteWarnBox);
+      /* Regroupement des rédactions (20/12/2026, voir regroupementCheck) :
+         bandeau d'avertissement et motif facultatif, imprimé sur le relevé. */
+      regroupWarnBox = h("div", null);
+      form.appendChild(regroupWarnBox);
+      regroupMotifSel = h("select", null,
+        [h("option", {value:""}, "— Motif (facultatif) —")].concat(REGROUPEMENT_MOTIFS.map(function(m){
+          return h("option", {value:m.value, selected: draft.regroupementMotif===m.value ? "selected" : null}, m.label);
+        })));
+      regroupMotifWrap = h("div", {class:"vac-regroup", style:"display:none; margin:6px 0 12px"},
+        h("label", {class:"field-label"}, "Pourquoi ces rédactions n’ont-elles pas été regroupées ?"), regroupMotifSel,
+        h("div", {class:"footnote", style:"margin-top:6px"}, "Le motif choisi figurera sur votre relevé."));
+      form.appendChild(regroupMotifWrap);
     }
 
     function toggleWorkRow(){
@@ -15268,7 +15399,8 @@ function openVacationForm(existing){
       etudeFormation: (n && n.hasFormationChoice && formationSel.value==="refere") ? "refere" : "",
       depassementAutorise: authDeclared && (overEntry || !!sameDay.dailyCap),
       finPosteJour: (posteEndF && posteEndF.getHHMM()) ? posteDaySel.value : "",
-      finPosteHeure: (posteEndF && posteEndF.getHHMM()) || ""
+      finPosteHeure: (posteEndF && posteEndF.getHHMM()) || "",
+      regroupementMotif: (function(){ var r = currentRegroupement(); return (r && r.side==="ici" && regroupMotifSel) ? regroupMotifSel.value : ""; })()
     };
     if(isEdit){
       state.vacations = state.vacations.map(function(v){ return v.id===entry.id ? entry : v; });
