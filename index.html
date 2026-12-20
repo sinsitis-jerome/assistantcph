@@ -2713,6 +2713,7 @@ function saveState(){
   persistStateToStorage();
   schedulePersonalBackupPush();
   scheduleVacationStatsPush();
+  scheduleAudienceSharePush();
 }
 
 var state = loadState();
@@ -4544,6 +4545,186 @@ function pullVacationStatsAggregate(sectionCode){
       return agg;
     });
   });
+}
+
+/* =================================================================
+   CONTRÔLE CROISÉ DES DURÉES D'AUDIENCE — 20/12/2026
+   ------------------------------------------------------------------
+   Demande de l'utilisateur : détecter un écart de plus de 30 minutes
+   entre conseillers de la même formation ayant siégé dans la même
+   audience. Choix de l'utilisateur :
+   - l'écart n'est montré QU'AU CONSEILLER, dans un bandeau du formulaire
+     de vacation au moment de sa saisie (avertissement, jamais un
+     blocage ; rien n'est renvoyé vers la présidence ni l'administrateur) ;
+   - on compare la DURÉE (fin moins début) ;
+   - partage accepté des horaires d'audience entre membres d'une section.
+
+   Ce qui est partagé : pour chaque vacation d'audience (BJ, BCO, référé,
+   solennelle — pas le délibéré) des AUDIENCE_SHARE_DAYS derniers jours,
+   la date, la nature, la section indiquée et les heures de début et de
+   fin. Jamais de RG, de notes, de frais, d'horaires de travail ni de
+   déplacements. Chiffré avec une clé dédiée (info HKDF propre, jamais
+   celle des statistiques), dérivée du code de section : toute personne
+   qui détient ce code peut le lire, même niveau de confidentialité que
+   presence/vacationStats. Document séparé audienceShare/{sectionCode},
+   une entrée par memberId, merge:true (voir firestore.rules).
+
+   « Même audience » : même date, même nature, sections égales (ou l'une
+   « non précisée »), et activités qui se recouvrent dans le temps — deux
+   audiences BJ le matin et l'après-midi ne sont donc pas comparées.
+   Limites : seuls les membres qui utilisent l'application et ont déjà
+   saisi leur vacation sont comparés ; un conseiller d'une autre section
+   venu compléter la formation publie dans sa propre section et n'est pas
+   comparé. Le nom de l'autre conseiller n'est jamais affiché. */
+var AUDIENCE_SHARE_HKDF_INFO = "cph-toolbox-audience-share-v1";
+var AUDIENCE_SHARE_NATURES = ["audience-bj","audience-bco","audience-refere","audience-solennelle"];
+var AUDIENCE_SHARE_DAYS = 92;
+var AUDIENCE_GAP_WARN_MINUTES = 30;
+var AUDIENCE_SHARE_CACHE_MS = 2*60*1000;
+
+function deriveAudienceShareKey(sectionCode){
+  var codeBytes = syncBase64UrlToBytes(sectionCode);
+  return crypto.subtle.importKey("raw", codeBytes, "HKDF", false, ["deriveKey"]).then(function(ikm){
+    return crypto.subtle.deriveKey(
+      { name:"HKDF", hash:"SHA-256", salt:new Uint8Array(0), info:new TextEncoder().encode(AUDIENCE_SHARE_HKDF_INFO) },
+      ikm, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]
+    );
+  });
+}
+function encryptAudienceSharePayload(sectionCode, payloadObj){
+  return deriveAudienceShareKey(sectionCode).then(function(key){
+    var iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    var plaintext = new TextEncoder().encode(JSON.stringify(payloadObj));
+    return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, plaintext).then(function(buf){
+      return { iv: syncBytesToBase64Url(iv), ciphertext: syncBytesToBase64Url(new Uint8Array(buf)) };
+    });
+  });
+}
+function decryptAudienceSharePayload(sectionCode, envelope){
+  return deriveAudienceShareKey(sectionCode).then(function(key){
+    return crypto.subtle.decrypt({name:"AES-GCM", iv:syncBase64UrlToBytes(envelope.iv)}, key, syncBase64UrlToBytes(envelope.ciphertext)).then(function(buf){
+      return JSON.parse(new TextDecoder().decode(buf));
+    });
+  });
+}
+/* Même écriture que clockLabel du formulaire de vacation (« 9h », « 12h15 »). */
+function audienceClockLabel(m){ var hh=Math.floor(m/60), mi=m%60; return hh+"h"+(mi ? String(mi).padStart(2,"0") : ""); }
+function audienceHHMMToMinutes(t){ var m = /^(\d{2}):(\d{2})$/.exec(t||""); return m ? parseInt(m[1],10)*60+parseInt(m[2],10) : null; }
+
+/* Liste partagée, recalculée en entier à chaque envoi et triée (même
+   contenu → même texte, pour ne pas réécrire inutilement). */
+function audienceSharePayload(){
+  var min = addDaysISO(todayISO(), -AUDIENCE_SHARE_DAYS);
+  var list = [];
+  (state.vacations||[]).forEach(function(v){
+    if(!v || AUDIENCE_SHARE_NATURES.indexOf(v.nature)===-1 || !v.date || v.date<min) return;
+    var a = audienceHHMMToMinutes(v.actStart), z = audienceHHMMToMinutes(v.actEnd);
+    if(a===null || z===null || z<=a) return;
+    list.push({d:v.date, n:v.nature, s:v.section||"", a:v.actStart, e:v.actEnd});
+  });
+  list.sort(function(x,y){ return (x.d+x.a+x.n) < (y.d+y.a+y.n) ? -1 : 1; });
+  return { v:1, a:list };
+}
+var audienceShareLastSent = null;
+function pushAudienceShare(){
+  if(!syncAvailable() || !state.sync.sectionCode || !state.profile.memberId) return Promise.reject(new Error("no-backup-context"));
+  var payload = audienceSharePayload();
+  var sig = state.sync.sectionCode+"|"+state.profile.memberId+"|"+JSON.stringify(payload);
+  if(sig===audienceShareLastSent) return Promise.resolve();
+  return encryptAudienceSharePayload(state.sync.sectionCode, payload).then(function(envelope){
+    return window.__fbFirestore.setAudienceShareEntry(state.sync.sectionCode, state.profile.memberId, envelope);
+  }).then(function(){ audienceShareLastSent = sig; });
+}
+var audienceSharePushTimer = null, audienceShareRetryTimer = null, audienceShareRetryCount = 0;
+function scheduleAudienceSharePush(){
+  if(!state.sync || !state.sync.sectionCode || !state.profile.memberId || !syncAvailable()) return;
+  if(!window.__fbFirestore || typeof window.__fbFirestore.setAudienceShareEntry!=="function") return;
+  clearTimeout(audienceSharePushTimer);
+  clearTimeout(audienceShareRetryTimer);
+  audienceShareRetryTimer = null;
+  audienceShareRetryCount = 0;
+  audienceSharePushTimer = setTimeout(runAudienceSharePush, VACATION_STATS_PUSH_DEBOUNCE_MS);
+}
+function runAudienceSharePush(){
+  audienceSharePushTimer = null;
+  audienceShareRetryTimer = null;
+  if(!state.sync || !state.sync.sectionCode || !state.profile.memberId || !syncAvailable()) return;
+  pushAudienceShare().then(function(){ audienceShareRetryCount = 0; }, function(err){
+    if(personalBackupErrorIsDefinitive(personalBackupErrorCode(err))) return;
+    var delays = PERSONAL_BACKUP_RETRY_DELAYS_MS;
+    var wait = delays[Math.min(audienceShareRetryCount, delays.length-1)];
+    audienceShareRetryCount++;
+    audienceShareRetryTimer = setTimeout(runAudienceSharePush, wait);
+  });
+}
+
+/* Audiences déclarées par les AUTRES membres de la section (jamais les
+   siennes, même depuis un autre appareil : même memberId). Gardées en
+   mémoire AUDIENCE_SHARE_CACHE_MS ; une entrée illisible est ignorée.
+   Le memberId n'est gardé que pour compter des conseillers distincts :
+   il n'est jamais affiché. */
+var audienceShareCache = null;
+function pullAudienceShareOthers(){
+  if(!syncAvailable() || !state.sync || !state.sync.sectionCode || !state.profile.memberId) return Promise.resolve(null);
+  if(!window.__fbFirestore || typeof window.__fbFirestore.getAudienceShareDoc!=="function") return Promise.resolve(null);
+  var code = state.sync.sectionCode, me = state.profile.memberId;
+  if(audienceShareCache && audienceShareCache.code===code && audienceShareCache.me===me && (Date.now()-audienceShareCache.at)<AUDIENCE_SHARE_CACHE_MS){
+    return Promise.resolve(audienceShareCache.list);
+  }
+  return window.__fbFirestore.getAudienceShareDoc(code).then(function(doc){
+    var members = (doc && doc.members) || {};
+    var ids = Object.keys(members).filter(function(id){ return id!==me && members[id] && members[id].ciphertext; });
+    return Promise.all(ids.map(function(id){
+      return decryptAudienceSharePayload(code, {iv:members[id].iv, ciphertext:members[id].ciphertext})
+        .then(function(p){ return {id:id, p:p}; }, function(){ return null; });
+    })).then(function(rows){
+      var list = [];
+      rows.forEach(function(r){
+        if(!r || !r.p || !Array.isArray(r.p.a)) return;
+        r.p.a.forEach(function(x){ if(x && x.d && x.n) list.push({who:r.id, d:x.d, n:x.n, s:x.s||"", a:x.a, e:x.e}); });
+      });
+      audienceShareCache = {code:code, me:me, at:Date.now(), list:list};
+      return list;
+    });
+  }).catch(function(){ return null; });
+}
+function audienceShareCachedOthers(){
+  if(!audienceShareCache || !state.sync || audienceShareCache.code!==state.sync.sectionCode || audienceShareCache.me!==state.profile.memberId) return [];
+  return audienceShareCache.list;
+}
+
+/* Fonction pure : live = {date, nature, section, actStart, actEnd} ;
+   others = liste de pullAudienceShareOthers. Renvoie les déclarations
+   d'autres conseillers pour la même audience dont la durée s'écarte de
+   PLUS de AUDIENCE_GAP_WARN_MINUTES (une par conseiller : celle qui
+   recouvre le plus l'activité saisie). */
+function audienceGapCheck(live, others){
+  if(!live || AUDIENCE_SHARE_NATURES.indexOf(live.nature)===-1) return [];
+  var s = audienceHHMMToMinutes(live.actStart), e = audienceHHMMToMinutes(live.actEnd);
+  if(s===null || e===null || e<=s) return [];
+  var best = {};
+  (others||[]).forEach(function(x){
+    if(x.d!==live.date || x.n!==live.nature) return;
+    if(x.s && live.section && x.s!==live.section) return;
+    var a = audienceHHMMToMinutes(x.a), z = audienceHHMMToMinutes(x.e);
+    if(a===null || z===null || z<=a) return;
+    var ov = Math.min(e,z)-Math.max(s,a);
+    if(ov<=0) return;
+    if(!best[x.who] || ov>best[x.who].ov) best[x.who] = {ov:ov, a:a, z:z};
+  });
+  var mine = e-s, out = [];
+  Object.keys(best).forEach(function(k){
+    var b = best[k], theirs = b.z-b.a;
+    if(Math.abs(theirs-mine)>AUDIENCE_GAP_WARN_MINUTES) out.push({minutes:theirs, start:b.a, end:b.z});
+  });
+  out.sort(function(x,y){ return x.start-y.start || x.minutes-y.minutes; });
+  return out;
+}
+function audienceGapMessage(gaps, mineMinutes){
+  var items = gaps.map(function(g){ return minutesLabel(g.minutes)+" (de "+audienceClockLabel(g.start)+" à "+audienceClockLabel(g.end)+")"; });
+  var who = gaps.length>1 ? gaps.length+" autres membres de la formation ont déclaré" : "un autre membre de la formation a déclaré";
+  return who+" "+items.join(", ")+" pour cette audience, contre "+minutesLabel(mineMinutes)+" ici, soit un écart de plus de "+AUDIENCE_GAP_WARN_MINUTES+" minutes. Vérifiez vos heures de début et de fin.";
 }
 
 /* =================================================================
@@ -14957,7 +15138,7 @@ function openVacationForm(existing){
      avertissement) et sous les horaires de l'activité (hors 9 h–19 h). */
   var dateAlertBox = h("div", null);
   form.appendChild(dateAlertBox);
-  var timeWarnBox = null, workWarnBox = null, saveBtn = null, saveBtnLabel = "";
+  var timeWarnBox = null, audienceWarnBox = null, workWarnBox = null, saveBtn = null, saveBtnLabel = "";
   var posteDaySel = null, posteEndF = null, posteWarnBox = null;
   var regroupWarnBox = null, regroupMotifWrap = null, regroupMotifSel = null;
 
@@ -15131,6 +15312,18 @@ function openVacationForm(existing){
       var overA = !!(nCur && nCur.overrideBy && ((capA && sA!==null && eA!==null && eA>sA && (eA-sA)>capA.minutes) || c.dailyCap));
       authBox.style.display = overA ? "" : "none";
       authLabelText.textContent = overA ? "J’ai l’autorisation expresse du "+nCur.overrideBy+" pour ce dépassement (art. D1423-65 du Code du travail)." : "";
+    }
+    if(audienceWarnBox){
+      clear(audienceWarnBox);
+      var gS = actStartF ? actStartF.getMinutes() : null, gE = actEndF ? actEndF.getMinutes() : null;
+      var gaps = (gS!==null && gE!==null && gE>gS) ? audienceGapCheck({date:d, nature:natureSel.value,
+        section: sectionSel ? sectionSel.value : (draft.section||""), actStart:actStartF.getHHMM(), actEnd:actEndF.getHHMM()},
+        audienceShareCachedOthers()) : [];
+      if(gaps.length){
+        warnings++;
+        audienceWarnBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Écart avec la formation : "),
+          audienceGapMessage(gaps, gE-gS))));
+      }
     }
     if(timeWarnBox && c.overlap){
       blocked = true;
@@ -15323,6 +15516,13 @@ function openVacationForm(existing){
   form.appendChild(h("div", {class:"btn-row"}, actStartF.wrap, actEndF.wrap));
   timeWarnBox = h("div", null);
   form.appendChild(timeWarnBox);
+  /* Contrôle croisé des durées d'audience (20/12/2026) : bandeau sous les
+     horaires ; les déclarations des autres membres sont lues une fois à
+     l'ouverture du formulaire (voir pullAudienceShareOthers), puis les
+     contrôles sont recalculés si le formulaire est toujours ouvert. */
+  audienceWarnBox = h("div", null);
+  form.appendChild(audienceWarnBox);
+  pullAudienceShareOthers().then(function(list){ if(list && form.isConnected) updateEntryChecks(); });
   /* Le plafond mensuel « Présidence CPH » (voir updateNatureAlert) dépend du
      mois de la date saisie : son aperçu en direct doit donc aussi se
      recalculer quand la date change, pas seulement la nature ou les
@@ -15416,6 +15616,7 @@ function openVacationForm(existing){
     SECTIONS.map(function(s){ return h("option", {value:s, selected: s===draft.section?"selected":null}, s); })
   );
   form.appendChild(sectionSel);
+  sectionSel.addEventListener("change", function(){ updateEntryChecks(); });
 
   var rgIn = h("input", {type:"text", placeholder:"Ex. 23/00456", value:draft.rg||""});
   var rgWrap = h("div", {style:"display:none"},
@@ -26444,6 +26645,8 @@ function installDemoFirestore(){
     setPersonalBackupV2: function(id, env){ put("personalBackupsV2", id, {v:2, z:env.z===true, iv:env.iv, ciphertext:env.ciphertext, updatedAt:now()}); return ok(); },
     getVacationStatsDoc: function(c){ var m = membersOf("vacationStats", c); return ok(m ? {members:m} : null); },
     setVacationStatsEntry: function(c, id, env){ var p = {members:{}}; p.members[id] = {iv:env.iv, ciphertext:env.ciphertext, updatedAt:now()}; merge("vacationStats", c, p); return ok(); },
+    getAudienceShareDoc: function(c){ var m = membersOf("audienceShare", c); return ok(m ? {members:m} : null); },
+    setAudienceShareEntry: function(c, id, env){ var p = {members:{}}; p.members[id] = {iv:env.iv, ciphertext:env.ciphertext, updatedAt:now()}; merge("audienceShare", c, p); return ok(); },
     setPushSubscriptionEntry: function(){ return ok(); },
     deletePushSubscriptionEntry: function(){ return ok(); },
     setPushDeviceEntry: function(){ return ok(); },
@@ -27227,6 +27430,25 @@ render(navStack[navStack.length-1]);
       var patch = {};
       patch[memberId] = { iv: envelope.iv, ciphertext: envelope.ciphertext, updatedAt: serverTimestamp() };
       return setDoc(doc(db, "vacationStats", sectionCode), { members: patch }, { merge: true });
+    },
+    /* CONTRÔLE CROISÉ DES DURÉES D'AUDIENCE (voir ce module dans le script
+       classique, et firestore.rules) — même schéma que vacationStats. */
+    getAudienceShareDoc: function(sectionCode){
+      return getDoc(doc(db, "audienceShare", sectionCode)).then(function(snap){
+        if(!snap.exists()) return null;
+        var data = snap.data();
+        var members = {};
+        Object.keys(data.members||{}).forEach(function(id){
+          var e = data.members[id] || {};
+          members[id] = { iv: e.iv, ciphertext: e.ciphertext, updatedAt: tsToIso(e.updatedAt) };
+        });
+        return { members: members };
+      });
+    },
+    setAudienceShareEntry: function(sectionCode, memberId, envelope){
+      var patch = {};
+      patch[memberId] = { iv: envelope.iv, ciphertext: envelope.ciphertext, updatedAt: serverTimestamp() };
+      return setDoc(doc(db, "audienceShare", sectionCode), { members: patch }, { merge: true });
     },
     /* ABONNEMENTS AUX NOTIFICATIONS DE PLANNING (voir module dédié dans le
        script classique, et firestore.rules) — même schéma que "presence"
