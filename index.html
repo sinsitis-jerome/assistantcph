@@ -3964,6 +3964,7 @@ function markSyncDone(baseOverride){
     : JSON.stringify(syncPayloadFromState());
   saveState();
   pingMyPresence();
+  pushUsageCounts();
   /* Voir module NOTIFICATIONS DE CHANGEMENT DE PLANNING : chaque
      synchronisation réussie est une occasion peu coûteuse de vérifier que
      l'abonnement Web Push (s'il est activé) est toujours bien en place,
@@ -3997,6 +3998,113 @@ function pingMyPresence(){
   window.__fbFirestore.pingSectionPresence(state.sync.sectionCode, state.profile.memberId).catch(function(err){
     if(window.console && console.warn) console.warn("Signal de connexion non envoyé :", err);
   });
+}
+
+/* =================================================================
+   CONSULTATION DES RUBRIQUES (décembre 2026)
+   ------------------------------------------------------------------
+   Demande de l'utilisateur : voir, dans les statistiques de
+   l'administrateur, quelles rubriques de l'application sont consultées.
+   Choix tranchés avec lui : grandes rubriques seulement (pas les
+   actions à l'intérieur) ; vues par section, par CPH et pour tous les
+   CPH ; visibles par l'administrateur seul.
+   Compteurs ANONYMES : aucun memberId, aucun nom, aucune date précise —
+   seulement, par section et par mois, le nombre d'ouvertures de chaque
+   rubrique. Personne, administrateur compris, ne peut savoir qui a
+   consulté quoi.
+   Une « ouverture » = une navigation vers la rubrique (go()), jamais un
+   simple réaffichage (changement de filtre, retour arrière).
+   Non comptés : l'administrateur désigné (ses propres passages
+   fausseraient les chiffres), l'espace greffier, un appareil qui n'a
+   pas encore rejoint de section.
+   Les compteurs restent sur l'appareil (state.usagePending) et partent
+   à la prochaine synchronisation réussie (markSyncDone), additionnés
+   dans usageStats/{sectionCode} par une transaction Firestore. Envoi au
+   mieux, jamais bloquant ; en cas d'échec (hors ligne, règle Firestore
+   pas encore publiée) les compteurs attendent l'envoi suivant. */
+var USAGE_RUBRIQUES = [
+  ["Mes activités", [
+    ["vacations", "Mes vacations"], ["mon-planning", "Mon planning"],
+    ["mes-redactions", "Mes rédactions"], ["mes-indisponibilites", "Mes indisponibilités"],
+    ["stats", "Mes statistiques"], ["annuaire-cph", "Annuaire"],
+    ["section-membres", "Acteurs de ma section"]
+  ]],
+  ["Outils", [
+    ["liens-utiles", "Outils et liens (page)"], ["bj", "Présider un BJ"],
+    ["calculateurs", "Calculateurs"], ["outil-faute-dirigeant", "Outil faute dirigeant"],
+    ["probite-assist", "Probité Assist"], ["idcc-section", "Identification IDCC/Section"],
+    ["phrases", "Phrases rituelles"], ["refs", "Textes de référence"],
+    ["prise-fonction", "Prise de fonction"], ["pca-urgences", "PCA - Urgences"]
+  ]],
+  ["Présidence", [
+    ["admin-section", "Administrer ma section"], ["planification", "Outil de planification"],
+    ["deliberations-section", "Délibérés et rédactions"], ["section-stats", "Statistiques de la section"],
+    ["referes-planification", "Planning des référés"], ["admin-cph", "Administrer le CPH"]
+  ]],
+  ["Divers", [
+    ["aide", "Aide — premiers pas"], ["settings", "Réglages"]
+  ]]
+];
+var USAGE_LABELS = {};
+USAGE_RUBRIQUES.forEach(function(g){ g[1].forEach(function(r){ USAGE_LABELS[r[0]] = r[1]; }); });
+var USAGE_PENDING_MAX_MONTHS = 24;
+
+function usageMonthKey(d){
+  d = d || new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+function recordRubriqueOpen(screenId){
+  try{
+    if(!USAGE_LABELS[screenId]) return;
+    if(!state.sync || !state.sync.sectionCode) return;
+    if(state.greffierAccess && state.greffierAccess.code) return;
+    if(isDesignatedAdmin()) return;
+    if(!state.usagePending || typeof state.usagePending!=="object") state.usagePending = {};
+    var m = usageMonthKey();
+    if(!state.usagePending[m]) state.usagePending[m] = {};
+    state.usagePending[m][screenId] = (state.usagePending[m][screenId]||0) + 1;
+    /* Garde-fou : un appareil jamais synchronisé ne garde pas indéfiniment
+       des mois en attente. */
+    var months = Object.keys(state.usagePending).sort();
+    while(months.length > USAGE_PENDING_MAX_MONTHS){ delete state.usagePending[months.shift()]; }
+    persistStateToStorage();
+  }catch(e){ /* jamais bloquant */ }
+}
+var usagePushInFlight = false;
+function pushUsageCounts(){
+  if(usagePushInFlight) return Promise.resolve();
+  if(!syncAvailable() || !window.__fbFirestore.addUsageCounts) return Promise.resolve();
+  if(!state.sync || !state.sync.sectionCode) return Promise.resolve();
+  var pending = state.usagePending || {};
+  var delta = {}, any = false;
+  Object.keys(pending).forEach(function(m){
+    Object.keys(pending[m]||{}).forEach(function(k){
+      var n = pending[m][k];
+      if(!USAGE_LABELS[k] || !(n>0)) return;
+      if(!delta[m]) delta[m] = {};
+      delta[m][k] = n; any = true;
+    });
+  });
+  if(!any) return Promise.resolve();
+  usagePushInFlight = true;
+  var sectionCode = state.sync.sectionCode;
+  return window.__fbFirestore.addUsageCounts(sectionCode, delta).then(function(){
+    /* Retire uniquement ce qui vient de partir : des ouvertures faites
+       pendant l'envoi restent en attente pour le suivant. */
+    var cur = state.usagePending || {};
+    Object.keys(delta).forEach(function(m){
+      Object.keys(delta[m]).forEach(function(k){
+        if(!cur[m]) return;
+        cur[m][k] = (cur[m][k]||0) - delta[m][k];
+        if(cur[m][k] <= 0) delete cur[m][k];
+      });
+      if(cur[m] && !Object.keys(cur[m]).length) delete cur[m];
+    });
+    state.usagePending = cur;
+    persistStateToStorage();
+  }).catch(function(err){
+    if(window.console && console.warn) console.warn("Compteurs de consultation non envoyés :", err);
+  }).then(function(){ usagePushInFlight = false; });
 }
 
 /* =================================================================
@@ -8265,6 +8373,7 @@ var SCREEN_TITLES = {
   "cph-section-stats":"Statistiques par section",
   "cph-overview-stats":"Vue d’ensemble du conseil",
   "sysadmin-global-stats":"Vue globale (plusieurs CPH)",
+  "sysadmin-usage-stats":"Consultation des rubriques",
   "cph-sections-presidents":"Sections et présidents"
 };
 /* Écrans du parcours d'accueil : ni bouton retour ni icône Réglages tant
@@ -8288,6 +8397,7 @@ function go(screenId, replace){
   if(!replace) navStack.push(screenId);
   else navStack[navStack.length-1]=screenId;
   render(screenId);
+  recordRubriqueOpen(screenId);
   /* Demande de l'utilisateur (« une synchronisation à chaque changement
      de page ») : tente un rafraîchissement silencieux à chaque
      navigation, en plus de celui du lancement et du minuteur horaire
@@ -8425,7 +8535,7 @@ var ADMIN_WIDE_SCREENS = [
   "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
   "sysadmin-deliberations", "sysadmin-referes-planning", "sysadmin-section-stats",
   "cph-sections-presidents", "cph-section-stats", "cph-vacation-stats", "idcc-section",
-  "cph-overview-stats", "sysadmin-global-stats",
+  "cph-overview-stats", "sysadmin-global-stats", "sysadmin-usage-stats",
   /* Espace greffier (20/12/2026, demande explicite de l'utilisateur :
      « Pour les greffiers uniquement, peux tu prévoir un affichage PC
      confortable ? ») — voir renderGreffier*Wide plus bas. */
@@ -13468,6 +13578,179 @@ renderers["sysadmin-global-stats"] = function(root){
     years: years,
     onYearChange: function(y){ sysadminGlobalStatsState.year = y; render("sysadmin-global-stats"); }
   });
+};
+
+/* =================================================================
+   ÉCRAN — CONSULTATION DES RUBRIQUES (administrateur désigné uniquement,
+   décembre 2026) — voir module CONSULTATION DES RUBRIQUES plus haut.
+   Trois portées : une section, un CPH (ses 5 sections), tous les CPH
+   (le CPH de l'administrateur + la liste de la « Vue globale »,
+   loadAdminGlobalCphs — le registre n'étant pas énumérable, même
+   limite que sysadmin-global-stats). Période : 12 derniers mois, une
+   année ou un mois. */
+var usageStatsState = { scope:"cph", cph:null, section:null, period:"12m", loading:false, key:null, data:null };
+function loadUsageStatsFor(pairs){
+  return Promise.all(pairs.map(function(pr){
+    return lookupAdminRegistry(adminSessionCode, pr.cph, pr.section).then(function(sectionCode){
+      if(!sectionCode) return null;
+      return window.__fbFirestore.getUsageStatsDoc(sectionCode).then(function(d){
+        return { cph:pr.cph, section:pr.section, months:(d && d.months) || {} };
+      });
+    }).catch(function(){ return null; });
+  })).then(function(rs){ return rs.filter(Boolean); });
+}
+function usageMonthsInPeriod(period){
+  if(period==="12m"){
+    var out = [], d = new Date(); d.setDate(1);
+    for(var i=0;i<12;i++){ out.push(usageMonthKey(d)); d.setMonth(d.getMonth()-1); }
+    return out;
+  }
+  return null; // filtre par préfixe (année « AAAA » ou mois « AAAA-MM »)
+}
+function usageSumFor(sections, period){
+  var list = usageMonthsInPeriod(period);
+  var totals = {}, total = 0;
+  sections.forEach(function(sd){
+    Object.keys(sd.months||{}).forEach(function(m){
+      var keep = list ? list.indexOf(m)!==-1 : m.indexOf(period)===0;
+      if(!keep) return;
+      Object.keys(sd.months[m]||{}).forEach(function(k){
+        if(!USAGE_LABELS[k]) return;
+        var n = Number(sd.months[m][k])||0;
+        totals[k] = (totals[k]||0) + n; total += n;
+      });
+    });
+  });
+  return { totals:totals, total:total };
+}
+function usageMonthLabel(m){
+  var noms = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  return noms[parseInt(m.slice(5),10)-1]+" "+m.slice(0,4);
+}
+renderers["sysadmin-usage-stats"] = function(root){
+  if(!isDesignatedAdmin()){ renderAccessDenied(root, "admin"); return; }
+  if(!adminSessionCode){
+    root.appendChild(h("p", {class:"lede"}, "Ces chiffres sont rangés par section : il faut la phrase de passe administrateur pour retrouver les sections."));
+    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
+      openAdminCodeGateSheet(function(){ usageStatsState.data = null; render("sysadmin-usage-stats"); });
+    }}, "Saisir la phrase de passe administrateur"));
+    return;
+  }
+  var st = usageStatsState;
+  if(!st.cph) st.cph = cphLabel(state.profile) || "Béziers";
+  if(!st.section) st.section = state.profile.section && SECTIONS.indexOf(state.profile.section)!==-1 ? state.profile.section : SECTIONS[0];
+
+  root.appendChild(h("p", {class:"lede"}, "Nombre de fois où chaque rubrique a été ouverte. Les chiffres sont anonymes : personne ne peut savoir qui a consulté quoi."));
+
+  /* Portée */
+  var scopeSel = h("select", {"aria-label":"Portée", onchange:function(){ st.scope = scopeSel.value; st.data = null; render("sysadmin-usage-stats"); }},
+    h("option", {value:"section", selected: st.scope==="section" ? "selected" : null}, "Une section"),
+    h("option", {value:"cph", selected: st.scope==="cph" ? "selected" : null}, "Un CPH (toutes ses sections)"),
+    h("option", {value:"global", selected: st.scope==="global" ? "selected" : null}, "Tous les CPH"));
+  var toolbar = h("div", {class:"st-toolbar"});
+  toolbar.appendChild(h("div", null, h("label", {class:"field-label"}, "Portée"), scopeSel));
+  if(st.scope==="section"){
+    var secSel = h("select", {"aria-label":"Section", onchange:function(){ st.section = secSel.value; st.data = null; render("sysadmin-usage-stats"); }},
+      SECTIONS.map(function(s){ return h("option", {value:s, selected: s===st.section ? "selected" : null}, s); }));
+    toolbar.appendChild(h("div", null, h("label", {class:"field-label"}, "Section"), secSel));
+  }
+  root.appendChild(toolbar);
+  if(st.scope!=="global"){
+    root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
+      openPickCphSheet("Changer de CPH", st.cph, function(c){ st.cph = c; st.data = null; render("sysadmin-usage-stats"); });
+    }}, "Changer de CPH (actuellement "+st.cph+")"));
+  }
+
+  var pairs = [], cphs = [];
+  if(st.scope==="section"){ pairs = [{cph:st.cph, section:st.section}]; cphs = [st.cph]; }
+  else {
+    cphs = st.scope==="cph" ? [st.cph] : (function(){
+      var own = cphLabel(state.profile) || "Béziers";
+      var l = loadAdminGlobalCphs();
+      return l.indexOf(own)===-1 ? [own].concat(l) : l;
+    })();
+    cphs.forEach(function(c){ SECTIONS.forEach(function(s){ pairs.push({cph:c, section:s}); }); });
+  }
+  var key = st.scope+"|"+pairs.map(function(p){ return p.cph+"/"+p.section; }).join(",");
+
+  if(st.loading){ root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement…"))); return; }
+  if(!st.data || st.key!==key){
+    st.loading = true; st.key = key;
+    loadUsageStatsFor(pairs).then(function(d){ st.data = d; }).catch(function(){
+      st.data = []; toast("Impossible de récupérer les chiffres pour le moment (connexion ?).");
+    }).then(function(){ st.loading = false; render("sysadmin-usage-stats"); });
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement…")));
+    return;
+  }
+
+  var data = st.data;
+  if(st.scope==="global"){
+    root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"},
+      "CPH inclus : "+cphs.join(", ")+". Pour en ajouter, utilisez « Vue globale (plusieurs CPH) »."));
+  }
+  if(!data.length){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune section trouvée pour cette portée.")));
+    return;
+  }
+
+  /* Période : 12 derniers mois, années et mois disponibles. */
+  var monthsAvail = {};
+  data.forEach(function(sd){ Object.keys(sd.months||{}).forEach(function(m){ monthsAvail[m] = true; }); });
+  var mList = Object.keys(monthsAvail).sort().reverse();
+  var years = [];
+  mList.forEach(function(m){ var y = m.slice(0,4); if(years.indexOf(y)===-1) years.push(y); });
+  if(st.period!=="12m" && !monthsAvail[st.period] && years.indexOf(st.period)===-1) st.period = "12m";
+  var perSel = h("select", {"aria-label":"Période", onchange:function(){ st.period = perSel.value; render("sysadmin-usage-stats"); }},
+    h("option", {value:"12m", selected: st.period==="12m" ? "selected" : null}, "12 derniers mois"),
+    years.length ? h("optgroup", {label:"Année"}, years.map(function(y){ return h("option", {value:y, selected: st.period===y ? "selected" : null}, y); })) : null,
+    mList.length ? h("optgroup", {label:"Mois"}, mList.map(function(m){ return h("option", {value:m, selected: st.period===m ? "selected" : null}, usageMonthLabel(m)); })) : null);
+  root.appendChild(h("div", {class:"st-toolbar"}, h("div", null, h("label", {class:"field-label"}, "Période"), perSel)));
+
+  var sum = usageSumFor(data, st.period);
+  var all = Object.keys(USAGE_LABELS);
+  var used = all.filter(function(k){ return sum.totals[k]>0; }).sort(function(a,b){ return sum.totals[b]-sum.totals[a]; });
+  var unused = all.filter(function(k){ return !(sum.totals[k]>0); });
+  var withData = data.filter(function(sd){ return Object.keys(sd.months||{}).length; });
+
+  root.appendChild(h("div", {class:"st-kpis st-kpis-3", style:"margin-bottom:16px"},
+    stKpi(String(sum.total), "Ouvertures", "sur la période"),
+    stKpi(String(used.length)+" / "+all.length, "Rubriques ouvertes", unused.length ? statsPlural(unused.length, "jamais ouverte", "jamais ouvertes") : "toutes ont servi"),
+    stKpi(String(withData.length)+" / "+data.length, "Sections avec données", st.scope==="section" ? st.section : "envoyées à la synchronisation")
+  ));
+
+  if(!sum.total){
+    root.appendChild(h("div", {class:"init-empty", style:"margin-top:12px"}, h("p", null, "Aucune ouverture enregistrée sur cette période.")));
+  } else {
+    var card = stCard("Rubriques les plus consultées", "Part de chaque rubrique dans le total des ouvertures");
+    var max = sum.totals[used[0]] || 1;
+    used.forEach(function(k){
+      var n = sum.totals[k];
+      card.appendChild(h("div", {class:"st-crow", tabindex:"0", "aria-label": USAGE_LABELS[k]+" : "+statsPlural(n, "ouverture")+" ("+statsPct(n, sum.total)+")"},
+        h("div", {class:"st-cname"}, h("span", {class:"st-cname-main"}, USAGE_LABELS[k])),
+        h("div", {class:"st-cbar"},
+          h("div", {class:"st-track"}, h("div", {class:"st-hbar", style:"width:"+((n/max)*100)+"%"}, h("div", {class:"st-hseg st-bj", style:"flex:1"}))),
+          h("span", {class:"st-cval"}, String(n))),
+        h("div", {class:"st-csub"}, statsPct(n, sum.total)+" des ouvertures")));
+    });
+    root.appendChild(card);
+  }
+  if(unused.length){
+    var uc = stCard("Jamais ouvertes sur la période", null);
+    uc.appendChild(h("p", {class:"lede", style:"margin:0"}, unused.map(function(k){ return USAGE_LABELS[k]; }).join(" · ")));
+    root.appendChild(uc);
+  }
+  if(st.scope!=="section" && sum.total){
+    var sc = stCard("Par section", null);
+    data.forEach(function(sd){
+      var t = usageSumFor([sd], st.period).total;
+      sc.appendChild(h("div", {class:"info-row"},
+        h("div", {class:"info-label"}, (st.scope==="global" ? sd.cph+" — " : "")+sd.section),
+        h("div", {class:"info-value"}, statsPlural(t, "ouverture"))));
+    });
+    root.appendChild(sc);
+  }
+  root.appendChild(h("p", {class:"footnote", style:"margin-top:12px"},
+    "Une ouverture = un passage sur la rubrique depuis un autre écran. Ne sont pas comptés : vos propres passages d’administrateur, l’espace greffier. Les chiffres partent de chaque téléphone à sa synchronisation suivante ; le comptage a commencé à la mise en ligne de cette fonction."));
 };
 
 /* =================================================================
@@ -25721,6 +26004,15 @@ renderers["admin-cph"] = function(root){
       ),
       icon("ic-chev", "chev")
     ));
+    /* Consultation des rubriques (voir renderers["sysadmin-usage-stats"]) —
+       administrateur désigné uniquement, choix de l'utilisateur. */
+    statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ usageStatsState.data = null; go("sysadmin-usage-stats"); }},
+      h("div", {class:"rc-main"},
+        h("div", {class:"rc-title"}, "Consultation des rubriques"),
+        h("div", {class:"rc-sub"}, "Rubriques les plus et les moins ouvertes, par section, par CPH ou pour tous les CPH (anonyme)")
+      ),
+      icon("ic-chev", "chev")
+    ));
   }
   root.appendChild(statsPanel);
 
@@ -26522,7 +26814,9 @@ window.__cph = { h:h, icon:icon, clear:clear, toast:toast, openSheet:openSheet, 
      uniquement, même principe que les primitives ci-dessus. */
   personalBackupPayload:personalBackupPayload, applyPersonalBackupPayload:applyPersonalBackupPayload,
   pullPersonalBackup:pullPersonalBackup, pushPersonalBackup:pushPersonalBackup,
-  personalDataLooksEmpty:personalDataLooksEmpty, schedulePersonalBackupPush:schedulePersonalBackupPush };
+  personalDataLooksEmpty:personalDataLooksEmpty, schedulePersonalBackupPush:schedulePersonalBackupPush,
+  /* Consultation des rubriques — tests automatisés uniquement. */
+  pushUsageCounts:pushUsageCounts };
 
 /* =================================================================
    MODE DÉMONSTRATION (décembre 2026)
@@ -26637,6 +26931,12 @@ function installDemoFirestore(){
     getGreffierAccessDoc: function(code){ return ok(get("greffierAccess", code)); },
     setGreffierAccessDoc: function(code, d){ put("greffierAccess", code, d); return ok(); },
     getPresenceDoc: function(c){ var m = membersOf("presence", c); return ok(m ? {members:m} : null); },
+    getUsageStatsDoc: function(c){ var d = get("usageStats", c); return ok(d ? {months:d.months||{}, updatedAt:d.updatedAt||null} : null); },
+    addUsageCounts: function(c, delta){
+      var d = get("usageStats", c) || {}; var months = d.months || {}; var p = {months:{}, updatedAt:now()};
+      Object.keys(delta).forEach(function(m){ p.months[m] = {}; Object.keys(delta[m]).forEach(function(k){ p.months[m][k] = ((months[m]||{})[k]||0) + delta[m][k]; }); });
+      merge("usageStats", c, p); return ok();
+    },
     pingSectionPresence: function(c, id){ var p = {members:{}}; p.members[id] = {lastSyncAt:now()}; merge("presence", c, p); return ok(); },
     getPersonalBackupDoc: function(c){ var m = membersOf("personalBackups", c); return ok(m ? {members:m} : null); },
     setPersonalBackupEntry: function(c, id, env){ var p = {members:{}}; p.members[id] = {iv:env.iv, ciphertext:env.ciphertext, updatedAt:now()}; merge("personalBackups", c, p); return ok(); },
@@ -27365,6 +27665,36 @@ render(navStack[navStack.length-1]);
       var patch = {};
       patch[memberId] = { lastSyncAt: serverTimestamp() };
       return setDoc(doc(db, "presence", sectionCode), { members: patch }, { merge: true });
+    },
+    /* CONSULTATION DES RUBRIQUES (voir module du même nom dans le script
+       classique) : un document par section, jamais chiffré, sans aucun
+       identifiant de personne — seulement months.<AAAA-MM>.<rubrique> =
+       nombre d'ouvertures. Addition faite dans une transaction (lecture
+       puis écriture) : deux appareils qui envoient en même temps ne
+       peuvent pas s'écraser. */
+    getUsageStatsDoc: function(sectionCode){
+      return getDoc(doc(db, "usageStats", sectionCode)).then(function(snap){
+        if(!snap.exists()) return null;
+        var data = snap.data();
+        return { months: data.months || {}, updatedAt: tsToIso(data.updatedAt) };
+      });
+    },
+    addUsageCounts: function(sectionCode, delta){
+      var ref = doc(db, "usageStats", sectionCode);
+      return runTransaction(db, function(tx){
+        return tx.get(ref).then(function(snap){
+          var months = (snap.exists() && snap.data().months) || {};
+          var patch = {};
+          Object.keys(delta).forEach(function(m){
+            var cur = months[m] || {};
+            patch[m] = {};
+            Object.keys(delta[m]).forEach(function(k){
+              patch[m][k] = (Number(cur[k])||0) + delta[m][k];
+            });
+          });
+          tx.set(ref, { months: patch, updatedAt: serverTimestamp() }, { merge: true });
+        });
+      });
     },
     /* SAUVEGARDE PERSONNELLE CHIFFRÉE (voir module dédié dans le script
        classique, juste après pingMyPresence) : même schéma que "presence"
