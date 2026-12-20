@@ -1,0 +1,37 @@
+Mon Assistant CPH
+Copyright © 2026 Jérôme Piquer. Tous droits réservés.
+
+Ce logiciel (code source, interface, textes, structure, organisation des
+fonctionnalités et documentation) est une œuvre protégée par le Code de la
+propriété intellectuelle. Il est publié pour être consulté et pour
+fonctionner en ligne. Sa publication n'accorde aucune licence d'utilisation
+en dehors de ce cadre.
+
+Sauf autorisation écrite et préalable de l'auteur, il est interdit de :
+  - reproduire ou copier tout ou partie du logiciel, sur quelque support
+    que ce soit ;
+  - le modifier, l'adapter, le traduire ou en créer des œuvres dérivées ;
+  - le distribuer, le publier, le louer, le vendre ou le mettre à
+    disposition de tiers, gratuitement ou contre rémunération ;
+  - l'exploiter, sous quelque forme que ce soit, dans un cadre commercial
+    ou au profit d'une autre juridiction, d'un éditeur ou d'un prestataire.
+
+Ces interdictions s'appliquent sous réserve des seules exceptions
+prévues par la loi (article L. 122-6-1 du Code de la propriété
+intellectuelle).
+
+L'usage de l'application en ligne par les conseillers prud'hommes, les
+greffiers et les personnes invitées par la présidence du conseil de
+prud'hommes de Béziers est autorisé, dans le cadre de leurs fonctions.
+
+Composants de tiers
+Les éléments suivants ne sont pas couverts par la présente mention. Ils
+restent soumis à leur propre licence :
+  - logiciel Firebase (dossier lib/) : licence Apache 2.0, © Google LLC ;
+  - polices Fraunces et JetBrains Mono (dossier fonts/) : SIL Open Font
+    License 1.1, © leurs auteurs respectifs ;
+  - table des conventions collectives (data/idcc.json) : données publiques
+    issues de l'arrêté du 7 avril 2025 fixant le tableau de répartition
+    entre les sections du conseil de prud'hommes (JORF du 10 avril 2025).
+
+Demandes d'autorisation : sinsitis@gmail.com
