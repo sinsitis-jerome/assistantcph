@@ -10187,6 +10187,19 @@ renderers["sysadmin-section-planning"] = function(root){
   if(notifyBanner) root.appendChild(notifyBanner);
   root.appendChild(sectionUnavailabilityPanel(adminBuffer.indisponibilites, adminBuffer.sectionMembers));
 
+  /* Remplissage automatique des postes vacants (20/12/2026) : les deux
+     collèges — voir autoFillVacantSeats. */
+  function openAdminAutoFill(){
+    openAutoFillSheet({
+      members: adminBuffer.sectionMembers, indisponibilites: adminBuffer.indisponibilites, colleges: COLLEGES.slice(),
+      getPlanning: function(){ return adminBuffer.planning; },
+      setPlanning: function(list){ adminBuffer.planning = list; },
+      notify: function(before, after){ notifyPlanningEntryChange(adminBuffer.sectionCode, adminBuffer.cph, before, after, null); },
+      afterApply: function(){ render("sysadmin-section-planning"); scheduleAdminAutoPush(); }
+    });
+  }
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-bottom:12px", onclick:openAdminAutoFill}, "Compléter les postes vacants"));
+
   if(adminWideLayout()){
     renderAdminPlanningWide(root, {
       intro: adminBuffer.section+" — "+adminBuffer.cph,
@@ -18170,6 +18183,178 @@ function rankedCandidatesIn(members, planningList, collegeValue, typeId){
 }
 function rankedCandidates(collegeValue, typeId){ return rankedCandidatesIn(state.sectionMembers, state.planning, collegeValue, typeId); }
 
+/* =================================================================
+   REMPLISSAGE AUTOMATIQUE DES POSTES VACANTS (20/12/2026)
+   ------------------------------------------------------------------
+   Réservé aux P et VP de section (leur seul collège) et à l'espace
+   administrateur (les deux collèges). Ne touche qu'aux audiences du jour
+   et à venir, et seulement aux postes vides : un poste déjà pourvu (y
+   compris « Autre section ») n'est jamais modifié. Règles choisies par
+   l'utilisateur :
+   - en BJ, la présidence du collège qui préside revient TOUJOURS au P ou
+     VP de section de ce collège ; s'il est indisponible ce jour-là (ou
+     déjà placé sur un autre poste de cette audience), elle reste vide ;
+   - P et VP ne sont placés automatiquement sur aucun autre poste ;
+   - les autres postes vont au conseiller qui a le MOINS d'audiences de ce
+     type ; à égalité, à celui qui siège déjà ce jour-là (un seul
+     déplacement), puis au total tous types confondus, puis à l'ordre
+     alphabétique ;
+   - les indisponibilités déclarées sont respectées.
+   Les audiences sont traitées dans l'ordre chronologique et les compteurs
+   tiennent compte, au fur et à mesure, des placements déjà proposés.
+   Fonction pure : renvoie la nouvelle liste sans rien enregistrer. */
+function autoFillSeatsCount(entry){
+  var presides = entry.college===entry.presidence;
+  if(entry.type==="bj") return presides ? { president:true, assesseurs:1 } : { president:false, assesseurs:2 };
+  return presides ? { president:true, assesseurs:0 } : { president:false, assesseurs:1 };
+}
+function isSectionOfficerMember(m){ return !!m && (m.sectionRole==="president" || m.sectionRole==="vice-president"); }
+function autoFillVacantSeats(planningList, members, indispoList, colleges, fromDate){
+  var work = (planningList||[]).map(function(p){ return Object.assign({}, p, {assesseurs:(p.assesseurs||[]).slice()}); });
+  var placements = [], vacant = [], changedIds = {}, createdIds = {};
+  var groups = groupPlanningByAudience(work).filter(function(g){ return g.date && g.date>=fromDate; });
+
+  function inAudience(g, id){
+    return COLLEGES.some(function(c){ var e = g.byCollege[c]; return e && (e.president===id || e.assesseurs.indexOf(id)!==-1); });
+  }
+  function sitsThatDay(date, id){
+    return work.some(function(p){ return p.date===date && (p.president===id || p.assesseurs.indexOf(id)!==-1); });
+  }
+
+  groups.forEach(function(g){
+    colleges.forEach(function(col){
+      var entry = g.byCollege[col];
+      var isNew = !entry;
+      if(isNew){
+        entry = { id:uid(), type:g.type, date:g.date, college:col, presidence:g.presidence, president:null, assesseurs:[], importSourceId:null };
+      }
+      var seats = autoFillSeatsCount(entry);
+      var needPresident = seats.president && !entry.president;
+      var needAss = Math.max(0, seats.assesseurs - entry.assesseurs.length);
+      if(!needPresident && !needAss) return;
+
+      var touched = false;
+      function place(role, id){
+        if(isNew && !touched){ work.push(entry); g.byCollege[col] = entry; createdIds[entry.id] = true; }
+        touched = true;
+        if(role==="president") entry.president = id; else entry.assesseurs.push(id);
+        changedIds[entry.id] = true;
+        placements.push({ date:g.date, type:g.type, college:col, role:role, memberId:id });
+      }
+      function pickRegular(){
+        var pool = members.filter(function(m){
+          return (m.college||"")===col && !isSectionOfficerMember(m)
+            && !isUnavailableOn(indispoList, m.id, g.date) && !inAudience(g, m.id);
+        }).map(function(m){
+          return { m:m, count: memberTotalForTypeIn(work, m.id, g.type), sameDay: sitsThatDay(g.date, m.id) ? 0 : 1, total: memberTotalAllTypesIn(work, m.id) };
+        }).sort(function(a,b){
+          if(a.count!==b.count) return a.count-b.count;
+          if(a.sameDay!==b.sameDay) return a.sameDay-b.sameDay;
+          if(a.total!==b.total) return a.total-b.total;
+          return memberSortCompare(a.m, b.m);
+        });
+        return pool.length ? pool[0].m.id : null;
+      }
+
+      if(needPresident){
+        var pid = null, reason = "";
+        if(g.type==="bj"){
+          var officers = members.filter(function(m){ return (m.college||"")===col && isSectionOfficerMember(m); })
+            .sort(function(a,b){ return (a.sectionRole==="president" ? 0 : 1) - (b.sectionRole==="president" ? 0 : 1); });
+          if(!officers.length) reason = "aucun P ou VP de section dans ce collège";
+          var free = officers.filter(function(m){ return !isUnavailableOn(indispoList, m.id, g.date) && !inAudience(g, m.id); });
+          if(officers.length && !free.length) reason = officers.some(function(m){ return isUnavailableOn(indispoList, m.id, g.date); }) ? "P ou VP indisponible ce jour-là" : "P ou VP déjà placé sur cette audience";
+          pid = free.length ? free[0].id : null;
+        } else {
+          pid = pickRegular();
+          if(!pid) reason = "aucun conseiller disponible";
+        }
+        if(pid) place("president", pid);
+        else vacant.push({ date:g.date, type:g.type, college:col, role:"president", reason:reason });
+      }
+      for(var i=0; i<needAss; i++){
+        var aid = pickRegular();
+        if(aid) place("assesseur", aid);
+        else vacant.push({ date:g.date, type:g.type, college:col, role:"assesseur", reason:"aucun conseiller disponible" });
+      }
+    });
+  });
+
+  var beforeById = {};
+  (planningList||[]).forEach(function(p){ beforeById[p.id] = p; });
+  var changes = Object.keys(changedIds).map(function(id){
+    var after = work.filter(function(p){ return p.id===id; })[0];
+    return { before: createdIds[id] ? null : (beforeById[id] || null), after: after };
+  });
+  return { planning: work, placements: placements, vacant: vacant, changes: changes };
+}
+
+/* Aperçu puis application. ctx : { members, indisponibilites, colleges,
+   getPlanning(), setPlanning(list), notify(before, after), afterApply() }. */
+function openAutoFillSheet(ctx){
+  var res = autoFillVacantSeats(ctx.getPlanning(), ctx.members, ctx.indisponibilites, ctx.colleges, todayISO());
+  var body = h("div", null);
+  var scope = ctx.colleges.length>1 ? "des deux collèges" : "du collège "+ctx.colleges[0].toLowerCase();
+  body.appendChild(h("p", {class:"lede"}, "Postes vides "+scope+", audiences du jour et à venir. Rien n’est enregistré avant de valider."));
+
+  if(!res.placements.length && !res.vacant.length){
+    body.appendChild(h("p", {class:"lede"}, "Aucun poste vacant sur les audiences à venir."));
+    body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Fermer"));
+    openSheet("Compléter les postes vacants", body);
+    return;
+  }
+
+  function nameOf(id){ return resolveMemberNameIn(ctx.members, id); }
+  function roleLabel(x){ return x.role==="president" ? "Président" : "Assesseur"; }
+  var byAud = {}, order = [];
+  res.placements.concat(res.vacant.map(function(v){ return Object.assign({vacant:true}, v); })).forEach(function(x){
+    var k = x.date+"|"+x.type;
+    if(!byAud[k]){ byAud[k] = { date:x.date, type:x.type, items:[] }; order.push(k); }
+    byAud[k].items.push(x);
+  });
+  order.sort(function(a,b){
+    var A = byAud[a], B = byAud[b];
+    if(A.date!==B.date) return A.date<B.date ? -1 : 1;
+    return (PLANNING_TYPE_ORDER[A.type]||0) - (PLANNING_TYPE_ORDER[B.type]||0);
+  });
+
+  var n = res.placements.length, nv = res.vacant.length;
+  body.appendChild(h("p", {class:"lede", style:"font-weight:600"},
+    n+" poste"+(n>1?"s":"")+" pourvu"+(n>1?"s":"")+(nv ? " · "+nv+(nv>1 ? " postes resteront vides" : " poste restera vide") : "")));
+
+  var panel = h("div", {class:"panel"});
+  order.forEach(function(k){
+    var a = byAud[k];
+    var lines = h("div", {style:"margin-bottom:12px"},
+      h("div", {class:"field-label"}, planningDateLabel(a.date)+" — "+planningTypeLabel(a.type)));
+    a.items.forEach(function(x){
+      if(x.vacant){
+        lines.appendChild(h("div", {style:"color:var(--red)"}, "⚠ "+roleLabel(x)+" ("+x.college+") : reste vide — "+x.reason));
+      } else {
+        lines.appendChild(h("div", null, roleLabel(x)+" : "+nameOf(x.memberId)));
+      }
+    });
+    panel.appendChild(lines);
+  });
+  body.appendChild(panel);
+
+  if(n){
+    body.appendChild(h("button", {class:"sheet-btn primary", style:"margin-top:12px", onclick:function(){
+      /* Recalcul sur la liste du moment (une synchronisation a pu passer
+         entre l'aperçu et la validation). */
+      var fresh = autoFillVacantSeats(ctx.getPlanning(), ctx.members, ctx.indisponibilites, ctx.colleges, todayISO());
+      ctx.setPlanning(fresh.planning);
+      fresh.changes.forEach(function(c){ ctx.notify(c.before, c.after); });
+      closeSheet();
+      ctx.afterApply();
+      toast(fresh.placements.length+" poste"+(fresh.placements.length>1?"s":"")+" pourvu"+(fresh.placements.length>1?"s":"")+".");
+    }}, "Valider ces "+n+" placement"+(n>1?"s":"")));
+  }
+  body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler"));
+  body.appendChild(h("p", {class:"footnote", style:"margin-top:10px"}, "Règles : en BJ, la présidence revient au P ou VP du collège qui préside ; les autres postes vont à qui a le moins d’audiences de ce type (à égalité : qui siège déjà ce jour-là, puis le moins d’audiences au total). Les indisponibilités déclarées sont respectées ; les postes déjà pourvus ne sont pas modifiés."));
+  openSheet("Compléter les postes vacants", body);
+}
+
 function candidateOptionLabel(c, typeId){
   var unit = typeId==="bj" ? "BJ" : typeId==="bco" ? "BCO" : "BCO MEE";
   return memberDisplayName(c.member) + " — " + c.total + " audience"+(c.total>1?"s":"")+" au total ("+c.count+" "+unit+")";
@@ -22121,6 +22306,19 @@ renderers["planification"] = function(root){
   if(role==="president"){
     root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-bottom:14px", onclick:function(){ openPlanningForm(null, planningLastRealType); }},
       "+ Ajouter une date"));
+  }
+  /* Remplissage automatique des postes vacants (20/12/2026) : P et VP, leur
+     seul collège — voir autoFillVacantSeats. */
+  if((role==="president" || role==="vice-president") && state.profile.college){
+    root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-bottom:14px", onclick:function(){
+      openAutoFillSheet({
+        members: state.sectionMembers, indisponibilites: state.indisponibilites, colleges: [state.profile.college],
+        getPlanning: function(){ return state.planning; },
+        setPlanning: function(list){ state.planning = list; },
+        notify: function(before, after){ notifyPlanningEntryChange(state.sync && state.sync.sectionCode, cphLabel(state.profile) || state.profile.cph, before, after, state.profile.memberId); },
+        afterApply: function(){ saveState(); render("planification"); scheduleSectionAutoPush(); }
+      });
+    }}, "Compléter les postes vacants"));
   }
 
   /* Chaque conseiller (président ou vice-président) voit désormais TOUTE
