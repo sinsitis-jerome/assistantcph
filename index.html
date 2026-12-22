@@ -848,6 +848,15 @@
 
   .st-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
   .st-toolbar .sheet-btn{ margin:0; }
+  .st-scope{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .st-tabs{ display:flex; gap:2px; overflow-x:auto; margin-bottom:16px; border-bottom:1px solid var(--divider); scrollbar-width:none; }
+  .st-tabs::-webkit-scrollbar{ display:none; }
+  .st-tab{ flex:1 0 auto; background:none; border:0; border-bottom:2px solid transparent; padding:10px 3px; font:inherit; font-size:.8rem; font-weight:600; color:var(--text-muted); cursor:pointer; }
+  .st-tab.active{ color:var(--text); border-bottom-color:var(--accent); }
+  @media (min-width:1000px){ body.admin-wide .st-tab{ flex:0 0 auto; padding:10px 14px; font-size:.88rem; } }
+  .st-grid .aw-table-wrap{ margin-top:10px; }
+  .st-footer{ display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .st-footer .sheet-btn{ margin:0; width:auto; }
   .st-kpis{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
   .st-kpis.st-kpis-2{ grid-template-columns:repeat(2, minmax(0,1fr)); margin:0; }
   .st-kpis.st-kpis-3{ grid-template-columns:repeat(3, minmax(0,1fr)); margin:0; }
@@ -2148,6 +2157,9 @@ var DEFAULT_STATE = {
      assumée : ne protège qu'un mauvais clic, pas un attaquant déterminé —
      la vraie protection vient du code long ci-dessus). */
   greffierAccess:{ code:"", greffierName:"", sections:[], linkedAt:null },
+  /* Code d'accès aux statistiques de tout le CPH, pour son P ou son VP
+     (22/12/2026, voir ÉCRAN — STATISTIQUES). */
+  cphStatsAccess:{ code:"", linkedAt:null },
   /* Espace des référés (voir REFERE_SECTION_KEY et module RÉFÉRÉS DU CPH,
      étape 1) — jonction côté référiste, étape 2. Entièrement séparé de
      sync/profile.memberId ci-dessus, qui représentent la section
@@ -2565,6 +2577,9 @@ function migrate(parsed){
       s.greffierAccess.sections = Array.isArray(ga.sections) ? ga.sections.filter(function(x){
         return x && typeof x==="object" && typeof x.name==="string" && typeof x.sectionCode==="string";
       }).map(function(x){ return {name:x.name, sectionCode:x.sectionCode}; }) : [];
+    }
+    if(parsed.cphStatsAccess && typeof parsed.cphStatsAccess.code==="string"){
+      s.cphStatsAccess = { code:parsed.cphStatsAccess.code, linkedAt: typeof parsed.cphStatsAccess.linkedAt==="string" ? parsed.cphStatsAccess.linkedAt : null };
     }
     if(parsed.refereSync && typeof parsed.refereSync==="object"){
       var rs = parsed.refereSync;
@@ -4038,7 +4053,7 @@ var USAGE_RUBRIQUES = [
   ]],
   ["Présidence", [
     ["admin-section", "Administrer ma section"], ["planification", "Outil de planification"],
-    ["deliberations-section", "Délibérés et rédactions"], ["section-stats", "Statistiques de la section"],
+    ["deliberations-section", "Délibérés et rédactions"], ["section-stats", "Statistiques (présidence)"],
     ["referes-planification", "Planning des référés"], ["admin-cph", "Administrer le CPH"]
   ]],
   ["Divers", [
@@ -8343,7 +8358,7 @@ var navStack = (CPH_DEMO && !(state.onboarding && state.onboarding.done)) ? ["de
 var SCREEN_TITLES = {
   home:"Mon Assistant CPH", onboarding:"Bienvenue", "demo-welcome":"Démonstration", vacations:"Feuille de vacation", bj:"Présider un BJ",
   bco:"Présider un BCO", refs:"Textes de référence", phrases:"Phrases rituelles", settings:"Réglages",
-  "admin-section":"Administrer ma section", "admin-cph":"Administrer le CPH", stats:"Statistiques",
+  "admin-section":"Administrer ma section", "admin-cph":"Administrer le CPH", stats:"Mes statistiques",
   "liens-utiles":"Outils et liens", "outil-faute-dirigeant":"Faute du dirigeant", "annuaire-cph":"Annuaire", "section-membres":"Acteurs de ma section",
   "probite-assist":"Probité Assist", "probite-deport":"Dois-je me déporter ?",
   "probite-pression":"Sous pression ou fragilisé", "probite-irregularite":"Chose pas réglo",
@@ -8363,17 +8378,9 @@ var SCREEN_TITLES = {
   "referes-planification":"Planning des référés",
   "sysadmin-referes-planning":"Planning des référés",
   "section-audience-ranking":"Classement de la section",
-  "cph-syndicat-stats":"Répartition par syndicat",
   "mes-redactions":"Mes rédactions", "mes-indisponibilites":"Mes indisponibilités", aide:"Aide — premiers pas", calculateurs:"Calculateurs", "deliberations-section":"Délibérés et rédactions",
   "sysadmin-deliberations":"Délibérés et rédactions",
-  "cph-deliberations-stats":"Délibérés et rédactions du CPH",
-  "cph-vacation-stats":"Durées moyennes des vacations",
-  "section-stats":"Statistiques de la section",
-  "sysadmin-section-stats":"Statistiques de la section",
-  "cph-section-stats":"Statistiques par section",
-  "cph-overview-stats":"Vue d’ensemble du conseil",
-  "sysadmin-global-stats":"Vue globale (plusieurs CPH)",
-  "sysadmin-usage-stats":"Consultation des rubriques",
+  "section-stats":"Statistiques",
   "cph-sections-presidents":"Sections et présidents"
 };
 /* Écrans du parcours d'accueil : ni bouton retour ni icône Réglages tant
@@ -8526,16 +8533,14 @@ updateOfflineIndicator(false);
    Liste étendue (décembre 2026, demande explicite de l'utilisateur) aux
    écrans admin construits depuis : "Sections et présidents"
    (cph-sections-presidents), "Statistiques de la section" côté CPH
-   (cph-section-stats), les durées de vacation côté CPH
-   (cph-vacation-stats) et l'outil "Identification IDCC/Section"
+   (section-stats) et l'outil "Identification IDCC/Section"
    (idcc-section). */
 var ADMIN_WIDE_QUERY = "(min-width:1000px)"; // même seuil que la règle @media du CSS
 var ADMIN_WIDE_SCREENS = [
   "sysadmin-panel", "sysadmin-section", "sysadmin-section-members", "sysadmin-section-planning",
   "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
-  "sysadmin-deliberations", "sysadmin-referes-planning", "sysadmin-section-stats",
-  "cph-sections-presidents", "cph-section-stats", "cph-vacation-stats", "idcc-section",
-  "cph-overview-stats", "sysadmin-global-stats", "sysadmin-usage-stats",
+  "sysadmin-deliberations", "sysadmin-referes-planning",
+  "cph-sections-presidents", "idcc-section", "section-stats",
   /* Espace greffier (20/12/2026, demande explicite de l'utilisateur :
      « Pour les greffiers uniquement, peux tu prévoir un affichage PC
      confortable ? ») — voir renderGreffier*Wide plus bas. */
@@ -8796,6 +8801,7 @@ function openGreffierJoinSheet(){
       pullGreffierAccess(code).then(function(bundle){
         btn.disabled = false;
         if(!bundle){ toast("Aucun accès trouvé pour ce code — vérifiez qu'il est correctement recopié."); return; }
+        if(bundle.kind==="cph-stats"){ toast("Ce code sert aux statistiques du CPH, pas à l'espace greffier."); return; }
         state.greffierAccess = {
           code: code,
           greffierName: (bundle && bundle.greffierName) || "",
@@ -9387,6 +9393,13 @@ renderers["sysadmin-panel"] = function(root){
   }}, "Accéder à cette section"));
   colAccess.appendChild(panel);
 
+  /* Appareil sans profil administrateur (PC) : l'accueil n'y propose pas
+     « Statistiques », d'où cette entrée, là et là seulement. */
+  if(!isDesignatedAdmin() && statsRole()==="admin"){
+    colAccess.appendChild(h("div", {class:"section-title"}, "Statistiques"));
+    colAccess.appendChild(h("div", {class:"panel"}, h("button", {class:"sheet-btn accent", onclick:openStatistiques}, "Ouvrir les statistiques")));
+  }
+
   /* Invitation à la démonstration (demande de l'utilisateur, 14/12/2026) :
      un SMS avec le lien …/?demo, vers un numéro saisi à la main. */
   colAccess.appendChild(h("div", {class:"section-title"}, "Démonstration"));
@@ -9552,7 +9565,6 @@ renderers["sysadmin-section"] = function(root){
   cardsPanel.appendChild(sectionCard("ic-calendar", "Planning de la section", adminBuffer.planning.length ? (adminBuffer.planning.length+(adminBuffer.planning.length>1 ? " dates enregistrées" : " date enregistrée")) : "Aucune date enregistrée", "sysadmin-section-planning"));
   var sysDelibPending = (adminBuffer.deliberations||[]).filter(function(d){ return !d.remis; }).length;
   cardsPanel.appendChild(sectionCard("ic-scale", "Délibérés et rédactions", (adminBuffer.deliberations||[]).length ? (sysDelibPending+(sysDelibPending>1 ? " rédactions en attente" : " rédaction en attente")+" sur "+adminBuffer.deliberations.length) : "Aucun dossier enregistré pour l’instant", "sysadmin-deliberations"));
-  cardsPanel.appendChild(sectionCard("ic-chart", "Statistiques de la section", "Audiences, syndicats, présidences, délibérés et vacations", "sysadmin-section-stats"));
   cardsPanel.appendChild(sectionCard("ic-gear", "Paramètres de la section", "Liens utiles, horaires par défaut, contacts", "sysadmin-section-settings"));
   /* "PCA - Urgences" (décembre 2026, demande explicite de l'utilisateur),
      même carte que côté président/vice-président de section (voir
@@ -11933,7 +11945,7 @@ renderers.home = function(root){
        total comme dans la moyenne — confirmé par un scénario de test
        (conseiller avec un BJ passé + un BCO à venir -> moyenne 1,0 sur 2
        conseillers, jamais 0,5). */
-    quickLinkAction("ic-chart", "Statistiques", function(){ go("stats"); })
+    quickLinkAction("ic-chart", "Mes stats", function(){ go("stats"); })
   );
   wrap.appendChild(quickLinks);
 
@@ -11992,6 +12004,16 @@ renderers.home = function(root){
   if(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president"){
     sectionRows.push(activityRow("ic-users", "Administrer ma section", "Outils présidence de section", "admin-section"));
   }
+  /* « Statistiques » : une seule entrée par personne (22/12/2026), dans le
+     bloc de son périmètre le plus large — voir statsRole. */
+  function statsRow(sub){
+    return h("div", {class:"row-click", tabindex:"0", onclick:openStatistiques, onkeydown:function(e){ if(e.key==="Enter") openStatistiques(); }},
+      h("div", {class:"ic"}, icon("ic-chart")),
+      h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, "Statistiques"), h("div", {class:"rc-sub"}, sub)),
+      icon("ic-chev", "chev"));
+  }
+  var homeStatsRole = statsRole();
+  if(homeStatsRole==="section") sectionRows.push(statsRow("Audiences, délibérés, syndicats et vacations de votre section"));
   /* Réservée au/à la référiste désigné(e) "Responsable des référés" par
      l'administrateur (voir isRefereResponsable, module PLANNING DES
      RÉFÉRÉS — CÔTÉ RESPONSABLE) — jamais visible pour un(e) simple
@@ -12022,6 +12044,7 @@ renderers.home = function(root){
     activityWrap.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Mon CPH"));
     var cphPanel = h("div", {class:"panel"});
     cphPanel.appendChild(activityRow("ic-building", "Administrer mon CPH", "Pilotage et organisation du conseil", "admin-cph"));
+    cphPanel.appendChild(statsRow(homeStatsRole==="admin" ? "Par section, par CPH ou tous CPH confondus" : "Une section ou tout le CPH"));
     activityWrap.appendChild(cphPanel);
   }
 
@@ -12590,21 +12613,8 @@ function sectionAudiencesBySyndicatForCollege(college){
    les stats pour toutes les sections et peuvent en choisir une pour le
    détail. »
 
-   Un seul socle de calcul (computeSectionStatsRich) et un seul rendu
-   (renderSectionStatsBodyRich), réutilisés par TROIS écrans :
-   - renderers["section-stats"] : président(e)/vice-président(e) de
-     SECTION, sur ses propres données déjà synchronisées (state.*) —
-     jamais de code administrateur, jamais d'autre section.
-   - renderers["sysadmin-section-stats"] : administrateur désigné,
-     une section à la fois (adminBuffer.*), depuis « Section
-     administrée » (renderers["sysadmin-section"]).
-   - renderers["cph-section-stats"] : président(e)/vice-président(e) de
-     CPH ou administrateur désigné, avec un sélecteur de section — les
-     stats agrégées multi-sections restent les 3 écrans CPH existants
-     (Répartition par syndicat / Délibérés et rédactions / Durées
-     moyennes des vacations, dans "admin-cph") ; cet écran-ci sert
-     uniquement à choisir UNE section et voir exactement le même détail
-     qu'un président de cette section-là.
+   Depuis la refonte du 22/12/2026 : un seul écran, voir ÉCRAN —
+   STATISTIQUES plus bas (rôles, périmètres, onglets).
 
    Historique (décembre 2026) : une première version de ce socle,
    volontairement simplifiée (pas de sélecteur d'année, pas
@@ -13008,28 +13018,333 @@ function exportSectionStatsCSV(s, sectionName, cphName){
   saveFile(base, "csv", "txt", "﻿"+lines.join("\r\n"));
 }
 
-/* Rendu partagé — voir le gros commentaire plus haut pour la liste des
-   trois écrans appelants. Ne lit jamais state/adminBuffer directement :
-   tout vient de `s` (voir computeSectionStatsRich) et d'opts, pour
-   rester le même rendu quelle que soit la source des données.
-   opts : {years, onYearChange, onExport, onIncomplete, onLateRedactions,
-   onPresence} — tous facultatifs ; un lien omis se réduit à du texte
-   simple (voir chaque alerte ci-dessous). */
-function renderSectionStatsBodyRich(root, s, opts){
-  opts = opts || {};
-  var collegeTxt = s.collegeCount.map(function(c){ return c.n+" "+(c.college==="Salarié" ? "sal." : "empl."); }).join(" · ");
+/* =================================================================
+   ÉCRAN — STATISTIQUES (écran unique, refonte du 22/12/2026)
+   ------------------------------------------------------------------
+   Demande de l'utilisateur : « Le P ou VP de section ne voit que les
+   stats de sa section. Le P ou VP [du CPH] peut voir les stats de toutes
+   les sections ou au global celles de son CPH. L'admin peut en plus
+   choisir le CPH et avoir une vue globale tous CPH. Je voudrais pour
+   chacun une entrée menu unique. »
+   Remplace neuf écrans (section-stats d'origine, sysadmin-section-stats,
+   cph-section-stats, cph-overview-stats, cph-syndicat-stats,
+   cph-deliberations-stats, cph-vacation-stats, sysadmin-global-stats,
+   sysadmin-usage-stats). Identifiant "section-stats" conservé : la
+   consultation des rubriques garde ainsi son historique.
 
-  if((opts.years && opts.years.length>1) || opts.onExport){
-    var yearRow = h("div", {class:"chip-row", role:"group", "aria-label":"Année"});
-    (opts.years||[s.year]).forEach(function(y){
-      yearRow.appendChild(h("button", {type:"button", class:"chip"+(y===s.year ? " active" : ""), "aria-pressed": y===s.year ? "true" : "false",
-        onclick:function(){ opts.onYearChange(y); }}, y));
+   Choix de l'utilisateur : entrée sur l'accueil ; présentation par
+   onglets ; consultation des rubriques pour l'administrateur seul ;
+   P/VP du CPH : code d'accès dédié (state.cphStatsAccess), jamais la
+   phrase de passe administrateur.
+
+   Rôles (statsRole) : "admin" > "cph" > "section". Une personne qui
+   cumule n'a qu'une entrée, celle du périmètre le plus large.
+
+   Données : sa propre section vient de state.* (déjà synchronisée,
+   disponible hors connexion) ; les autres sont lues à la demande et
+   gardées en mémoire vive (statsUi.cache) jusqu'à « Actualiser » ou au
+   retour par le menu. Un seul calcul (computeSectionStatsRich) quel que
+   soit le périmètre. Connexions : comptes agrégés, administrateur
+   seulement, jamais de liste nominative ici. */
+var ADMIN_GLOBAL_CPHS_KEY = "cph_admin_global_cphs_v1";
+/* Liste des CPH suivis par l'administrateur, sur cet appareil : le
+   registre des sections n'est volontairement pas énumérable (règles
+   Firestore), l'application ne peut donc pas les découvrir seule. */
+function loadAdminGlobalCphs(){
+  try{
+    var raw = JSON.parse(localStorage.getItem(ADMIN_GLOBAL_CPHS_KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter(function(c){ return typeof c==="string" && c.trim(); }) : [];
+  }catch(e){ return []; }
+}
+function saveAdminGlobalCphs(list){
+  try{ localStorage.setItem(ADMIN_GLOBAL_CPHS_KEY, JSON.stringify(list)); }catch(e){}
+}
+
+function isSectionOfficer(){ return state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president"; }
+function statsRole(){
+  if(isDesignatedAdmin()) return "admin";
+  if(isCphOfficer(state.profile.cphRole)) return "cph";
+  if(isSectionOfficer()) return "section";
+  /* Espace administrateur ouvert sur un appareil sans profil (PC). */
+  return adminSessionCode ? "admin" : null;
+}
+var STATS_ALL = "*";
+function newStatsUi(){
+  return { cph:null, section:null, tab:"audiences", year:null, period:"12m",
+    cache:{}, loadingKey:null, codes:null, codesLoading:false, codesError:null };
+}
+var statsUi = newStatsUi();
+function openStatistiques(){ statsUi = newStatsUi(); go("section-stats"); }
+function statsRerender(){ if(navStack[navStack.length-1]==="section-stats") syncRerenderIfShowing(["section-stats"]); }
+function statsOwnCph(){ return cphLabel(state.profile) || "Béziers"; }
+function statsIsOwnSection(cph, section){
+  return !!(state.sync && state.sync.sectionCode) && section===state.profile.section && cph===cphLabel(state.profile);
+}
+/* Mode démonstration : pas de code à saisir pour le rôle « président(e)
+   du conseil », la base est fictive. */
+function statsCphUsesRegistry(){ return CPH_DEMO && !!adminSessionCode; }
+
+/* Codes des sections du CPH pour le P/VP du CPH : relus à chaque
+   ouverture de l'écran (jamais gardés sur l'appareil), si bien qu'un
+   accès retiré par l'administrateur cesse aussitôt. */
+function loadCphStatsCodes(){
+  var ui = statsUi, code = state.cphStatsAccess.code;
+  ui.codesLoading = true; ui.codesError = null;
+  pullGreffierAccess(code).then(function(b){
+    if(!b || b.kind!=="cph-stats" || !Array.isArray(b.sections) || !b.sections.length){
+      state.cphStatsAccess = clone(DEFAULT_STATE.cphStatsAccess); saveState();
+      ui.codesError = "revoked";
+      return;
+    }
+    ui.codes = {};
+    b.sections.forEach(function(s){ ui.codes[s.name] = s.sectionCode; });
+    if(b.cph) ui.cph = b.cph;
+  }).catch(function(){ ui.codesError = "network"; }).then(function(){
+    ui.codesLoading = false;
+    if(ui===statsUi) statsRerender();
+  });
+}
+function statsResolveCode(cph, section){
+  if(statsIsOwnSection(cph, section)) return Promise.resolve(state.sync.sectionCode);
+  if(statsRole()==="admin" || statsCphUsesRegistry()) return lookupAdminRegistry(adminSessionCode, cph, section);
+  return Promise.resolve((statsUi.codes && statsUi.codes[section]) || null);
+}
+/* Une section : {cph, section, code, members, …}, ou {missing:true}
+   (pas encore créée), ou {failed:true} (lecture impossible). */
+function loadStatsSection(cph, section, role){
+  var base = { cph:cph, section:section };
+  return statsResolveCode(cph, section).then(function(code){
+    if(!code) return Object.assign(base, {missing:true});
+    var fb = window.__fbFirestore, admin = role==="admin";
+    var own = statsIsOwnSection(cph, section);
+    return Promise.all([
+      pullSectionSync(code).catch(function(e){ if(own) return null; throw e; }),
+      pullVacationStatsAggregate(code).catch(function(){ return {}; }),
+      admin ? fb.getPresenceDoc(code).catch(function(){ return null; }) : null,
+      admin ? fb.getUsageStatsDoc(code).then(function(d){ return (d && d.months) || {}; }).catch(function(){ return null; }) : null
+    ]).then(function(r){
+      var p = (r[0] && r[0].payload) || {};
+      return Object.assign(base, { code:code,
+        members:p.sectionMembers||[], planning:p.planning||[], deliberations:p.deliberations||[], exchangeLog:p.exchangeLog||[],
+        byNature:r[1]||{}, presence:admin ? ((r[2] && r[2].members) || {}) : null,
+        months:r[3]||{}, usageFailed:admin && r[3]===null });
     });
-    var toolbarChildren = [yearRow];
-    if(opts.onExport) toolbarChildren.push(h("button", {type:"button", class:"sheet-btn ghost small", onclick:opts.onExport}, "Exporter le détail (CSV)"));
-    root.appendChild(h("div", {class:"st-toolbar"}, toolbarChildren));
+  }).catch(function(){ return Object.assign(base, {failed:true}); });
+}
+/* Sa propre section : toujours la version de l'appareil, à jour des
+   dernières modifications, même hors connexion. */
+function statsLiveSection(sd){
+  if(!statsIsOwnSection(sd.cph, sd.section)) return sd;
+  return Object.assign({ byNature:{}, months:{}, presence:null }, sd, { failed:false, missing:false, code:state.sync.sectionCode,
+    members:state.sectionMembers||[], planning:state.planning||[], deliberations:state.deliberations||[], exchangeLog:state.exchangeLog||[] });
+}
+function combineStatsSections(list){
+  var out = { members:[], planning:[], deliberations:[], exchangeLog:[], byNature:{}, presence:null };
+  list.forEach(function(sd){
+    ["members","deliberations","exchangeLog"].forEach(function(k){ out[k] = out[k].concat(sd[k]||[]); });
+    out.planning = out.planning.concat((sd.planning||[]).map(function(p){ return Object.assign({}, p, {statsKey:sd.cph+"|"+sd.section}); }));
+    if(sd.presence) out.presence = Object.assign(out.presence||{}, sd.presence);
+    Object.keys(sd.byNature||{}).forEach(function(nat){
+      if(!out.byNature[nat]) out.byNature[nat] = {total:0, count:0};
+      out.byNature[nat].total += sd.byNature[nat].total||0;
+      out.byNature[nat].count += sd.byNature[nat].count||0;
+    });
+  });
+  return out;
+}
+function computeStatsFor(list, year){
+  var d = combineStatsSections(list);
+  return computeSectionStatsRich(d.members, d.planning, d.deliberations, d.exchangeLog, d.presence, year, d.byNature);
+}
+
+renderers["section-stats"] = function(root){
+  var role = statsRole();
+  if(!role){ renderAccessDenied(root, "section"); return; }
+  var ui = statsUi;
+  if(!ui.cph) ui.cph = statsOwnCph();
+  if(role==="section"){ ui.cph = cphLabel(state.profile); ui.section = state.profile.section; }
+  else if(!ui.section) ui.section = STATS_ALL;
+  if(role!=="admin" && ui.cph===STATS_ALL) ui.cph = statsOwnCph();
+
+  /* --- Périmètre --- */
+  if(role==="section"){
+    root.appendChild(h("p", {class:"lede"}, "Section "+ui.section+(ui.cph ? " — CPH de "+ui.cph : "")));
+    if(!(state.sync && state.sync.sectionCode)){
+      root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Rejoignez d’abord votre section (Réglages) pour voir ses statistiques.")));
+      return;
+    }
+  } else {
+    var scope = h("div", {class:"st-scope"});
+    if(role==="admin"){
+      var own = statsOwnCph(), extra = loadAdminGlobalCphs().filter(function(c){ return c!==own; });
+      var cphs = [own].concat(extra);
+      var cphSel = h("select", {id:"st-cph", onchange:function(){
+        var v = cphSel.value;
+        if(v==="+"){
+          cphSel.value = ui.cph;
+          openPickCphSheet("Ajouter un CPH", null, function(c){
+            if(cphs.indexOf(c)===-1) saveAdminGlobalCphs(extra.concat([c]));
+            ui.cph = c; ui.section = STATS_ALL; ui.year = null; render("section-stats");
+          });
+          return;
+        }
+        ui.cph = v; ui.section = STATS_ALL; ui.year = null; render("section-stats");
+      }},
+        h("option", {value:STATS_ALL, selected: ui.cph===STATS_ALL ? "selected" : null}, "Tous les CPH"),
+        cphs.map(function(c){ return h("option", {value:c, selected: ui.cph===c ? "selected" : null}, c); }),
+        h("option", {value:"+"}, "Ajouter un CPH…"));
+      scope.appendChild(h("div", null, h("label", {class:"field-label", "for":"st-cph"}, "CPH"), cphSel));
+    }
+    if(ui.cph!==STATS_ALL){
+      var secSel = h("select", {id:"st-section", onchange:function(){ ui.section = secSel.value; ui.year = null; render("section-stats"); }},
+        h("option", {value:STATS_ALL, selected: ui.section===STATS_ALL ? "selected" : null}, role==="cph" ? "Tout le CPH de "+ui.cph : "Toutes"),
+        SECTIONS.map(function(s){ return h("option", {value:s, selected: ui.section===s ? "selected" : null}, s); }));
+      scope.appendChild(h("div", null, h("label", {class:"field-label", "for":"st-section"}, "Section"), secSel));
+    }
+    root.appendChild(scope);
   }
 
+  /* --- Accès : inutile pour sa propre section --- */
+  var ownOnly = ui.cph!==STATS_ALL && ui.section!==STATS_ALL && statsIsOwnSection(ui.cph, ui.section);
+  if(!ownOnly){
+    if(role==="admin" && !adminSessionCode){
+      root.appendChild(h("div", {class:"panel"},
+        h("p", {class:"lede", style:"margin:0 0 12px"}, "La phrase de passe administrateur est nécessaire pour lire les sections."),
+        h("button", {class:"sheet-btn accent", onclick:function(){ openAdminCodeGateSheet(function(){ render("section-stats"); }); }}, "Saisir la phrase de passe")));
+      return;
+    }
+    if(role==="cph" && !statsCphUsesRegistry() && !ui.codes){
+      if(ui.codesLoading){ root.appendChild(statsLoadingBox()); return; }
+      if(ui.codesError==="network"){
+        root.appendChild(h("div", {class:"init-empty"},
+          h("p", null, "Impossible de vérifier votre accès pour le moment (connexion ?)."),
+          h("button", {class:"btn", style:"margin-top:14px", onclick:function(){ ui.codesError = null; render("section-stats"); }}, "Réessayer")));
+        return;
+      }
+      if(!state.cphStatsAccess.code){ renderCphStatsGate(root, ui.codesError==="revoked"); return; }
+      loadCphStatsCodes();
+      root.appendChild(statsLoadingBox());
+      return;
+    }
+  }
+
+  /* --- Chargement --- */
+  var cphList = ui.cph===STATS_ALL ? [statsOwnCph()].concat(loadAdminGlobalCphs().filter(function(c){ return c!==statsOwnCph(); })) : [ui.cph];
+  var pairs = [];
+  cphList.forEach(function(c){
+    (ui.cph===STATS_ALL || ui.section===STATS_ALL ? SECTIONS : [ui.section]).forEach(function(s){ pairs.push({cph:c, section:s}); });
+  });
+  function pk(p){ return p.cph+"|"+p.section; }
+  /* Une lecture sans phrase de passe (sa propre section) n'empêche pas
+     la relecture une fois la phrase saisie. */
+  var todo = pairs.filter(function(p){ return !ui.cache[pk(p)]; });
+  if(todo.length){
+    var key = todo.map(pk).join(",");
+    if(ui.loadingKey!==key){
+      ui.loadingKey = key;
+      Promise.all(todo.map(function(p){ return loadStatsSection(p.cph, p.section, role); })).then(function(rs){
+        rs.forEach(function(sd){ ui.cache[pk(sd)] = sd; });
+        if(ui.loadingKey===key) ui.loadingKey = null;
+        if(ui===statsUi) statsRerender();
+      });
+    }
+    root.appendChild(statsLoadingBox());
+    return;
+  }
+  var all = pairs.map(function(p){ return statsLiveSection(ui.cache[pk(p)]); });
+  var list = all.filter(function(sd){ return !sd.missing && !sd.failed; });
+  var multiCph = cphList.length>1;
+  function nameOf(sd){ return (multiCph ? sd.cph+" — " : "")+sd.section; }
+  function reload(){ ui.cache = {}; ui.loadingKey = null; if(role==="cph") ui.codes = null; render("section-stats"); }
+
+  var failed = all.filter(function(sd){ return sd.failed; });
+  if(failed.length){
+    root.appendChild(h("div", {class:"banner"}, h("div", null, h("b", null, "Lecture impossible"), " : "+failed.map(nameOf).join(", ")+". Ces sections ne sont pas comptées ci-dessous.")));
+    root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:12px", onclick:reload}, "Réessayer"));
+  }
+  var missing = all.filter(function(sd){ return sd.missing; });
+  if(!list.length){
+    if(!failed.length) root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune donnée enregistrée pour "+(ui.section===STATS_ALL || ui.cph===STATS_ALL ? "ce périmètre" : "la section "+ui.section)+".")));
+    statsScopeFooter(root, role, ui, reload);
+    return;
+  }
+
+  /* --- Onglets --- */
+  var tabs = [["audiences","Audiences"],["delibs","Délibérés"],["syndicats","Syndicats"],["vacations","Vacations"]];
+  if(role==="admin") tabs.push(["usage","Rubriques"]);
+  if(!tabs.some(function(t){ return t[0]===ui.tab; })) ui.tab = "audiences";
+  function setTab(id){ ui.tab = id; render("section-stats"); }
+  root.appendChild(h("div", {class:"st-tabs", role:"group", "aria-label":"Type de statistiques"}, tabs.map(function(t){
+    return h("button", {type:"button", class:"st-tab"+(ui.tab===t[0] ? " active" : ""), "aria-pressed": ui.tab===t[0] ? "true" : "false",
+      onclick:function(){ setTab(t[0]); }}, t[1]);
+  })));
+
+  var years = statsYearsAvailable(combineStatsSections(list).planning);
+  if(years.indexOf(ui.year)===-1) ui.year = years.indexOf(currentYearStr())!==-1 ? currentYearStr() : years[0];
+  var s = computeStatsFor(list, ui.year);
+  /* Comparatif : par section dans un CPH, par CPH quand il y en a
+     plusieurs, rien pour une section seule. */
+  var groups = [];
+  if(list.length>1 || ui.section===STATS_ALL || ui.cph===STATS_ALL){
+    var byName = {};
+    list.forEach(function(sd){
+      var n = multiCph ? sd.cph : sd.section;
+      if(!byName[n]){ byName[n] = {name:n, list:[]}; groups.push(byName[n]); }
+      byName[n].list.push(sd);
+    });
+    groups.forEach(function(g){ g.s = computeStatsFor(g.list, ui.year); });
+  }
+  var ctx = { ui:ui, role:role, list:list, groups:groups, groupLabel: multiCph ? "CPH" : "Section",
+    single: groups.length ? null : list[0], own:ownOnly, setTab:setTab, years:years };
+
+  if((ui.tab==="audiences" || ui.tab==="syndicats") && (years.length>1 || (ui.tab==="audiences" && role==="admin" && ctx.single))){
+    var bar = h("div", {class:"st-toolbar"}, h("div", {class:"chip-row", role:"group", "aria-label":"Année"}, years.map(function(y){
+      return h("button", {type:"button", class:"chip"+(y===ui.year ? " active" : ""), "aria-pressed": y===ui.year ? "true" : "false",
+        onclick:function(){ ui.year = y; render("section-stats"); }}, y);
+    })));
+    if(ui.tab==="audiences" && role==="admin" && ctx.single){
+      bar.appendChild(h("button", {type:"button", class:"sheet-btn ghost small", onclick:function(){ exportSectionStatsCSV(s, ctx.single.section, ctx.single.cph); }}, "Exporter le détail (CSV)"));
+    }
+    root.appendChild(bar);
+  }
+  STATS_TABS[ui.tab](root, s, ctx);
+
+  if(missing.length && groups.length){
+    root.appendChild(h("div", {class:"footnote", style:"margin-top:14px"}, "Pas encore dans l’application : "+missing.map(nameOf).join(", ")+"."));
+  }
+  statsScopeFooter(root, role, ui, reload);
+};
+function statsLoadingBox(){ return h("div", {class:"init-empty"}, h("p", null, "Chargement…")); }
+function statsScopeFooter(root, role, ui, reload){
+  var box = h("div", {class:"st-footer"});
+  box.appendChild(h("button", {type:"button", class:"sheet-btn ghost small", onclick:reload}, "Actualiser"));
+  if(role==="admin"){
+    if(ui.cph!==STATS_ALL && adminSessionCode){
+      box.appendChild(h("button", {type:"button", class:"sheet-btn ghost small", onclick:function(){ openCphStatsAccessSheet(ui.cph); }}, "Accès du P et du VP du CPH"));
+    }
+    if(ui.cph!==STATS_ALL && ui.cph!==statsOwnCph() && loadAdminGlobalCphs().indexOf(ui.cph)!==-1){
+      box.appendChild(h("button", {type:"button", class:"sheet-btn ghost small", onclick:function(){
+        saveAdminGlobalCphs(loadAdminGlobalCphs().filter(function(c){ return c!==ui.cph; }));
+        ui.cph = statsOwnCph(); ui.section = STATS_ALL; render("section-stats");
+      }}, "Retirer "+ui.cph+" de ma liste"));
+    }
+  }
+  root.appendChild(box);
+}
+/* Tableau comparatif partagé : cols = [[titre, fonction(stats, groupe)]]. */
+function statsGroupTable(ctx, title, sub, cols){
+  var card = stCard(title, sub, "st-span");
+  card.appendChild(h("div", {class:"aw-table-wrap"}, h("table", {class:"aw-table st-small-table"},
+    h("thead", null, h("tr", null, h("th", null, ctx.groupLabel), cols.map(function(c){ return h("th", null, c[0]); }))),
+    h("tbody", null, ctx.groups.map(function(g){
+      return h("tr", null, h("td", null, g.name), cols.map(function(c){ return h("td", {class:"aw-mono"}, String(c[1](g.s, g))); }));
+    })))));
+  return card;
+}
+
+var STATS_TABS = {};
+STATS_TABS.audiences = function(root, s, ctx){
+  var collegeTxt = s.collegeCount.map(function(c){ return c.n+" "+(c.college==="Salarié" ? "sal." : "empl."); }).join(" · ");
   root.appendChild(h("div", {class:"st-kpis"},
     stKpi(String(s.aud.total), "Audiences "+s.year, s.aud.done+" tenue"+(s.aud.done>1?"s":"")+" · "+s.aud.upcoming+" à venir"),
     stKpi(String(s.aud.bj), "BJ", statsPct(s.aud.bj, s.aud.total)+" des audiences"),
@@ -13039,28 +13354,21 @@ function renderSectionStatsBodyRich(root, s, opts){
     stKpi(String(s.aud.incompleteUpcoming), "Audiences à venir incomplètes", s.aud.incompleteUpcoming ? "à compléter dans le planning" : "tout est complet", s.aud.incompleteUpcoming ? "warn" : null)
   ));
 
-  /* Points d'attention : ce qui demande une action, avec un lien direct
-     quand l'écran appelant en propose un (voir opts ci-dessus). */
+  /* Points d'attention, avec un lien quand l'action est possible ici. */
   var alerts = [];
   if(s.aud.incompleteUpcoming){
     var incTxt = statsPlural(s.aud.incompleteUpcoming, "audience à venir incomplète", "audiences à venir incomplètes");
-    alerts.push(opts.onIncomplete
-      ? h("li", null, incTxt+" — ", h("a", {href:"#", onclick:function(e){ e.preventDefault(); opts.onIncomplete(); }}, "voir le planning"))
+    alerts.push(ctx.own && (isSectionOfficer() || isDesignatedAdmin())
+      ? h("li", null, incTxt+" — ", h("a", {href:"#", onclick:function(e){ e.preventDefault(); planningViewType = "incomplete"; go("planification"); }}, "voir le planning"))
       : h("li", null, incTxt+"."));
   }
   if(s.delib.buckets.redactionEnRetard){
-    var retTxt = statsPlural(s.delib.buckets.redactionEnRetard, "rédaction en retard", "rédactions en retard");
-    alerts.push(opts.onLateRedactions
-      ? h("li", null, retTxt+" — ", h("a", {href:"#", onclick:function(e){ e.preventDefault(); opts.onLateRedactions(); }}, "voir les dossiers"))
-      : h("li", null, retTxt+"."));
+    alerts.push(h("li", null, statsPlural(s.delib.buckets.redactionEnRetard, "rédaction en retard", "rédactions en retard")+" — ",
+      h("a", {href:"#", onclick:function(e){ e.preventDefault(); ctx.setTab("delibs"); }}, "voir le détail")));
   }
   if(s.idle.length && s.isCurrentYear){
-    alerts.push(h("li", null, statsPlural(s.idle.length, "conseiller sans aucune audience", "conseillers sans aucune audience")+" en "+s.year+" : "+
-      s.idle.map(function(r){ return memberDisplayName(r.member); }).join(", ")));
-  }
-  if(s.usage && s.usage.never.length && opts.onPresence){
-    alerts.push(h("li", null, statsPlural(s.usage.never.length, "conseiller jamais connecté", "conseillers jamais connectés")+" depuis l’ajout du suivi — ",
-      h("a", {href:"#", onclick:function(e){ e.preventDefault(); opts.onPresence(); }}, "voir les connexions")));
+    alerts.push(h("li", null, statsPlural(s.idle.length, "conseiller sans aucune audience", "conseillers sans aucune audience")+" en "+s.year+
+      (ctx.single ? " : "+s.idle.map(function(r){ return memberDisplayName(r.member); }).join(", ") : ".")));
   }
   if(alerts.length){
     root.appendChild(h("div", {class:"banner st-alerts"}, h("div", null, h("b", null, "Points d’attention"), h("ul", null, alerts))));
@@ -13068,31 +13376,37 @@ function renderSectionStatsBodyRich(root, s, opts){
 
   var grid = h("div", {class:"st-grid"});
   root.appendChild(grid);
-
-  /* Activité mois par mois. */
+  if(ctx.groups.length){
+    grid.appendChild(statsGroupTable(ctx, "Comparatif "+s.year, null, [
+      ["Audiences", function(x){ return x.aud.total; }], ["BJ", function(x){ return x.aud.bj; }], ["BCO", function(x){ return x.aud.bco; }],
+      ["Moy. / conseiller", function(x){ return statsFmtNumber(x.avgAll); }], ["Incomplètes", function(x){ return x.aud.incompleteUpcoming; }]
+    ]));
+  }
   var monthsCard = stCard("Audiences mois par mois", s.year+" · les mois à venir (teinte claire) comptent les audiences déjà programmées.", "st-span");
   monthsCard.appendChild(stLegend([{cls:"st-bj", label:"BJ"}, {cls:"st-bco", label:"BCO (MEE inclus)"}]));
   monthsCard.appendChild(stMonthChart(s));
   grid.appendChild(monthsCard);
 
-  /* Charge par conseiller, collège par collège, à la même échelle. */
-  var scaleMax = Math.max.apply(null, s.rows.map(function(r){ return r.total; }).concat([1]));
-  COLLEGES.forEach(function(c){
-    var col = s.byCollege[c];
-    col.yearLabel = s.year;
-    var sub = col.avg!=null
-      ? "Moyenne "+statsFmtNumber(col.avg)+" audience"+(col.avg>=2?"s":"")+" (trait vertical) · de "+col.min+" à "+col.max+" · hors président(e) et vice-président(e)"
-      : "Pas de conseiller « ordinaire » dans ce collège.";
-    var card = stCard("Charge — collège "+c.toLowerCase(), sub);
-    card.appendChild(stLegend([{cls:"st-bj", label:"BJ"}, {cls:"st-bco", label:"BCO (MEE inclus)"}]));
-    card.appendChild(stChargeList(col, scaleMax));
-    grid.appendChild(card);
-  });
-  if(s.otherRows.length){
-    grid.appendChild(h("div", {class:"footnote st-span"}, statsPlural(s.otherRows.length, "fiche sans collège renseigné", "fiches sans collège renseigné")+" (non comptée"+(s.otherRows.length>1?"s":"")+" ci-dessus) : "+s.otherRows.map(function(r){ return memberDisplayName(r.member); }).join(", ")+"."));
+  /* Charge par conseiller : une section à la fois (une centaine de noms
+     pour un CPH entier ne se lit pas ; le comparatif le remplace). */
+  if(ctx.single){
+    var scaleMax = Math.max.apply(null, s.rows.map(function(r){ return r.total; }).concat([1]));
+    COLLEGES.forEach(function(c){
+      var col = s.byCollege[c];
+      col.yearLabel = s.year;
+      var sub = col.avg!=null
+        ? "Moyenne "+statsFmtNumber(col.avg)+" audience"+(col.avg>=2?"s":"")+" (trait vertical) · de "+col.min+" à "+col.max+" · hors président(e) et vice-président(e)"
+        : "Pas de conseiller « ordinaire » dans ce collège.";
+      var card = stCard("Charge — collège "+c.toLowerCase(), sub);
+      card.appendChild(stLegend([{cls:"st-bj", label:"BJ"}, {cls:"st-bco", label:"BCO (MEE inclus)"}]));
+      card.appendChild(stChargeList(col, scaleMax));
+      grid.appendChild(card);
+    });
+    if(s.otherRows.length){
+      grid.appendChild(h("div", {class:"footnote st-span"}, statsPlural(s.otherRows.length, "fiche sans collège renseigné", "fiches sans collège renseigné")+" (non comptée"+(s.otherRows.length>1?"s":"")+" ci-dessus) : "+s.otherRows.map(function(r){ return memberDisplayName(r.member); }).join(", ")+"."));
+    }
   }
 
-  /* Présidences. */
   var presTotal = s.aud.presS + s.aud.presE;
   var presCard = stCard("Présidences "+s.year, "Collège qui préside chaque audience.");
   presCard.appendChild(h("div", {class:"st-kpis st-kpis-2"},
@@ -13109,10 +13423,7 @@ function renderSectionStatsBodyRich(root, s, opts){
   }
   grid.appendChild(presCard);
 
-  /* Échanges/remplacements validés en libre-service entre conseillers
-     (voir computeSectionStatsRich/state.exchangeLog) — demande explicite
-     de l'utilisateur, décembre 2026. Comptés par année de l'opération,
-     comme le reste de cette carte (s.year), jamais par date d'audience. */
+  /* Comptés par année de l'opération, jamais par date d'audience. */
   var exchCard = stCard("Échanges entre conseillers "+s.year, "Échanges et remplacements validés en libre-service, directement entre conseillers (hors planning modifié par la présidence ou l’administrateur).");
   if(s.exch.total){
     exchCard.appendChild(h("div", {class:"st-kpis st-kpis-2"},
@@ -13124,16 +13435,33 @@ function renderSectionStatsBodyRich(root, s, opts){
   }
   grid.appendChild(exchCard);
 
-  /* Délibérés et rédactions — à ce jour. */
-  var delCard = stCard("Délibérés et rédactions", "À ce jour, tous dossiers confondus ("+s.delib.total+").");
-  delCard.appendChild(deliberationCountsStatRow(s.delib.buckets));
-  delCard.appendChild(h("p", {class:"st-line"}, s.delib.remisDated
+  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"},
+    "Une audience = une date et un type (BJ, BCO, BCO MEE), les deux collèges réunis. Charge d’un conseiller = audiences où il siège comme président ou assesseur. Mêmes règles que « Mon activité » et le classement de la section."));
+};
+STATS_TABS.delibs = function(root, s, ctx){
+  var grid = h("div", {class:"st-grid"});
+  root.appendChild(grid);
+  var card = stCard("Délibérés et rédactions", "À ce jour, tous dossiers confondus ("+s.delib.total+").", "st-span");
+  card.appendChild(deliberationCountsStatRow(s.delib.buckets));
+  card.appendChild(h("p", {class:"st-line"}, s.delib.remisDated
     ? "Rédactions remises dans les délais : "+statsPct(s.delib.remisOnTime, s.delib.remisDated)+" ("+s.delib.remisOnTime+" sur "+s.delib.remisDated+")"
     : "Rédactions remises : "+s.delib.remis+(s.delib.remis ? " (date de remise non connue)" : "")));
-  if(s.delib.redacteurs.length){
+  if(ctx.own && (isSectionOfficer() || isDesignatedAdmin())){
+    card.appendChild(h("button", {type:"button", class:"sheet-btn ghost small", style:"margin-top:10px", onclick:function(){ go("deliberations-section"); }}, "Voir les dossiers"));
+  }
+  grid.appendChild(card);
+  if(ctx.groups.length){
+    grid.appendChild(statsGroupTable(ctx, "Comparatif", null, [
+      ["Délibérés en attente", function(x){ return x.delib.buckets.delibereEnAttente; }],
+      ["Rédactions en attente", function(x){ return x.delib.buckets.redactionEnAttente; }],
+      ["En retard", function(x){ return x.delib.buckets.redactionEnRetard; }],
+      ["Dans les délais", function(x){ return x.delib.remisDated ? statsPct(x.delib.remisOnTime, x.delib.remisDated) : "—"; }]
+    ]));
+  } else if(s.delib.redacteurs.length){
     var memberById = {};
     s.rows.forEach(function(r){ memberById[r.member.id] = r.member; });
-    delCard.appendChild(h("div", {class:"aw-table-wrap", style:"margin-top:10px"}, h("table", {class:"aw-table st-small-table"},
+    var rc = stCard("Par rédacteur", null, "st-span");
+    rc.appendChild(h("div", {class:"aw-table-wrap"}, h("table", {class:"aw-table st-small-table"},
       h("thead", null, h("tr", null, h("th", null, "Rédacteur"), h("th", null, "En attente"), h("th", null, "En retard"), h("th", null, "Remises"), h("th", null, "Dans les délais"))),
       h("tbody", null, s.delib.redacteurs.map(function(e){
         var m = memberById[e.id];
@@ -13144,10 +13472,13 @@ function renderSectionStatsBodyRich(root, s, opts){
           h("td", {class:"aw-mono"}, String(e.remis)),
           h("td", {class:"aw-mono"}, e.dated ? statsPct(e.onTime, e.dated) : "—"));
       })))));
+    grid.appendChild(rc);
   }
-  grid.appendChild(delCard);
-
-  /* Répartition par syndicat (année choisie), deux collèges. */
+  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Un dossier compte dans une seule catégorie : délibéré à venir, rédaction à remettre dans les délais, ou rédaction en retard."));
+};
+STATS_TABS.syndicats = function(root, s){
+  var grid = h("div", {class:"st-grid"});
+  root.appendChild(grid);
   COLLEGES.forEach(function(c){
     var data = s.syndicats[c];
     var card = stCard("Syndicats — collège "+c.toLowerCase(), data.grandTotal ? "Part des "+data.grandTotal+" participations à une audience en "+s.year+"." : null);
@@ -13160,203 +13491,187 @@ function renderSectionStatsBodyRich(root, s, opts){
     }
     grid.appendChild(card);
   });
+};
+STATS_TABS.vacations = function(root, s, ctx){
+  var grid = h("div", {class:"st-grid"});
+  root.appendChild(grid);
+  var card = stCard(ctx.groups.length ? "Durées moyennes, toutes sections" : "Durées moyennes des vacations", "Toutes années confondues.");
+  appendVacationStatsList(card, s.vacationByNature, "Aucune donnée de vacation partagée pour l’instant.");
+  grid.appendChild(card);
+  ctx.groups.forEach(function(g){
+    var c = stCard(g.name, null);
+    appendVacationStatsList(c, g.s.vacationByNature, "Aucune donnée partagée.");
+    grid.appendChild(c);
+  });
+  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Chaque conseiller contribue de façon anonyme : une durée totale et un nombre de déclarations par type de vacation, sans nom, date, numéro RG ni notes."));
+};
 
-  /* Durées moyennes des vacations (n'existait pas dans la version riche
-     d'origine — voir le commentaire plus haut) : partage anonymisé
-     continu, non limité à l'année choisie ci-dessus. */
-  var vacCard = stCard("Durées moyennes des vacations", "Partage anonymisé et continu, non limité à l’année choisie ci-dessus.");
-  appendVacationStatsList(vacCard, s.vacationByNature, "Aucune donnée de vacation partagée pour l’instant.");
-  grid.appendChild(vacCard);
-
-  /* Usage de l'application — à ce jour, uniquement si `presence` avait
-     été fourni à computeSectionStatsRich (voir le commentaire plus haut :
-     sysadmin-section-stats uniquement). */
+/* Onglet « Rubriques » — administrateur seulement : connexions (comptes
+   agrégés) et consultation des rubriques (compteurs anonymes, voir
+   module CONSULTATION DES RUBRIQUES). */
+STATS_TABS.usage = function(root, s, ctx){
+  var ui = ctx.ui;
   if(s.usage){
-    var useCard = stCard("Utilisation de l’application", "À ce jour — une connexion = une synchronisation réussie avec la section.");
+    var useCard = stCard("Connexions", "À ce jour — une connexion = une synchronisation réussie avec la section.");
     useCard.appendChild(h("div", {class:"st-kpis st-kpis-3"},
       stKpi(statsPct(s.usage.connected, s.usage.total), "Déjà connectés", s.usage.connected+" sur "+s.usage.total),
-      stKpi(String(s.usage.active30), "Actifs (30 jours)", statsPct(s.usage.active30, s.usage.total)+" de la section"),
+      stKpi(String(s.usage.active30), "Actifs (30 jours)", statsPct(s.usage.active30, s.usage.total)+" des conseillers"),
       stKpi(String(s.usage.never.length), "Jamais connectés", s.usage.never.length ? "depuis l’ajout du suivi" : "tout le monde s’est connecté", s.usage.never.length ? "warn" : null)));
-    if(opts.onPresence) useCard.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-top:12px", onclick:opts.onPresence}, "Voir le détail des connexions"));
-    grid.appendChild(useCard);
+    root.appendChild(useCard);
   }
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Consultation des rubriques"));
+  var ko = ctx.list.filter(function(sd){ return sd.usageFailed; });
+  if(ko.length){
+    root.appendChild(h("div", {class:"banner"}, h("div", null, h("b", null, "Compteurs illisibles"), " pour : "+ko.map(function(sd){ return sd.section; }).join(", ")+
+      ". Si le message persiste, les règles Firestore à jour ne sont sans doute pas publiées.")));
+  }
+  var avail = {};
+  ctx.list.forEach(function(sd){ Object.keys(sd.months||{}).forEach(function(m){ avail[m] = true; }); });
+  var mList = Object.keys(avail).sort().reverse(), yList = [];
+  mList.forEach(function(m){ if(yList.indexOf(m.slice(0,4))===-1) yList.push(m.slice(0,4)); });
+  if(ui.period!=="12m" && !avail[ui.period] && yList.indexOf(ui.period)===-1) ui.period = "12m";
+  function opt(v, label){ return h("option", {value:v, selected: ui.period===v ? "selected" : null}, label); }
+  var perSel = h("select", {id:"st-period", onchange:function(){ ui.period = perSel.value; render("section-stats"); }},
+    opt("12m", "12 derniers mois"),
+    yList.length ? h("optgroup", {label:"Année"}, yList.map(function(y){ return opt(y, y); })) : null,
+    mList.length ? h("optgroup", {label:"Mois"}, mList.map(function(m){ return opt(m, usageMonthLabel(m)); })) : null);
+  root.appendChild(h("div", {class:"st-toolbar"}, h("div", null, h("label", {class:"field-label", "for":"st-period"}, "Période"), perSel)));
 
-  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"},
-    "Une audience = une date et un type (BJ, BCO, BCO MEE), les deux collèges réunis. Charge d’un conseiller = audiences où il siège comme président ou assesseur. Mêmes règles que « Mon activité » et le classement de la section."
-    + (s.usage ? "" : " Les dernières connexions des conseillers ne sont jamais affichées ici.")
-  ));
+  var sum = usageSumFor(ctx.list, ui.period);
+  var allKeys = Object.keys(USAGE_LABELS);
+  var used = allKeys.filter(function(k){ return sum.totals[k]>0; }).sort(function(a,b){ return sum.totals[b]-sum.totals[a]; });
+  var unused = allKeys.filter(function(k){ return !(sum.totals[k]>0); });
+  if(!sum.total){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune ouverture enregistrée sur cette période.")));
+  } else {
+    root.appendChild(h("div", {class:"st-kpis st-kpis-2", style:"margin-bottom:16px"},
+      stKpi(String(sum.total), "Ouvertures", "sur la période"),
+      stKpi(used.length+" / "+allKeys.length, "Rubriques ouvertes", unused.length ? statsPlural(unused.length, "jamais ouverte", "jamais ouvertes") : "toutes ont servi")));
+    var card = stCard("Les plus consultées", "Part de chaque rubrique dans le total des ouvertures");
+    var max = sum.totals[used[0]];
+    used.forEach(function(k){
+      var n = sum.totals[k];
+      card.appendChild(h("div", {class:"st-crow", tabindex:"0", "aria-label": USAGE_LABELS[k]+" : "+statsPlural(n, "ouverture")+" ("+statsPct(n, sum.total)+")"},
+        h("div", {class:"st-cname"}, h("span", {class:"st-cname-main"}, USAGE_LABELS[k])),
+        h("div", {class:"st-cbar"},
+          h("div", {class:"st-track"}, h("div", {class:"st-hbar", style:"width:"+((n/max)*100)+"%"}, h("div", {class:"st-hseg st-bj", style:"flex:1"}))),
+          h("span", {class:"st-cval"}, String(n))),
+        h("div", {class:"st-csub"}, statsPct(n, sum.total)+" des ouvertures")));
+    });
+    root.appendChild(card);
+    if(ctx.groups.length){
+      var gc = statsGroupTable(ctx, "Comparatif", null, [["Ouvertures", function(x, g){ return usageSumFor(g.list, ui.period).total; }]]);
+      gc.style.marginTop = "14px";
+      root.appendChild(gc);
+    }
+    if(unused.length){
+      var uc = stCard("Jamais ouvertes sur la période", null);
+      uc.style.marginTop = "14px";
+      uc.appendChild(h("p", {class:"lede", style:"margin:0"}, unused.map(function(k){ return USAGE_LABELS[k]; }).join(" · ")));
+      root.appendChild(uc);
+    }
+  }
+  root.appendChild(h("p", {class:"footnote", style:"margin-top:12px"},
+    "Compteurs anonymes : personne ne peut savoir qui a consulté quoi. Vos propres passages d’administrateur et l’espace greffier ne sont pas comptés. Les chiffres partent de chaque appareil à sa synchronisation suivante."));
+};
+function usageMonthsInPeriod(period){
+  if(period!=="12m") return null; // filtre par préfixe (année « AAAA » ou mois « AAAA-MM »)
+  var out = [], d = new Date(); d.setDate(1);
+  for(var i=0;i<12;i++){ out.push(usageMonthKey(d)); d.setMonth(d.getMonth()-1); }
+  return out;
 }
-
-/* --- ÉCRAN 1/3 : président(e)/vice-président(e) de SECTION, sa propre
-   section (state.*), jamais de code administrateur. Pas d'accès à
-   adminBuffer.presence : `presence` reste omis pour computeSectionStatsRich,
-   donc ni carte « Utilisation de l'application » ni export CSV ici (voir
-   le gros commentaire au-dessus de computeSectionStatsRich). --- */
-var sectionStatsVacState = { loading:false, sectionCode:null, data:null };
-var sectionStatsYear = currentYearStr();
-renderers["section-stats"] = function(root){
-  if(!(state.profile.sectionRole==="president" || state.profile.sectionRole==="vice-president" || isDesignatedAdmin())){
-    renderAccessDenied(root, "section");
-    return;
-  }
-  root.appendChild(h("p", {class:"lede"}, "Vue d’ensemble de l’activité de votre section — audiences, délibérés, syndicats, présidences et durées de vacation."));
-
-  var sectionCode = state.sync && state.sync.sectionCode;
-  if(sectionCode && sectionStatsVacState.sectionCode!==sectionCode && !sectionStatsVacState.loading){
-    sectionStatsVacState = { loading:true, sectionCode:sectionCode, data:null };
-    pullVacationStatsAggregate(sectionCode).then(function(agg){
-      sectionStatsVacState = { loading:false, sectionCode:sectionCode, data:agg };
-      render("section-stats");
-    }).catch(function(){
-      sectionStatsVacState = { loading:false, sectionCode:sectionCode, data:{} };
-      render("section-stats");
-    });
-  }
-  var vacationByNature = (sectionStatsVacState.sectionCode===sectionCode && sectionStatsVacState.data) || {};
-
-  var years = statsYearsAvailable(state.planning);
-  if(years.indexOf(sectionStatsYear)===-1) sectionStatsYear = years[0];
-  var s = computeSectionStatsRich(state.sectionMembers, state.planning, state.deliberations, state.exchangeLog, null, sectionStatsYear, vacationByNature);
-  renderSectionStatsBodyRich(root, s, {
-    years: years,
-    onYearChange: function(y){ sectionStatsYear = y; render("section-stats"); },
-    onIncomplete: function(){ planningViewType = "incomplete"; go("planification"); },
-    onLateRedactions: function(){ go("deliberations-section"); }
-  });
-};
-
-/* --- ÉCRAN 2/3 : administrateur désigné, une section à la fois
-   (adminBuffer.*), depuis « Section administrée ». Seul contexte où
-   `presence` (adminBuffer.presence) est transmis à computeSectionStatsRich
-   — voir le gros commentaire au-dessus de cette fonction — donc seul
-   contexte avec la carte « Utilisation de l'application » et l'export
-   CSV (lui-même sans colonne de connexion nominative, voir
-   exportSectionStatsCSV). --- */
-var sysadminSectionStatsVacState = { loading:false, sectionCode:null, data:null };
-renderers["sysadmin-section-stats"] = function(root){
-  if(!requireAdminBuffer(root)) return;
-  root.appendChild(h("p", {class:"lede"}, "Vue d’ensemble de l’activité de "+adminBuffer.section+" — audiences, délibérés, syndicats, présidences, connexions et durées de vacation."));
-
-  var sectionCode = adminBuffer.sectionCode;
-  if(sectionCode && sysadminSectionStatsVacState.sectionCode!==sectionCode && !sysadminSectionStatsVacState.loading){
-    sysadminSectionStatsVacState = { loading:true, sectionCode:sectionCode, data:null };
-    pullVacationStatsAggregate(sectionCode).then(function(agg){
-      sysadminSectionStatsVacState = { loading:false, sectionCode:sectionCode, data:agg };
-      render("sysadmin-section-stats");
-    }).catch(function(){
-      sysadminSectionStatsVacState = { loading:false, sectionCode:sectionCode, data:{} };
-      render("sysadmin-section-stats");
-    });
-  }
-  var vacationByNature = (sysadminSectionStatsVacState.sectionCode===sectionCode && sysadminSectionStatsVacState.data) || {};
-
-  var view = awViewState("stats", {year: currentYearStr()});
-  var years = statsYearsAvailable(adminBuffer.planning);
-  if(years.indexOf(view.year)===-1) view.year = years[0];
-  var s = computeSectionStatsRich(adminBuffer.sectionMembers, adminBuffer.planning, adminBuffer.deliberations, adminBuffer.exchangeLog, adminBuffer.presence, view.year, vacationByNature);
-  renderSectionStatsBodyRich(root, s, {
-    years: years,
-    onYearChange: function(y){ view.year = y; render("sysadmin-section-stats"); },
-    onExport: function(){ exportSectionStatsCSV(s, adminBuffer.section, adminBuffer.cph); },
-    onIncomplete: function(){ awViewState("planning", {filter:"upcoming"}).filter = "incomplete"; go("sysadmin-section-planning"); },
-    onLateRedactions: function(){ go("sysadmin-deliberations"); },
-    onPresence: function(){ go("sysadmin-section-presence"); }
-  });
-};
-
-/* --- ÉCRAN 3/3 : président(e)/vice-président(e) de CPH ou
-   administrateur désigné — choisit UNE section du CPH, puis voit
-   exactement le même détail que cette section verrait elle-même. Les
-   vues agrégées multi-sections restent les 3 écrans CPH existants
-   (cph-syndicat-stats / cph-deliberations-stats / cph-vacation-stats,
-   dans "admin-cph") : celui-ci ne fait jamais de moyenne entre
-   sections, seulement un détail, une section à la fois. Lecture
-   strictement seule : aucune donnée de connexion n'est chargée pour une
-   section étrangère (pas de requête presence ci-dessous), donc `presence`
-   reste omis pour computeSectionStatsRich comme pour section-stats ; et,
-   n'ayant aucune action à proposer sur une section qui n'est pas la
-   sienne, cet écran ne fournit ni onIncomplete ni onLateRedactions —
-   les points d'attention s'affichent ici en texte seul. */
-var cphSectionStatsState = { loading:false, cph:null, section:null, data:null, year:null };
-renderers["cph-section-stats"] = function(root){
-  if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    renderAccessDenied(root, "cph");
-    return;
-  }
-  var cph = cphLabel(state.profile) || "Béziers";
-
-  if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Choisissez une section du CPH de "+cph+" pour voir son détail complet — cette vue demande la phrase de passe administrateur, seule clé permettant de déchiffrer une autre section que la vôtre."));
-    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
-      openAdminCodeGateSheet(function(){ cphSectionStatsState = { loading:false, cph:null, section:null, data:null, year:null }; render("cph-section-stats"); });
-    }}, "Saisir la phrase de passe administrateur"));
-    return;
-  }
-
-  if(!cphSectionStatsState.section){
-    root.appendChild(h("p", {class:"lede"}, "Choisissez une section du CPH de "+cph+" pour voir son détail complet (mêmes statistiques que pour le président de cette section, sans les connexions nominatives)."));
-    var pickPanel = h("div", {class:"panel"});
-    SECTIONS.forEach(function(s){
-      pickPanel.appendChild(h("div", {class:"row-click", onclick:function(){
-        cphSectionStatsState = { loading:false, cph:cph, section:s, data:null, year:null };
-        render("cph-section-stats");
-      }},
-        h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, s)),
-        icon("ic-chev", "chev")
-      ));
-    });
-    root.appendChild(pickPanel);
-    return;
-  }
-
-  root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
-    cphSectionStatsState = { loading:false, cph:null, section:null, data:null, year:null }; render("cph-section-stats");
-  }}, "← Choisir une autre section"));
-
-  if(cphSectionStatsState.loading){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement de "+cphSectionStatsState.section+"…")));
-    return;
-  }
-
-  if(!cphSectionStatsState.data || cphSectionStatsState.cph!==cph){
-    var sec = cphSectionStatsState.section;
-    cphSectionStatsState = { loading:true, cph:cph, section:sec, data:null, year:null };
-    lookupAdminRegistry(adminSessionCode, cph, sec).then(function(sectionCode){
-      if(!sectionCode) return { sectionMembers:[], planning:[], deliberations:[], exchangeLog:[], vacationByNature:{} };
-      return Promise.all([
-        pullSectionSync(sectionCode),
-        pullVacationStatsAggregate(sectionCode).catch(function(){ return {}; })
-      ]).then(function(results){
-        var pull = results[0], vac = results[1];
-        return {
-          sectionMembers: (pull && pull.payload && pull.payload.sectionMembers) || [],
-          planning: (pull && pull.payload && pull.payload.planning) || [],
-          deliberations: (pull && pull.payload && pull.payload.deliberations) || [],
-          exchangeLog: (pull && pull.payload && pull.payload.exchangeLog) || [],
-          vacationByNature: vac || {}
-        };
+function usageSumFor(sections, period){
+  var list = usageMonthsInPeriod(period);
+  var totals = {}, total = 0;
+  sections.forEach(function(sd){
+    Object.keys(sd.months||{}).forEach(function(m){
+      if(!(list ? list.indexOf(m)!==-1 : m.indexOf(period)===0)) return;
+      Object.keys(sd.months[m]||{}).forEach(function(k){
+        if(!USAGE_LABELS[k]) return;
+        var n = Number(sd.months[m][k])||0;
+        totals[k] = (totals[k]||0) + n; total += n;
       });
-    }).then(function(data){
-      cphSectionStatsState = { loading:false, cph:cph, section:sec, data:data, year:null };
-      render("cph-section-stats");
-    }).catch(function(){
-      cphSectionStatsState = { loading:false, cph:cph, section:sec, data:{ sectionMembers:[], planning:[], deliberations:[], exchangeLog:[], vacationByNature:{} }, year:null };
-      toast("Impossible de récupérer cette section pour le moment (connexion ?).");
-      render("cph-section-stats");
     });
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement de "+sec+"…")));
-    return;
-  }
-
-  root.appendChild(h("div", {class:"hero", style:"padding:0 0 10px"}, h("h1", {style:"font-size:1.3rem"}, cphSectionStatsState.section)));
-  var years = statsYearsAvailable(cphSectionStatsState.data.planning);
-  if(!cphSectionStatsState.year || years.indexOf(cphSectionStatsState.year)===-1) cphSectionStatsState.year = years[0];
-  var s = computeSectionStatsRich(cphSectionStatsState.data.sectionMembers, cphSectionStatsState.data.planning, cphSectionStatsState.data.deliberations, cphSectionStatsState.data.exchangeLog, null, cphSectionStatsState.year, cphSectionStatsState.data.vacationByNature);
-  renderSectionStatsBodyRich(root, s, {
-    years: years,
-    onYearChange: function(y){ cphSectionStatsState.year = y; render("cph-section-stats"); }
   });
-};
+  return { totals:totals, total:total };
+}
+function usageMonthLabel(m){ return monthLabel(m).toLowerCase(); }
+
+/* --- Code d'accès du P et du VP du CPH ---
+   Même mécanisme que l'accès greffier (document chiffré par le code
+   lui-même, même collection, donc aucune règle Firestore à changer),
+   avec kind:"cph-stats" pour que les deux codes ne soient jamais
+   interchangeables. Un code par fonction : changer de titulaire ne
+   coupe pas l'autre. */
+var CPH_STATS_ROLES = [["president","Président(e) du CPH"],["vice-president","Vice-président(e) du CPH"]];
+function renderCphStatsGate(root, revoked){
+  var input = h("input", {type:"text", id:"st-code", autocomplete:"off", autocapitalize:"none", spellcheck:"false", placeholder:"Collez le code reçu", style:"font-family:var(--font-mono)"});
+  var btn;
+  root.appendChild(h("div", {class:"panel"},
+    revoked ? h("p", {class:"lede", style:"margin:0 0 12px"}, h("b", null, "Votre code d’accès n’est plus valable. "), "Demandez-en un nouveau à l’administrateur.") : null,
+    h("p", {class:"lede", style:"margin:0 0 12px"}, "Pour voir toutes les sections du CPH, collez le code d’accès remis par l’administrateur. Il n’est demandé qu’une fois sur cet appareil."),
+    h("label", {class:"field-label", "for":"st-code"}, "Code d’accès aux statistiques"),
+    input,
+    btn = h("button", {class:"sheet-btn accent", style:"margin-top:12px", onclick:function(){
+      var code = input.value.trim();
+      if(!code){ toast("Collez le code reçu."); return; }
+      if(!syncAvailable()){ toast("Connexion indisponible pour le moment."); return; }
+      if(!/^[A-Za-z0-9_-]{16,64}$/.test(code)){ toast("Ce code n’est pas complet ou mal recopié."); return; }
+      btn.disabled = true;
+      pullGreffierAccess(code).then(function(b){
+        btn.disabled = false;
+        if(!b || b.kind!=="cph-stats" || !(b.sections||[]).length){ toast("Ce code n’ouvre pas les statistiques du CPH. Vérifiez-le auprès de l’administrateur."); return; }
+        state.cphStatsAccess = { code:code, linkedAt:new Date().toISOString() };
+        saveState();
+        statsUi.codesError = null; statsUi.cache = {};
+        render("section-stats");
+      }).catch(function(){ btn.disabled = false; toast("Vérification impossible (code erroné ou connexion)."); });
+    }}, "Ouvrir les statistiques")));
+}
+function openCphStatsAccessSheet(cph){
+  var pins = {};
+  var body = h("div", null, h("p", {class:"lede"}, "Chargement…"));
+  openSheet("Accès aux statistiques — CPH de "+cph, body);
+  function publish(roleId, code, done){
+    resolveSectionCodesFor(cph, SECTIONS, function(sections){
+      if(!sections.length){ toast("Aucune section de ce CPH n’est encore dans l’application."); done(false); return; }
+      pushGreffierAccess(code, { kind:"cph-stats", cph:cph, role:roleId, sections:sections }).then(function(){
+        pins[roleId] = code;
+        var up = {}; up[roleId] = code;
+        return persistAdminPins(cph, "__cph-stats__", up);
+      }).then(function(){ done(true); }).catch(function(){ toast("Échec — vérifiez votre connexion."); done(false); });
+    });
+  }
+  function draw(){
+    clear(body);
+    body.appendChild(h("p", {class:"lede"}, "Chaque code ouvre toutes les sections de ce CPH dans « Statistiques », sans donner accès à l’Espace administrateur. À transmettre en privé."));
+    CPH_STATS_ROLES.forEach(function(r){
+      var id = r[0], code = pins[id];
+      var panel = h("div", {class:"panel", style:"margin-top:10px"}, h("div", {class:"rc-title"}, r[1]));
+      function act(label, cls, fn){
+        var b = h("button", {class:"sheet-btn "+cls, style:"margin-top:8px", onclick:function(){ b.disabled = true; fn(function(){ b.disabled = false; }); }}, label);
+        panel.appendChild(b);
+      }
+      if(!code){
+        act("Créer un code", "accent", function(end){ publish(id, generateSectionCode(), function(ok){ end(); if(ok){ toast("Code créé."); draw(); } }); });
+      } else {
+        panel.appendChild(h("div", {style:"font-family:var(--font-mono); word-break:break-all; margin:8px 0"}, code));
+        act("Copier le code", "ghost", function(end){ copyText(code); end(); });
+        act("Mettre à jour (section ajoutée au CPH)", "ghost", function(end){ publish(id, code, function(ok){ end(); if(ok) toast("Accès mis à jour."); }); });
+        /* L'ancien code est d'abord vidé : un document ne peut pas être
+           supprimé, et un nouveau code ne doit pas laisser l'ancien actif. */
+        act("Remplacer le code (l’ancien ne marchera plus)", "ghost", function(end){
+          pushGreffierAccess(code, { kind:"cph-stats", cph:cph, role:id, sections:[] }).then(function(){
+            publish(id, generateSectionCode(), function(ok){ end(); if(ok){ toast("Nouveau code créé."); draw(); } });
+          }).catch(function(){ end(); toast("Échec — vérifiez votre connexion. L’ancien code reste valable."); });
+        });
+      }
+      body.appendChild(panel);
+    });
+    body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:14px", onclick:closeSheet}, "Fermer"));
+  }
+  loadPersistedAdminPins(cph, "__cph-stats__", pins).then(draw);
+}
 
 /* Petit sheet réutilisable « choisir un CPH » (même sélecteur que
    renderers["sysadmin-panel"]/openDesignateAdminSheet : la liste
@@ -13391,380 +13706,6 @@ function openPickCphSheet(title, current, onPick){
   body.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler"));
   openSheet(title, body);
 }
-
-/* =================================================================
-   ÉCRAN — VUE D'ENSEMBLE DU CONSEIL (toutes sections d'un même CPH —
-   voir loadCphSectionsForFullStats/combineCphSectionsForFullStats plus
-   haut). Demande explicite de l'utilisateur, décembre 2026 : « Il
-   faudrait que le P et VP du conseil puisse aussi consulter une page de
-   stats pour l'ensemble du conseil [...] L'admin lui peut consulter les
-   stats [...] par conseil ». Président(e)/vice-président(e) de CPH :
-   toujours LEUR PROPRE CPH (state.profile.cph), pas de sélecteur.
-   Administrateur désigné : CPH choisi (cphOverviewStatsState.cph,
-   « Changer de CPH »), par défaut le sien — seul ce rôle a par ailleurs
-   accès à n'importe quel CPH (voir renderers["sysadmin-panel"]). Même
-   code-gate (adminSessionCode) que cph-section-stats : il faut la clé
-   à 8 chiffres pour déchiffrer des sections qui ne sont pas la sienne.
-   `presence` omis (aucune section étrangère ne fournit ses connexions
-   nominatives ici), ni onIncomplete/onLateRedactions (rien de propre à
-   « éditer » depuis une vue agrégée multi-sections). */
-var cphOverviewStatsState = { loading:false, cph:null, data:null, year:null };
-renderers["cph-overview-stats"] = function(root){
-  if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    renderAccessDenied(root, "cph");
-    return;
-  }
-  var isAdmin = isDesignatedAdmin();
-  var cph = cphOverviewStatsState.cph || cphLabel(state.profile) || "Béziers";
-
-  if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
-    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
-      openAdminCodeGateSheet(function(){ cphOverviewStatsState = { loading:false, cph:cph, data:null, year:null }; render("cph-overview-stats"); });
-    }}, "Saisir la phrase de passe administrateur"));
-    return;
-  }
-
-  root.appendChild(h("p", {class:"lede"}, "Toutes les sections du CPH de "+cph+" confondues — exactement les mêmes statistiques que pour une section, agrégées."));
-  if(isAdmin){
-    root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
-      openPickCphSheet("Changer de CPH", cph, function(newCph){
-        cphOverviewStatsState = { loading:false, cph:newCph, data:null, year:null };
-        render("cph-overview-stats");
-      });
-    }}, "Changer de CPH (actuellement "+cph+")"));
-  }
-
-  if(cphOverviewStatsState.loading){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
-    return;
-  }
-
-  if(!cphOverviewStatsState.data || cphOverviewStatsState.cph!==cph){
-    cphOverviewStatsState = { loading:true, cph:cph, data:null, year:null };
-    loadCphSectionsForFullStats(cph).then(function(data){
-      cphOverviewStatsState = { loading:false, cph:cph, data:data, year:null };
-      render("cph-overview-stats");
-    }).catch(function(){
-      cphOverviewStatsState = { loading:false, cph:cph, data:{ sectionsFound:[], sectionMembers:[], planning:[], deliberations:[], exchangeLog:[], vacationByNature:{} }, year:null };
-      toast("Impossible de récupérer les sections pour le moment (connexion ?).");
-      render("cph-overview-stats");
-    });
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
-    return;
-  }
-
-  var data = cphOverviewStatsState.data;
-  var missingNames = SECTIONS.filter(function(s){ return data.sectionsFound.indexOf(s)===-1; });
-  if(!data.sectionsFound.length){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune section du CPH de "+cph+" n’a encore de données enregistrées.")));
-    return;
-  }
-  if(missingNames.length){
-    root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"},
-      "Section"+(data.sectionsFound.length>1?"s":"")+" trouvée"+(data.sectionsFound.length>1?"s":"")+" : "+data.sectionsFound.join(", ")+". Pas encore de données pour : "+missingNames.join(", ")+"."
-    ));
-  }
-
-  var years = statsYearsAvailable(data.planning);
-  if(!cphOverviewStatsState.year || years.indexOf(cphOverviewStatsState.year)===-1) cphOverviewStatsState.year = years[0];
-  var s = computeSectionStatsRich(data.sectionMembers, data.planning, data.deliberations, data.exchangeLog, null, cphOverviewStatsState.year, data.vacationByNature);
-  renderSectionStatsBodyRich(root, s, {
-    years: years,
-    onYearChange: function(y){ cphOverviewStatsState.year = y; render("cph-overview-stats"); }
-  });
-};
-
-/* =================================================================
-   ÉCRAN — VUE GLOBALE (PLUSIEURS CPH) — administrateur désigné
-   uniquement (décembre 2026)
-   ------------------------------------------------------------------
-   Demande explicite de l'utilisateur : « L'admin lui peut consulter les
-   stats par section, par conseil ou au global. » Contrairement aux deux
-   niveaux précédents (une section, ou toutes les sections d'UN CPH
-   connu d'avance par son nom), « au global » n'a par construction aucun
-   moyen de découvrir tout seul la liste des CPH existants : le registre
-   (registryIdFor(cph, section), voir ci-dessus) est délibérément NON
-   énumérable (allow list: if false dans les règles Firestore), par
-   choix de confidentialité fait dès l'origine de l'application — il
-   faut déjà connaître le nom exact d'un CPH pour en récupérer une
-   section, jamais l'inverse.
-   Clarifié avec l'utilisateur (décembre 2026) : le périmètre « global »
-   est donc une LISTE DE CPH QUE L'ADMINISTRATEUR CONSTITUE LUI-MÊME,
-   gardée uniquement sur son propre appareil (localStorage, jamais
-   synchronisée — voir ADMIN_GLOBAL_CPHS_KEY : une commodité de
-   navigation personnelle à cet administrateur-ci, pas une donnée de
-   l'application, jamais vue par personne d'autre). */
-var ADMIN_GLOBAL_CPHS_KEY = "cph_admin_global_cphs_v1";
-function loadAdminGlobalCphs(){
-  try{
-    var raw = JSON.parse(localStorage.getItem(ADMIN_GLOBAL_CPHS_KEY) || "[]");
-    return Array.isArray(raw) ? raw.filter(function(c){ return typeof c==="string" && c.trim(); }) : [];
-  }catch(e){ return []; }
-}
-function saveAdminGlobalCphs(list){
-  try{ localStorage.setItem(ADMIN_GLOBAL_CPHS_KEY, JSON.stringify(list)); }catch(e){}
-}
-var sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null };
-renderers["sysadmin-global-stats"] = function(root){
-  if(!isDesignatedAdmin()){
-    renderAccessDenied(root, "admin");
-    return;
-  }
-  if(!adminSessionCode){
-    root.appendChild(h("div", {class:"init-empty"},
-      h("p", null, "Session administrateur expirée."),
-      h("button", {class:"btn", style:"margin-top:14px", onclick:function(){
-        openAdminCodeGateSheet(function(){ render("sysadmin-global-stats"); });
-      }}, "Revalider le code")
-    ));
-    return;
-  }
-
-  root.appendChild(h("p", {class:"lede"}, "Agrège les sections de plusieurs CPH à la fois — vous seul(e) constituez cette liste sur cet appareil, l’application ne peut pas découvrir d’elle-même tous les CPH existants."));
-
-  var cphs = loadAdminGlobalCphs();
-  root.appendChild(h("div", {class:"section-title"}, "CPH inclus dans la vue globale"));
-  var listPanel = h("div", {class:"panel"});
-  if(!cphs.length){
-    listPanel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucun CPH ajouté pour l’instant."));
-  } else {
-    cphs.forEach(function(cph){
-      listPanel.appendChild(h("div", {class:"info-row"},
-        h("div", {class:"info-label"}, cph),
-        h("button", {class:"sheet-btn ghost small", onclick:function(){
-          saveAdminGlobalCphs(cphs.filter(function(c){ return c!==cph; }));
-          sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null };
-          render("sysadmin-global-stats");
-        }}, "Retirer")
-      ));
-    });
-  }
-  root.appendChild(listPanel);
-  root.appendChild(h("button", {class:"sheet-btn accent", style:"margin-top:10px", onclick:function(){
-    openPickCphSheet("Ajouter un CPH", null, function(cph){
-      if(cphs.indexOf(cph)===-1){
-        saveAdminGlobalCphs(cphs.concat([cph]));
-        sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null };
-        render("sysadmin-global-stats");
-      } else {
-        toast("Ce CPH est déjà dans la liste.");
-      }
-    });
-  }}, "Ajouter un CPH"));
-
-  if(!cphs.length) return;
-
-  if(sysadminGlobalStatsState.loading){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des "+cphs.length+" CPH…")));
-    return;
-  }
-
-  var cphsKey = cphs.slice().sort().join("|");
-  var stateKey = sysadminGlobalStatsState.cphs ? sysadminGlobalStatsState.cphs.slice().sort().join("|") : null;
-  if(!sysadminGlobalStatsState.data || stateKey!==cphsKey){
-    sysadminGlobalStatsState = { loading:true, cphs:cphs, data:null, year:null };
-    loadMultipleCphSectionsForFullStats(cphs).then(function(data){
-      sysadminGlobalStatsState = { loading:false, cphs:cphs, data:data, year:null };
-      render("sysadmin-global-stats");
-    }).catch(function(){
-      sysadminGlobalStatsState = { loading:false, cphs:cphs, data:{ sectionsFound:[], sectionMembers:[], planning:[], deliberations:[], exchangeLog:[], vacationByNature:{} }, year:null };
-      toast("Impossible de récupérer ces CPH pour le moment (connexion ?).");
-      render("sysadmin-global-stats");
-    });
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des "+cphs.length+" CPH…")));
-    return;
-  }
-
-  var data = sysadminGlobalStatsState.data;
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px"}, "Statistiques globales"));
-  if(!data.sectionsFound.length){
-    root.appendChild(h("p", {class:"lede"}, "Aucune section trouvée pour les CPH listés ci-dessus."));
-    return;
-  }
-  root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"}, "Sections combinées : "+data.sectionsFound.join(", ")+"."));
-
-  var years = statsYearsAvailable(data.planning);
-  if(!sysadminGlobalStatsState.year || years.indexOf(sysadminGlobalStatsState.year)===-1) sysadminGlobalStatsState.year = years[0];
-  var s = computeSectionStatsRich(data.sectionMembers, data.planning, data.deliberations, data.exchangeLog, null, sysadminGlobalStatsState.year, data.vacationByNature);
-  renderSectionStatsBodyRich(root, s, {
-    years: years,
-    onYearChange: function(y){ sysadminGlobalStatsState.year = y; render("sysadmin-global-stats"); }
-  });
-};
-
-/* =================================================================
-   ÉCRAN — CONSULTATION DES RUBRIQUES (administrateur désigné uniquement,
-   décembre 2026) — voir module CONSULTATION DES RUBRIQUES plus haut.
-   Trois portées : une section, un CPH (ses 5 sections), tous les CPH
-   (le CPH de l'administrateur + la liste de la « Vue globale »,
-   loadAdminGlobalCphs — le registre n'étant pas énumérable, même
-   limite que sysadmin-global-stats). Période : 12 derniers mois, une
-   année ou un mois. */
-var usageStatsState = { scope:"cph", cph:null, section:null, period:"12m", loading:false, key:null, data:null };
-function loadUsageStatsFor(pairs){
-  return Promise.all(pairs.map(function(pr){
-    return lookupAdminRegistry(adminSessionCode, pr.cph, pr.section).then(function(sectionCode){
-      if(!sectionCode) return null;
-      return window.__fbFirestore.getUsageStatsDoc(sectionCode).then(function(d){
-        return { cph:pr.cph, section:pr.section, months:(d && d.months) || {} };
-      });
-    }).catch(function(){ return null; });
-  })).then(function(rs){ return rs.filter(Boolean); });
-}
-function usageMonthsInPeriod(period){
-  if(period==="12m"){
-    var out = [], d = new Date(); d.setDate(1);
-    for(var i=0;i<12;i++){ out.push(usageMonthKey(d)); d.setMonth(d.getMonth()-1); }
-    return out;
-  }
-  return null; // filtre par préfixe (année « AAAA » ou mois « AAAA-MM »)
-}
-function usageSumFor(sections, period){
-  var list = usageMonthsInPeriod(period);
-  var totals = {}, total = 0;
-  sections.forEach(function(sd){
-    Object.keys(sd.months||{}).forEach(function(m){
-      var keep = list ? list.indexOf(m)!==-1 : m.indexOf(period)===0;
-      if(!keep) return;
-      Object.keys(sd.months[m]||{}).forEach(function(k){
-        if(!USAGE_LABELS[k]) return;
-        var n = Number(sd.months[m][k])||0;
-        totals[k] = (totals[k]||0) + n; total += n;
-      });
-    });
-  });
-  return { totals:totals, total:total };
-}
-function usageMonthLabel(m){
-  var noms = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-  return noms[parseInt(m.slice(5),10)-1]+" "+m.slice(0,4);
-}
-renderers["sysadmin-usage-stats"] = function(root){
-  if(!isDesignatedAdmin()){ renderAccessDenied(root, "admin"); return; }
-  if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Ces chiffres sont rangés par section : il faut la phrase de passe administrateur pour retrouver les sections."));
-    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
-      openAdminCodeGateSheet(function(){ usageStatsState.data = null; render("sysadmin-usage-stats"); });
-    }}, "Saisir la phrase de passe administrateur"));
-    return;
-  }
-  var st = usageStatsState;
-  if(!st.cph) st.cph = cphLabel(state.profile) || "Béziers";
-  if(!st.section) st.section = state.profile.section && SECTIONS.indexOf(state.profile.section)!==-1 ? state.profile.section : SECTIONS[0];
-
-  root.appendChild(h("p", {class:"lede"}, "Nombre de fois où chaque rubrique a été ouverte. Les chiffres sont anonymes : personne ne peut savoir qui a consulté quoi."));
-
-  /* Portée */
-  var scopeSel = h("select", {"aria-label":"Portée", onchange:function(){ st.scope = scopeSel.value; st.data = null; render("sysadmin-usage-stats"); }},
-    h("option", {value:"section", selected: st.scope==="section" ? "selected" : null}, "Une section"),
-    h("option", {value:"cph", selected: st.scope==="cph" ? "selected" : null}, "Un CPH (toutes ses sections)"),
-    h("option", {value:"global", selected: st.scope==="global" ? "selected" : null}, "Tous les CPH"));
-  var toolbar = h("div", {class:"st-toolbar"});
-  toolbar.appendChild(h("div", null, h("label", {class:"field-label"}, "Portée"), scopeSel));
-  if(st.scope==="section"){
-    var secSel = h("select", {"aria-label":"Section", onchange:function(){ st.section = secSel.value; st.data = null; render("sysadmin-usage-stats"); }},
-      SECTIONS.map(function(s){ return h("option", {value:s, selected: s===st.section ? "selected" : null}, s); }));
-    toolbar.appendChild(h("div", null, h("label", {class:"field-label"}, "Section"), secSel));
-  }
-  root.appendChild(toolbar);
-  if(st.scope!=="global"){
-    root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
-      openPickCphSheet("Changer de CPH", st.cph, function(c){ st.cph = c; st.data = null; render("sysadmin-usage-stats"); });
-    }}, "Changer de CPH (actuellement "+st.cph+")"));
-  }
-
-  var pairs = [], cphs = [];
-  if(st.scope==="section"){ pairs = [{cph:st.cph, section:st.section}]; cphs = [st.cph]; }
-  else {
-    cphs = st.scope==="cph" ? [st.cph] : (function(){
-      var own = cphLabel(state.profile) || "Béziers";
-      var l = loadAdminGlobalCphs();
-      return l.indexOf(own)===-1 ? [own].concat(l) : l;
-    })();
-    cphs.forEach(function(c){ SECTIONS.forEach(function(s){ pairs.push({cph:c, section:s}); }); });
-  }
-  var key = st.scope+"|"+pairs.map(function(p){ return p.cph+"/"+p.section; }).join(",");
-
-  if(st.loading){ root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement…"))); return; }
-  if(!st.data || st.key!==key){
-    st.loading = true; st.key = key;
-    loadUsageStatsFor(pairs).then(function(d){ st.data = d; }).catch(function(){
-      st.data = []; toast("Impossible de récupérer les chiffres pour le moment (connexion ?).");
-    }).then(function(){ st.loading = false; render("sysadmin-usage-stats"); });
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement…")));
-    return;
-  }
-
-  var data = st.data;
-  if(st.scope==="global"){
-    root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"},
-      "CPH inclus : "+cphs.join(", ")+". Pour en ajouter, utilisez « Vue globale (plusieurs CPH) »."));
-  }
-  if(!data.length){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Aucune section trouvée pour cette portée.")));
-    return;
-  }
-
-  /* Période : 12 derniers mois, années et mois disponibles. */
-  var monthsAvail = {};
-  data.forEach(function(sd){ Object.keys(sd.months||{}).forEach(function(m){ monthsAvail[m] = true; }); });
-  var mList = Object.keys(monthsAvail).sort().reverse();
-  var years = [];
-  mList.forEach(function(m){ var y = m.slice(0,4); if(years.indexOf(y)===-1) years.push(y); });
-  if(st.period!=="12m" && !monthsAvail[st.period] && years.indexOf(st.period)===-1) st.period = "12m";
-  var perSel = h("select", {"aria-label":"Période", onchange:function(){ st.period = perSel.value; render("sysadmin-usage-stats"); }},
-    h("option", {value:"12m", selected: st.period==="12m" ? "selected" : null}, "12 derniers mois"),
-    years.length ? h("optgroup", {label:"Année"}, years.map(function(y){ return h("option", {value:y, selected: st.period===y ? "selected" : null}, y); })) : null,
-    mList.length ? h("optgroup", {label:"Mois"}, mList.map(function(m){ return h("option", {value:m, selected: st.period===m ? "selected" : null}, usageMonthLabel(m)); })) : null);
-  root.appendChild(h("div", {class:"st-toolbar"}, h("div", null, h("label", {class:"field-label"}, "Période"), perSel)));
-
-  var sum = usageSumFor(data, st.period);
-  var all = Object.keys(USAGE_LABELS);
-  var used = all.filter(function(k){ return sum.totals[k]>0; }).sort(function(a,b){ return sum.totals[b]-sum.totals[a]; });
-  var unused = all.filter(function(k){ return !(sum.totals[k]>0); });
-  var withData = data.filter(function(sd){ return Object.keys(sd.months||{}).length; });
-
-  root.appendChild(h("div", {class:"st-kpis st-kpis-3", style:"margin-bottom:16px"},
-    stKpi(String(sum.total), "Ouvertures", "sur la période"),
-    stKpi(String(used.length)+" / "+all.length, "Rubriques ouvertes", unused.length ? statsPlural(unused.length, "jamais ouverte", "jamais ouvertes") : "toutes ont servi"),
-    stKpi(String(withData.length)+" / "+data.length, "Sections avec données", st.scope==="section" ? st.section : "envoyées à la synchronisation")
-  ));
-
-  if(!sum.total){
-    root.appendChild(h("div", {class:"init-empty", style:"margin-top:12px"}, h("p", null, "Aucune ouverture enregistrée sur cette période.")));
-  } else {
-    var card = stCard("Rubriques les plus consultées", "Part de chaque rubrique dans le total des ouvertures");
-    var max = sum.totals[used[0]] || 1;
-    used.forEach(function(k){
-      var n = sum.totals[k];
-      card.appendChild(h("div", {class:"st-crow", tabindex:"0", "aria-label": USAGE_LABELS[k]+" : "+statsPlural(n, "ouverture")+" ("+statsPct(n, sum.total)+")"},
-        h("div", {class:"st-cname"}, h("span", {class:"st-cname-main"}, USAGE_LABELS[k])),
-        h("div", {class:"st-cbar"},
-          h("div", {class:"st-track"}, h("div", {class:"st-hbar", style:"width:"+((n/max)*100)+"%"}, h("div", {class:"st-hseg st-bj", style:"flex:1"}))),
-          h("span", {class:"st-cval"}, String(n))),
-        h("div", {class:"st-csub"}, statsPct(n, sum.total)+" des ouvertures")));
-    });
-    root.appendChild(card);
-  }
-  if(unused.length){
-    var uc = stCard("Jamais ouvertes sur la période", null);
-    uc.appendChild(h("p", {class:"lede", style:"margin:0"}, unused.map(function(k){ return USAGE_LABELS[k]; }).join(" · ")));
-    root.appendChild(uc);
-  }
-  if(st.scope!=="section" && sum.total){
-    var sc = stCard("Par section", null);
-    data.forEach(function(sd){
-      var t = usageSumFor([sd], st.period).total;
-      sc.appendChild(h("div", {class:"info-row"},
-        h("div", {class:"info-label"}, (st.scope==="global" ? sd.cph+" — " : "")+sd.section),
-        h("div", {class:"info-value"}, statsPlural(t, "ouverture"))));
-    });
-    root.appendChild(sc);
-  }
-  root.appendChild(h("p", {class:"footnote", style:"margin-top:12px"},
-    "Une ouverture = un passage sur la rubrique depuis un autre écran. Ne sont pas comptés : vos propres passages d’administrateur, l’espace greffier. Les chiffres partent de chaque téléphone à sa synchronisation suivante ; le comptage a commencé à la mise en ligne de cette fonction."));
-};
 
 /* =================================================================
    ÉCRAN — SECTIONS ET PRÉSIDENTS (voir loadCphSectionsForPresidents et
@@ -13842,49 +13783,6 @@ renderers["cph-sections-presidents"] = function(root){
   });
 };
 
-/* =================================================================
-   RÉPARTITION PAR SYNDICAT — À L'ÉCHELLE DU CPH (toutes sections)
-   Demande de l'utilisateur (2026-09) : le président du CPH veut le même
-   pourcentage par syndicat que sectionAudiencesBySyndicatForCollege
-   ci-dessus, mais cumulé sur TOUTES les sections du CPH plutôt qu'une
-   seule, en séparant toujours syndicats salariés (collège Salarié) et
-   syndicats patronaux (collège Employeur).
-
-   Volontairement "pas trop lourd" (demande explicite) : SECTIONS est une
-   liste FIXE et universelle (les 5 sections légales, identiques pour tout
-   CPH) — inutile de "découvrir" ou de mémoriser quelles sections existent
-   pour un CPH donné, il suffit d'interroger le registre pour chacune des 5
-   et d'ignorer celles qui n'ont pas encore été créées (lookupAdminRegistry
-   renvoie déjà proprement `null` dans ce cas). Aucun nouvel état à
-   persister, aucune infrastructure de découverte à construire. */
-function loadCphSectionsForStats(cph){
-  return Promise.all(SECTIONS.map(function(section){
-    return lookupAdminRegistry(adminSessionCode, cph, section).then(function(sectionCode){
-      if(!sectionCode) return null;
-      return pullSectionSync(sectionCode).then(function(result){
-        if(!result) return null;
-        return {
-          section: section,
-          members: (result.payload && result.payload.sectionMembers) || [],
-          planning: (result.payload && result.payload.planning) || []
-        };
-      });
-    }).catch(function(){ return null; });
-  })).then(function(results){ return results.filter(Boolean); });
-}
-/* Combine les membres/planning de toutes les sections déjà chargées
-   (loadCphSectionsForStats) avant de les passer à audiencesBySyndicatIn —
-   sans risque de collision d'identifiants entre sections (uid() est unique
-   dans toute l'application, jamais réutilisé d'une section à l'autre). */
-function cphAudiencesBySyndicatForCollege(sectionsData, college){
-  var members = [], planning = [];
-  (sectionsData||[]).forEach(function(sd){
-    members = members.concat(sd.members||[]);
-    planning = planning.concat(sd.planning||[]);
-  });
-  return audiencesBySyndicatIn(members, planning, college);
-}
-
 /* Même principe que loadCphSectionsForStats ci-dessus, mais pour l'écran
    « Sections et présidents » (voir renderers["cph-sections-presidents"]
    plus bas, demande explicite de l'utilisateur : « il y a une entrée qui
@@ -13929,146 +13827,6 @@ function sectionOfficerFicheRow(roleLabel, sectionName, m){
     ),
     m ? icon("ic-chev", "chev") : null
   );
-}
-
-/* Même principe que loadCphSectionsForStats ci-dessus, mais pour la vue
-   « Délibérés et rédactions, toutes sections » (voir renderers
-   ["cph-deliberations-stats"] plus bas) : on a ici besoin, en plus, du
-   tableau "deliberations" de chaque section — jamais chargé par
-   loadCphSectionsForStats, qui ne s'en sert pas. Fonction séparée plutôt
-   qu'un paramètre optionnel sur loadCphSectionsForStats, pour ne pas
-   payer le coût (taille du payload déchiffré) d'un tableau inutile dans
-   l'écran « Répartition par syndicat » qui ne l'affiche jamais. */
-function loadCphSectionsForDeliberationStats(cph){
-  return Promise.all(SECTIONS.map(function(section){
-    return lookupAdminRegistry(adminSessionCode, cph, section).then(function(sectionCode){
-      if(!sectionCode) return null;
-      return pullSectionSync(sectionCode).then(function(result){
-        if(!result) return null;
-        return {
-          section: section,
-          deliberations: (result.payload && result.payload.deliberations) || []
-        };
-      });
-    }).catch(function(){ return null; });
-  })).then(function(results){ return results.filter(Boolean); });
-}
-
-/* Même principe que les deux fonctions ci-dessus, mais pour la vue
-   « Durées moyennes des vacations, toutes sections » (voir renderers
-   ["cph-vacation-stats"] plus bas) — s'appuie sur le document séparé
-   vacationStats/{sectionCode} (voir pullVacationStatsAggregate, module
-   PARTAGE ANONYMISÉ DES DURÉES DE VACATION) plutôt que sur
-   pullSectionSync : une section dont le code existe mais qui n'a encore
-   aucune contribution renvoie un byNature vide (pas d'erreur), pour
-   rester distinguable d'une section introuvable (sectionCode null). */
-function loadCphSectionsForVacationStats(cph){
-  return Promise.all(SECTIONS.map(function(section){
-    return lookupAdminRegistry(adminSessionCode, cph, section).then(function(sectionCode){
-      if(!sectionCode) return null;
-      return pullVacationStatsAggregate(sectionCode).then(function(byNature){
-        return { section: section, byNature: byNature };
-      });
-    }).catch(function(){ return null; });
-  })).then(function(results){ return results.filter(Boolean); });
-}
-
-/* =================================================================
-   VUE D'ENSEMBLE DU CONSEIL — AGRÉGAT TOUTES SECTIONS D'UN MÊME CPH
-   (décembre 2026)
-   ------------------------------------------------------------------
-   Demande explicite de l'utilisateur : « Il faudrait que le P et VP du
-   conseil puisse aussi consulter une page de stats pour l'ensemble du
-   conseil ou par section. [...] L'admin lui peut consulter les stats
-   par section, par conseil ou au global. » « Par section » existait
-   déjà (cph-section-stats, un détail à la fois, jamais de moyenne entre
-   sections — voir le commentaire au-dessus de ce renderer). Il manquait
-   un véritable agrégat « toutes sections confondues » réutilisant
-   EXACTEMENT le même socle (computeSectionStatsRich/
-   renderSectionStatsBodyRich) qu'une section seule, plutôt que les 3
-   écrans CPH existants (cph-syndicat-stats/cph-deliberations-stats/
-   cph-vacation-stats) qui restent des vues partielles spécialisées.
-
-   Combine membres/planning/délibérés/échanges des 5 sections d'UN
-   CPH (même principe de concaténation sans collision d'identifiants
-   que cphAudiencesBySyndicatForCollege — uid() unique dans toute
-   l'application), plus les durées de vacation agrégées section par
-   section (même fusion que renderers["cph-vacation-stats"]). Fonction
-   séparée des 4 loaders ci-dessus (plutôt que de les réutiliser et
-   fusionner après coup) pour ne faire qu'un seul passage sur les 5
-   sections, chacune avec son propre pullSectionSync + pullVacationStatsAggregate.
-   Séparée en deux : loadRawCphSectionsForFullStats (une section à la
-   fois, non combinée) et loadCphSectionsForFullStats (combinée pour UN
-   CPH) — voir plus bas loadMultipleCphSectionsForFullStats, qui combine
-   PLUSIEURS CPH en réutilisant la version brute (sysadmin-global-stats,
-   « au global », décembre 2026). */
-function loadRawCphSectionsForFullStats(cph){
-  return Promise.all(SECTIONS.map(function(section){
-    return lookupAdminRegistry(adminSessionCode, cph, section).then(function(sectionCode){
-      if(!sectionCode) return null;
-      return Promise.all([
-        pullSectionSync(sectionCode),
-        pullVacationStatsAggregate(sectionCode).catch(function(){ return {}; })
-      ]).then(function(results){
-        var pull = results[0], vac = results[1];
-        return {
-          section: section,
-          members: (pull && pull.payload && pull.payload.sectionMembers) || [],
-          planning: (pull && pull.payload && pull.payload.planning) || [],
-          deliberations: (pull && pull.payload && pull.payload.deliberations) || [],
-          exchangeLog: (pull && pull.payload && pull.payload.exchangeLog) || [],
-          byNature: vac || {}
-        };
-      });
-    }).catch(function(){ return null; });
-  })).then(function(results){ return results.filter(Boolean); });
-}
-function loadCphSectionsForFullStats(cph){
-  return loadRawCphSectionsForFullStats(cph).then(function(raw){ return combineCphSectionsForFullStats(raw); });
-}
-/* Fusionne une liste de sections déjà chargées (loadRawCphSectionsForFullStats,
-   une ou plusieurs fois — voir loadMultipleCphSectionsForFullStats, qui
-   combine PLUSIEURS CPH en concaténant plusieurs appels) en un seul jeu
-   de données prêt pour computeSectionStatsRich. */
-function combineCphSectionsForFullStats(sectionsData){
-  var members = [], planning = [], deliberations = [], exchangeLog = [];
-  var byNature = {};
-  var foundNames = [];
-  sectionsData.forEach(function(sd){
-    members = members.concat(sd.members||[]);
-    planning = planning.concat(sd.planning||[]);
-    deliberations = deliberations.concat(sd.deliberations||[]);
-    exchangeLog = exchangeLog.concat(sd.exchangeLog||[]);
-    foundNames.push(sd.section);
-    Object.keys(sd.byNature||{}).forEach(function(nat){
-      if(!byNature[nat]) byNature[nat] = {total:0, count:0};
-      byNature[nat].total += sd.byNature[nat].total||0;
-      byNature[nat].count += sd.byNature[nat].count||0;
-    });
-  });
-  return {
-    sectionsFound: foundNames,
-    sectionMembers: members, planning: planning, deliberations: deliberations,
-    exchangeLog: exchangeLog, vacationByNature: byNature
-  };
-}
-/* « Au global » (sysadmin-global-stats, administrateur désigné
-   uniquement) : combine PLUSIEURS CPH à la fois — voir le commentaire
-   au-dessus de renderers["sysadmin-global-stats"] pour l'origine de la
-   liste `cphList` (ajoutée manuellement par l'administrateur, aucun
-   registre listable n'existant par conception — voir
-   ADMIN_GLOBAL_CPHS_KEY plus bas). Chaque section porte le nom du CPH
-   d'origine pour rester identifiable une fois toutes les sections de
-   tous les CPH mélangées. */
-function loadMultipleCphSectionsForFullStats(cphList){
-  return Promise.all((cphList||[]).map(function(cph){
-    return loadRawCphSectionsForFullStats(cph).then(function(raw){
-      return raw.map(function(sd){ return Object.assign({}, sd, {section: sd.section+" — "+cph}); });
-    });
-  })).then(function(perCph){
-    var flat = perCph.reduce(function(acc, arr){ return acc.concat(arr); }, []);
-    return combineCphSectionsForFullStats(flat);
-  });
 }
 
 function computeMyActivityStats(prefix){
@@ -14503,179 +14261,6 @@ function appendSyndicatBarPanel(root, syndData, emptyMsg){
   root.appendChild(panel);
 }
 
-/* =================================================================
-   ÉCRAN — RÉPARTITION PAR SYNDICAT, TOUT LE CPH (voir
-   loadCphSectionsForStats / cphAudiencesBySyndicatForCollege plus haut) —
-   demande explicite de l'utilisateur (2026-09) : le président du CPH veut
-   le pourcentage d'audiences par syndicat, syndicats salariés et
-   syndicats patronaux séparés, cumulé sur toutes les sections du CPH
-   plutôt qu'une seule. Réservé au même administrateur désigné que
-   « Administrer le CPH », et redemande le code à 8 chiffres si la session
-   ne l'a pas déjà (ce code est la clé de déchiffrement réelle des données
-   d'une section, il n'y a pas de raccourci possible autour de lui). */
-var cphSyndicatStatsState = { loading:false, data:null, cph:null };
-renderers["cph-syndicat-stats"] = function(root){
-  /* Élargi (décembre 2026, demande explicite de l'utilisateur : « Le p et
-     vp du conseil, eux, voient les stats pour toutes les sections ») :
-     accessible aussi au président/vice-président du CPH, pas seulement à
-     l'administrateur désigné — le code à 8 chiffres reste la seule clé de
-     déchiffrement des autres sections, voir juste en dessous. */
-  if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    renderAccessDenied(root, "cph");
-    return;
-  }
-  var cph = cphLabel(state.profile) || "Béziers";
-
-  if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
-    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
-      openAdminCodeGateSheet(function(){ cphSyndicatStatsState = { loading:false, data:null, cph:null }; render("cph-syndicat-stats"); });
-    }}, "Saisir la phrase de passe administrateur"));
-    return;
-  }
-
-  if(cphSyndicatStatsState.loading){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
-    return;
-  }
-
-  if(!cphSyndicatStatsState.data || cphSyndicatStatsState.cph!==cph){
-    cphSyndicatStatsState = { loading:true, data:null, cph:cph };
-    loadCphSectionsForStats(cph).then(function(sectionsData){
-      cphSyndicatStatsState = { loading:false, data:sectionsData, cph:cph };
-      render("cph-syndicat-stats");
-    }).catch(function(){
-      cphSyndicatStatsState = { loading:false, data:[], cph:cph };
-      toast("Impossible de récupérer les sections pour le moment (connexion ?).");
-      render("cph-syndicat-stats");
-    });
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
-    return;
-  }
-
-  var sectionsData = cphSyndicatStatsState.data;
-  var foundNames = sectionsData.map(function(sd){ return sd.section; });
-  var missingNames = SECTIONS.filter(function(s){ return foundNames.indexOf(s)===-1; });
-
-  root.appendChild(h("p", {class:"lede"}, "Part des audiences BJ/BCO de l’année "+currentYearStr()+" (réalisées et à venir cumulées) tenue par chaque syndicat, toutes sections du CPH de "+cph+" confondues — syndicats salariés et syndicats patronaux séparés."));
-  root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
-    cphSyndicatStatsState = { loading:false, data:null, cph:null }; render("cph-syndicat-stats");
-  }}, "Actualiser"));
-
-  if(missingNames.length){
-    root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"},
-      sectionsData.length
-        ? "Section"+(foundNames.length>1?"s":"")+" trouvée"+(foundNames.length>1?"s":"")+" : "+foundNames.join(", ")+". Pas encore de données pour : "+missingNames.join(", ")+"."
-        : "Aucune section du CPH de "+cph+" n’a encore de données enregistrées."
-    ));
-  }
-
-  root.appendChild(h("div", {class:"section-title"}, "Syndicats salariés"));
-  appendSyndicatBarPanel(root, cphAudiencesBySyndicatForCollege(sectionsData, "Salarié"), "Aucune audience enregistrée cette année côté collège salarié.");
-
-  root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Syndicats patronaux"));
-  appendSyndicatBarPanel(root, cphAudiencesBySyndicatForCollege(sectionsData, "Employeur"), "Aucune audience enregistrée cette année côté collège employeur.");
-
-  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Pourcentage du total des audiences de chaque collège, tous conseillers confondus (y compris présidents et vice-présidents de section — contrairement à la moyenne « par conseiller », il s’agit ici de la part réelle de l’activité totale, pas d’une charge à comparer)."));
-};
-
-/* =================================================================
-   ÉCRAN — DÉLIBÉRÉS ET RÉDACTIONS, TOUT LE CPH (voir
-   loadCphSectionsForDeliberationStats / countDeliberationBuckets plus
-   haut) — demande explicite de l'utilisateur (2026-09) : « Le président
-   du CPH doit pouvoir voir les mêmes choses [que le président de
-   section] réparties par section. » Même code-gate et même mécanique de
-   chargement que cph-syndicat-stats ci-dessus (état de chargement
-   propre, un seul appel réseau par section grâce à adminSessionCode déjà
-   saisi). Nom délibérément différent de "sysadmin-deliberations" (qui
-   sert à PILOTER une seule section depuis l'espace administrateur) :
-   cet écran-ci est un simple tableau de bord en lecture, jamais un lieu
-   pour créer/modifier un dossier. */
-var cphDeliberationsStatsState = { loading:false, data:null, cph:null };
-renderers["cph-deliberations-stats"] = function(root){
-  if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    renderAccessDenied(root, "cph");
-    return;
-  }
-  var cph = cphLabel(state.profile) || "Béziers";
-
-  if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
-    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
-      openAdminCodeGateSheet(function(){ cphDeliberationsStatsState = { loading:false, data:null, cph:null }; render("cph-deliberations-stats"); });
-    }}, "Saisir la phrase de passe administrateur"));
-    return;
-  }
-
-  if(cphDeliberationsStatsState.loading){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
-    return;
-  }
-
-  if(!cphDeliberationsStatsState.data || cphDeliberationsStatsState.cph!==cph){
-    cphDeliberationsStatsState = { loading:true, data:null, cph:cph };
-    loadCphSectionsForDeliberationStats(cph).then(function(sectionsData){
-      cphDeliberationsStatsState = { loading:false, data:sectionsData, cph:cph };
-      render("cph-deliberations-stats");
-    }).catch(function(){
-      cphDeliberationsStatsState = { loading:false, data:[], cph:cph };
-      toast("Impossible de récupérer les sections pour le moment (connexion ?).");
-      render("cph-deliberations-stats");
-    });
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
-    return;
-  }
-
-  var sectionsData = cphDeliberationsStatsState.data;
-  var foundNames = sectionsData.map(function(sd){ return sd.section; });
-  var missingNames = SECTIONS.filter(function(s){ return foundNames.indexOf(s)===-1; });
-
-  root.appendChild(h("p", {class:"lede"}, "Délibérés en attente, rédactions en attente et rédactions en retard, section par section, pour le CPH de "+cph+"."));
-  root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
-    cphDeliberationsStatsState = { loading:false, data:null, cph:null }; render("cph-deliberations-stats");
-  }}, "Actualiser"));
-
-  if(missingNames.length){
-    root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"},
-      sectionsData.length
-        ? "Section"+(foundNames.length>1?"s":"")+" trouvée"+(foundNames.length>1?"s":"")+" : "+foundNames.join(", ")+". Pas encore de données pour : "+missingNames.join(", ")+"."
-        : "Aucune section du CPH de "+cph+" n’a encore de données enregistrées."
-    ));
-  }
-
-  var totals = { delibereEnAttente:0, redactionEnAttente:0, redactionEnRetard:0 };
-  sectionsData.forEach(function(sd){
-    var counts = countDeliberationBuckets(sd.deliberations);
-    root.appendChild(h("div", {class:"section-title"}, sd.section));
-    root.appendChild(deliberationCountsStatRow(counts));
-    totals.delibereEnAttente += counts.delibereEnAttente;
-    totals.redactionEnAttente += counts.redactionEnAttente;
-    totals.redactionEnRetard += counts.redactionEnRetard;
-  });
-
-  if(sectionsData.length>1){
-    root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, "Total du CPH"));
-    root.appendChild(deliberationCountsStatRow(totals));
-  }
-
-  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Un dossier compte dans une seule des trois catégories : le délibéré n’a pas encore eu lieu, ou il a eu lieu et la rédaction reste à remettre dans les délais, ou le délai de remise est dépassé."));
-};
-
-/* =================================================================
-   ÉCRAN — DURÉES MOYENNES DES VACATIONS, TOUT LE CPH (voir
-   loadCphSectionsForVacationStats / pullVacationStatsAggregate plus
-   haut) — demande explicite de l'utilisateur (décembre 2026) : « des
-   durées moyennes de chaque type de vacation en général et par
-   section ». Même code-gate et même mécanique de chargement que
-   cph-syndicat-stats/cph-deliberations-stats ci-dessus.
-   Les chiffres affichés ne reposent que sur les conseillers dont
-   l'appareil a déjà poussé au moins une fois sa contribution anonymisée
-   (voir scheduleVacationStatsPush, déclenché par saveState()) : des
-   vacations saisies avant l'ajout de cette fonctionnalité n'y
-   apparaissent qu'au prochain enregistrement ou modification d'une
-   vacation par leur auteur — jamais rétroactivement sans action de sa
-   part. */
-var cphVacationStatsState = { loading:false, data:null, cph:null };
 /* Ne garde que les types de vacation effectivement déclarés (count>0) —
    inutile d'afficher les 19 natures de NATURES si la plupart n'ont
    jamais été utilisées sur le périmètre affiché. */
@@ -14702,77 +14287,6 @@ function appendVacationStatsList(root, byNature, emptyMsg){
   panel.appendChild(list);
   root.appendChild(panel);
 }
-renderers["cph-vacation-stats"] = function(root){
-  if(!isDesignatedAdmin() && !isCphOfficer(state.profile.cphRole)){
-    renderAccessDenied(root, "cph");
-    return;
-  }
-  var cph = cphLabel(state.profile) || "Béziers";
-
-  if(!adminSessionCode){
-    root.appendChild(h("p", {class:"lede"}, "Cette vue combine les données de toutes les sections du CPH de "+cph+" — elle demande donc la phrase de passe administrateur, seule clé permettant de déchiffrer les autres sections."));
-    root.appendChild(h("button", {class:"sheet-btn accent", onclick:function(){
-      openAdminCodeGateSheet(function(){ cphVacationStatsState = { loading:false, data:null, cph:null }; render("cph-vacation-stats"); });
-    }}, "Saisir la phrase de passe administrateur"));
-    return;
-  }
-
-  if(cphVacationStatsState.loading){
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
-    return;
-  }
-
-  if(!cphVacationStatsState.data || cphVacationStatsState.cph!==cph){
-    cphVacationStatsState = { loading:true, data:null, cph:cph };
-    loadCphSectionsForVacationStats(cph).then(function(sectionsData){
-      cphVacationStatsState = { loading:false, data:sectionsData, cph:cph };
-      render("cph-vacation-stats");
-    }).catch(function(){
-      cphVacationStatsState = { loading:false, data:[], cph:cph };
-      toast("Impossible de récupérer les sections pour le moment (connexion ?).");
-      render("cph-vacation-stats");
-    });
-    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Chargement des sections du CPH de "+cph+"…")));
-    return;
-  }
-
-  var sectionsData = cphVacationStatsState.data;
-  var foundNames = sectionsData.map(function(sd){ return sd.section; });
-  var missingNames = SECTIONS.filter(function(s){ return foundNames.indexOf(s)===-1; });
-
-  root.appendChild(h("p", {class:"lede"}, "Durée moyenne déclarée par type de vacation, à partir des relevés personnels partagés de façon anonyme par les conseillers — toutes sections du CPH de "+cph+" confondues, puis section par section. Jamais le détail d’une vacation précise : seulement une moyenne et un nombre de déclarations par type."));
-  root.appendChild(h("button", {class:"sheet-btn ghost small", style:"margin-bottom:10px", onclick:function(){
-    cphVacationStatsState = { loading:false, data:null, cph:null }; render("cph-vacation-stats");
-  }}, "Actualiser"));
-
-  if(missingNames.length){
-    root.appendChild(h("div", {class:"footnote", style:"margin-bottom:10px"},
-      sectionsData.length
-        ? "Section"+(foundNames.length>1?"s":"")+" trouvée"+(foundNames.length>1?"s":"")+" : "+foundNames.join(", ")+". Pas encore de données pour : "+missingNames.join(", ")+"."
-        : "Aucune section du CPH de "+cph+" n’a encore de données enregistrées."
-    ));
-  }
-
-  var totalByNature = {};
-  sectionsData.forEach(function(sd){
-    Object.keys(sd.byNature||{}).forEach(function(nat){
-      if(!totalByNature[nat]) totalByNature[nat] = {total:0, count:0};
-      totalByNature[nat].total += sd.byNature[nat].total||0;
-      totalByNature[nat].count += sd.byNature[nat].count||0;
-    });
-  });
-
-  root.appendChild(h("div", {class:"section-title"}, "Toutes sections confondues"));
-  appendVacationStatsList(root, totalByNature, "Aucune donnée partagée pour l’instant.");
-
-  sectionsData.forEach(function(sd){
-    root.appendChild(h("div", {class:"section-title", style:"margin-top:20px;"}, sd.section));
-    appendVacationStatsList(root, sd.byNature, "Aucune donnée partagée pour cette section.");
-  });
-
-  root.appendChild(h("div", {class:"footnote", style:"margin-top:16px"}, "Chaque conseiller contribue automatiquement et de façon anonyme (ni nom, ni date, ni numéro de RG, ni notes — seulement une durée totale et un nombre de déclarations par type de vacation) dès lors que sa fiche est liée à une section synchronisée. Les vacations saisies avant l’ajout de cette fonctionnalité ne remontent qu’au prochain enregistrement ou modification d’une vacation sur l’appareil de leur auteur."));
-};
-
 /* =================================================================
    ÉCRAN — FEUILLE DE VACATION
    ================================================================= */
@@ -17131,16 +16645,6 @@ renderers["admin-section"] = function(root){
     icon("ic-chev", "chev")
   ));
   root.appendChild(deliberationsPanel);
-
-  var sectionStatsPanel = h("div", {class:"panel"});
-  sectionStatsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("section-stats"); }},
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Statistiques de la section"),
-      h("div", {class:"rc-sub"}, "Audiences, syndicats, présidences, délibérés et vacations")
-    ),
-    icon("ic-chev", "chev")
-  ));
-  root.appendChild(sectionStatsPanel);
 
   /* "PCA - Urgences" (décembre 2026, demande explicite de l'utilisateur :
      « une série d'outils pour faire face à des situations qui impactent
@@ -22414,7 +21918,9 @@ renderers["planification"] = function(root){
 function groupPlanningByAudience(records){
   var groups = {}, order = [];
   records.forEach(function(pl){
-    var key = pl.date+"|"+pl.type;
+    /* statsKey : posé par combineStatsSections, pour que deux sections
+       siégeant le même jour ne comptent pas pour une seule audience. */
+    var key = pl.date+"|"+pl.type+(pl.statsKey ? "|"+pl.statsKey : "");
     if(!groups[key]){ groups[key] = { date: pl.date, type: pl.type, presidence: pl.presidence, byCollege: {} }; order.push(key); }
     groups[key].byCollege[pl.college] = pl;
     /* La présidence est dupliquée sur les deux lignes (chaque collège
@@ -26147,72 +25653,6 @@ renderers["admin-cph"] = function(root){
   ));
   root.appendChild(pfPanel);
 
-  root.appendChild(h("div", {class:"section-title"}, "Statistiques"));
-  var statsPanel = h("div", {class:"panel"});
-  statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ cphSyndicatStatsState = { loading:false, data:null, cph:null }; go("cph-syndicat-stats"); }},
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Répartition par syndicat"),
-      h("div", {class:"rc-sub"}, "Pourcentage d’audiences par syndicat, salariés et patronaux séparés, toutes sections du CPH")
-    ),
-    icon("ic-chev", "chev")
-  ));
-  statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ cphDeliberationsStatsState = { loading:false, data:null, cph:null }; go("cph-deliberations-stats"); }},
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Délibérés et rédactions"),
-      h("div", {class:"rc-sub"}, "Délibérés en attente, rédactions en attente et en retard, section par section")
-    ),
-    icon("ic-chev", "chev")
-  ));
-  statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ cphVacationStatsState = { loading:false, data:null, cph:null }; go("cph-vacation-stats"); }},
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Durées moyennes des vacations"),
-      h("div", {class:"rc-sub"}, "Par type de vacation, en général et par section")
-    ),
-    icon("ic-chev", "chev")
-  ));
-  statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ cphSectionStatsState = { loading:false, cph:null, section:null, data:null }; go("cph-section-stats"); }},
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Statistiques par section"),
-      h("div", {class:"rc-sub"}, "Choisissez une section pour son détail complet (audiences, syndicats, délibérés, vacations)")
-    ),
-    icon("ic-chev", "chev")
-  ));
-  /* « Vue d'ensemble du conseil » (toutes sections confondues d'UN CPH —
-     voir renderers["cph-overview-stats"]) : demande explicite de
-     l'utilisateur, décembre 2026 — « le P et VP du conseil puisse aussi
-     consulter une page de stats pour l'ensemble du conseil ». Visible ici
-     pour exactement le même public que les 4 entrées ci-dessus (la garde
-     de cet écran lui-même, isCphOfficer || isDesignatedAdmin, reprend
-     celle de admin-cph). */
-  statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ cphOverviewStatsState = { loading:false, cph:null, data:null, year:null }; go("cph-overview-stats"); }},
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Vue d’ensemble du conseil"),
-      h("div", {class:"rc-sub"}, "Toutes les sections du CPH agrégées en une seule vue (audiences, syndicats, délibérés, échanges, vacations)")
-    ),
-    icon("ic-chev", "chev")
-  ));
-  /* « Vue globale, plusieurs CPH » — réservée à l'administrateur désigné
-     (voir renderers["sysadmin-global-stats"] : aucun équivalent pour le
-     P/VP du conseil, qui n'a par nature qu'un seul CPH). */
-  if(isDesignatedAdmin()){
-    statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ sysadminGlobalStatsState = { loading:false, cphs:null, data:null, year:null }; go("sysadmin-global-stats"); }},
-      h("div", {class:"rc-main"},
-        h("div", {class:"rc-title"}, "Vue globale (plusieurs CPH)"),
-        h("div", {class:"rc-sub"}, "Agrège les sections de plusieurs CPH que vous choisissez")
-      ),
-      icon("ic-chev", "chev")
-    ));
-    /* Consultation des rubriques (voir renderers["sysadmin-usage-stats"]) —
-       administrateur désigné uniquement, choix de l'utilisateur. */
-    statsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ usageStatsState.data = null; go("sysadmin-usage-stats"); }},
-      h("div", {class:"rc-main"},
-        h("div", {class:"rc-title"}, "Consultation des rubriques"),
-        h("div", {class:"rc-sub"}, "Rubriques les plus et les moins ouvertes, par section, par CPH ou pour tous les CPH (anonyme)")
-      ),
-      icon("ic-chev", "chev")
-    ));
-  }
-  root.appendChild(statsPanel);
 
   /* Rendu actif (décembre 2026, demande explicite de l'utilisateur) : cette
      entrée figurait jusqu'ici dans "Pistes possibles" ci-dessous (toast
