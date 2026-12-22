@@ -22624,7 +22624,10 @@ function openAdminAudienceForm(group){
       var president = s.president && s.president.value ? s.president.value : null;
       var assesseurs = s.assesseurs.map(function(sel){ return sel.value; }).filter(Boolean);
       var existing = group.byCollege[col];
-      if(!president && !assesseurs.length && !existing) return; // rien à créer pour ce collège si rien n'a été renseigné
+      /* Rien à créer pour un collège laissé vide — sauf, pour une nouvelle
+         date sans aucun conseiller, la ligne du collège qui préside :
+         sinon la date n'était pas enregistrée du tout (22/12/2026). */
+      if(!president && !assesseurs.length && !existing && (isEdit || picked.length || col!==presidenceSel.value)) return;
 
       var entry = {
         id: ids[col],
@@ -22876,7 +22879,10 @@ function buildRefereAudienceForm(group, ctx){
       var president = s.president && s.president.value ? s.president.value : null;
       var assesseurs = (s.assesseur && s.assesseur.value) ? [s.assesseur.value] : [];
       var existing = group.byCollege[col];
-      if(!president && !assesseurs.length && !existing) return; // rien à créer pour ce collège si rien n'a été renseigné
+      /* Rien à créer pour un collège laissé vide — sauf, pour une nouvelle
+         date sans aucun conseiller, la ligne du collège qui préside :
+         sinon la date n'était pas enregistrée du tout (22/12/2026). */
+      if(!president && !assesseurs.length && !existing && (isEdit || picked.length || col!==presidenceSel.value)) return;
 
       var entry = {
         id: ids[col],
