@@ -13741,7 +13741,6 @@ var MODELES_FOURNIS = [
 ];
 var MODELES_RESERVED = "__modeles__";
 var MODELES_CACHE_KEY = "cph_modeles_v1";
-var MODELES_REFRESH_MS = 10*60*1000;
 var MODELES_THEMES = ["Compétence", "Conciliation et mise en état", "Référé", "Incidents de procédure", "Mesures d’instruction", "Rupture du contrat", "Exécution du contrat", "Dispositif", "Après le jugement", "Ordonnances du président"];
 
 /* Lien de partage Drive -> {i: identifiant, g: "doc" (Google Docs) ou
@@ -13827,12 +13826,14 @@ function modelesCached(){
   return modelesMem;
 }
 var modelesRefreshing = false, modelesError = false;
-function refreshModeles(force){
+function refreshModeles(){
   var code = state.sync && state.sync.sectionCode;
   if(CPH_DEMO || !code || state.sync.revoked || modelesRefreshing) return;
   if(!syncAvailable() || !window.__fbFirestore.getPersonalBackupV2) return;
+  /* Relue à chaque ouverture de l'écran (23/12/2026) : un délai de dix
+     minutes laissait « Aucun modèle » à qui avait ouvert l'outil juste
+     avant la publication. La copie gardée s'affiche en attendant. */
   var c = modelesCached();
-  if(!force && c && Date.now()-c.at < MODELES_REFRESH_MS) return;
   modelesRefreshing = true;
   var before = c ? JSON.stringify(c.items) : null, wasError = modelesError;
   personalBackupDocId(code, MODELES_RESERVED).then(function(id){ return window.__fbFirestore.getPersonalBackupV2(id); }).then(function(env){
@@ -13847,11 +13848,11 @@ function refreshModeles(force){
     if(window.console && console.warn) console.warn("Modèles de rédaction non actualisés :", err);
   }).then(function(){
     modelesRefreshing = false;
-    if(modelesError!==wasError || !modelesMem || JSON.stringify(modelesMem.items)!==before) syncRerenderIfShowing(["modeles"]);
+    if(modelesError!==wasError || !modelesMem || !modelesMem.items.length || JSON.stringify(modelesMem.items)!==before) syncRerenderIfShowing(["modeles"]);
   });
 }
 var modelesUi = { q:"", theme:"" };
-function openModeles(){ modelesUi = { q:"", theme:"" }; modelesError = false; go("modeles"); refreshModeles(false); }
+function openModeles(){ modelesUi = { q:"", theme:"" }; modelesError = false; refreshModeles(); go("modeles"); }
 
 renderers["modeles"] = function(root){
   var c = modelesCached(), list = CPH_DEMO ? modelesCleanList(MODELES_FOURNIS) : (c ? c.items : []);
@@ -13859,9 +13860,9 @@ renderers["modeles"] = function(root){
   if(!list.length){
     var msg = !(state.sync && state.sync.sectionCode) ? "Les modèles s’affichent une fois votre appareil relié à votre section."
       : (modelesError || (!c && navigator.onLine===false)) ? "Impossible de lire la liste pour le moment. Vérifiez votre connexion."
-      : !c ? "Chargement des modèles…" : "Aucun modèle n’est encore publié pour votre section.";
+      : (!c || modelesRefreshing) ? "Chargement des modèles…" : "Aucun modèle n’est encore publié pour votre section.";
     var box = h("div", {class:"init-empty"}, h("p", null, msg));
-    if(modelesError) box.appendChild(h("button", {class:"btn", style:"margin-top:14px", onclick:function(){ refreshModeles(true); }}, "Réessayer"));
+    if(!modelesRefreshing && state.sync && state.sync.sectionCode) box.appendChild(h("button", {class:"btn", style:"margin-top:14px", onclick:function(){ refreshModeles(); render("modeles"); }}, modelesError ? "Réessayer" : "Actualiser"));
     root.appendChild(box);
     return;
   }
@@ -13961,25 +13962,35 @@ function publishModeles(){
   var ui = modelesAdmin, payload = modelesPayload(ui), print = modelesPrint(ui);
   if(!syncAvailable()){ toast("Connexion indisponible pour le moment."); return; }
   ui.busy = true; render("sysadmin-modeles");
-  var sent = 0, failed = [], jobs = [];
+  var sent = 0, failed = [], jobs = [], served = [], codes = {};
+  function sendTo(code){
+    codes[code] = true;
+    return Promise.all([personalBackupDocId(code, MODELES_RESERVED), encryptPersonalBackupV2(code, payload)]).then(function(r){
+      return window.__fbFirestore.setPersonalBackupV2(r[0], r[1]);
+    }).then(function(){ sent++; });
+  }
   modelesCphs().forEach(function(cph){ SECTIONS.forEach(function(section){
     jobs.push(lookupAdminRegistry(adminSessionCode, cph, section).then(function(code){
       if(!code) return;
-      return Promise.all([personalBackupDocId(code, MODELES_RESERVED), encryptPersonalBackupV2(code, payload)]).then(function(r){
-        return window.__fbFirestore.setPersonalBackupV2(r[0], r[1]);
-      }).then(function(){ sent++; });
+      return sendTo(code).then(function(){ served.push(cph+" — "+section); });
     }).catch(function(){ failed.push(cph+" — "+section); }));
   }); });
   Promise.all(jobs).then(function(){
+    /* Section de CET appareil absente du registre, ou enregistrée sous un
+       autre code : la servir directement avec le code qu'il utilise. */
+    var own = state.sync && !state.sync.revoked && state.sync.sectionCode;
+    if(!own || codes[own]) return;
+    return sendTo(own).then(function(){ served.push("la section de cet appareil"); }, function(){ failed.push("la section de cet appareil"); });
+  }).then(function(){
     ui.busy = false;
     if(!sent){
       if(ui===modelesAdmin) syncRerenderIfShowing(["sysadmin-modeles"]);
       toast(failed.length ? "Échec de la publication — vérifiez votre connexion." : "Aucune section n’est encore dans l’application.");
       return;
     }
-    saveModelesAdmin({ pub:{ at:new Date().toISOString(), n:payload.items.length, sections:sent, failed:failed, print:failed.length ? "" : print } },
+    saveModelesAdmin({ pub:{ at:new Date().toISOString(), n:payload.items.length, sections:sent, served:served.sort(), failed:failed, print:failed.length ? "" : print } },
       failed.length ? "Publié, sauf pour "+failed.length+" section"+(failed.length>1 ? "s" : "")+"." : "Modèles publiés.").then(function(){ if(ui===modelesAdmin) syncRerenderIfShowing(["sysadmin-modeles"]); });
-    refreshModeles(true);
+    refreshModeles();
   });
 }
 renderers["sysadmin-modeles"] = function(root){
@@ -14006,6 +14017,7 @@ renderers["sysadmin-modeles"] = function(root){
     h("p", {class:"lede", style:"margin:0 0 4px"}, h("b", null, ready+" modèle"+(ready>1 ? "s" : "")+" avec un lien"), " sur "+ui.items.length+". Seuls ceux-là sont publiés."),
     h("p", {class:"footnote", style:"margin:0 0 4px"}, pub ? "Dernière publication le "+new Date(pub.at).toLocaleDateString("fr-FR")+" : "+pub.n+" modèle"+(pub.n>1 ? "s" : "")+", "+pub.sections+" section"+(pub.sections>1 ? "s" : "")+"."+(pending ? " Des changements ne sont pas encore publiés." : "") : "Rien n’est encore publié : les conseillers voient une liste vide."),
     h("p", {class:"footnote", style:"margin:0 0 12px"}, "CPH servis : "+modelesCphs().join(", ")+". Republiez quand une nouvelle section rejoint l’application."));
+  if(pub && pub.served && pub.served.length) p.appendChild(h("p", {class:"footnote", style:"margin:0 0 12px"}, "Sections servies : "+pub.served.join(", ")+"."));
   if(pub && pub.failed && pub.failed.length) p.appendChild(h("div", {class:"banner"}, h("div", null, "Sections non servies : "+pub.failed.join(", ")+". Publiez à nouveau.")));
   p.appendChild(h("button", {class:"sheet-btn accent", disabled: ui.busy || (!ready && !pub) ? "disabled" : null, onclick:publishModeles}, ui.busy ? "Publication…" : "Publier pour tous les conseillers"));
   root.appendChild(p);
