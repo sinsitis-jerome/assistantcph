@@ -1278,8 +1278,10 @@ var REF_TEXTS = [
   {id:"cpc22", code:"CPC · art. 22", title:"Publicité des débats", text:"Les débats sont publics, sauf les cas où la loi exige ou permet qu’ils aient lieu en chambre du conseil."},
   {id:"cpc321", code:"CPC · art. 32-1", title:"Amende civile pour procédure abusive", text:"Celui qui agit en justice de manière dilatoire ou abusive peut être condamné à une amende civile d’un maximum de 10 000 euros, sans préjudice des dommages-intérêts qui seraient réclamés."},
   {id:"cpc367", code:"CPC · art. 367", title:"Jonction et disjonction d’instances", text:"Le juge peut, à la demande des parties ou d’office, ordonner la jonction de plusieurs instances pendantes devant lui s’il existe entre les litiges un lien tel qu’il soit de l’intérêt d’une bonne justice de les faire instruire ou juger ensemble. Il peut également ordonner la disjonction d’une instance en plusieurs."},
-  {id:"cpc370", code:"CPC · art. 370", title:"Interruption de l’instance par décès", text:"L’instance est interrompue par le décès d’une partie lorsque l’action est transmissible à ses ayants droit. (Résumé du fil rouge — se référer au texte intégral sur Légifrance.)"},
-  {id:"cpc373", code:"CPC · art. 373", title:"Reprise d’instance", text:"L’instance peut être reprise par les ayants droit ou le représentant légal de la partie décédée. (Résumé du fil rouge — se référer au texte intégral sur Légifrance.)"},
+  {id:"cpc370", code:"CPC · art. 370", title:"Interruption de l’instance, notamment par décès", text:"A compter de la notification qui en est faite à l’autre partie, l’instance est interrompue par : – le décès d’une partie dans les cas où l’action est transmissible ; – la cessation de fonctions du représentant légal d’un mineur et de la personne chargée de la protection juridique d’un majeur ; – le recouvrement ou la perte par une partie de la capacité d’ester en justice."},
+  {id:"cpc371", code:"CPC · art. 371", title:"Pas d’interruption après l’ouverture des débats", text:"En aucun cas l’instance n’est interrompue si l’événement survient ou est notifié après l’ouverture des débats."},
+  {id:"cpc373", code:"CPC · art. 373", title:"Reprise d’instance", text:"L’instance peut être volontairement reprise dans les formes prévues pour la présentation des moyens de défense. A défaut de reprise volontaire, elle peut l’être par voie de citation."},
+  {id:"cpc376", code:"CPC · art. 376", title:"Délai de reprise et radiation", text:"L’interruption de l’instance ne dessaisit pas le juge. Celui-ci peut inviter les parties à lui faire part de leurs initiatives en vue de reprendre l’instance et radier l’affaire à défaut de diligences dans le délai par lui imparti. Il peut demander au ministère public de recueillir les renseignements nécessaires à la reprise d’instance."},
   {id:"cpc438", code:"CPC · art. 438", title:"Police de l’audience", text:"Le président veille à l’ordre de l’audience. Tout ce qu’il ordonne pour l’assurer doit être immédiatement exécuté."},
   {id:"cpc439", code:"CPC · art. 439", title:"Attitude du public, expulsion", text:"Les personnes qui assistent à l’audience doivent observer une attitude digne et garder le respect dû à la justice. Il leur est interdit de parler sans y avoir été invitées, de donner des signes d’approbation ou de désapprobation, ou de causer du désordre de quelque nature que ce soit. Le président peut faire expulser toute personne qui n’obtempère pas à ses injonctions, sans préjudice des poursuites pénales ou disciplinaires qui pourraient être exercées contre elle."},
   {id:"cpc440", code:"CPC · art. 440", title:"Direction des débats", text:"Le président dirige les débats. Il donne la parole au rapporteur dans le cas où un rapport doit être fait. Le demandeur, puis le défendeur, sont ensuite invités à exposer leurs prétentions. Lorsque la juridiction s’estime éclairée, le président fait cesser les plaidoiries ou les observations présentées par les parties pour leur défense."},
@@ -1334,7 +1336,8 @@ var PHRASES = [
   {phase:"Suspension / reprise", text:"L’audience est reprise."},
   {phase:"Incidents", text:"Le Conseil joint l’incident au fond."},
   {phase:"Discipline", text:"Le public est tenu à une attitude digne. En cas de nouveau trouble, il sera procédé à votre expulsion de la salle."},
-  {phase:"Décès d’une partie", text:"Le président prend acte du décès de la partie demanderesse (ou défenderesse). L’instance est suspendue en attente de reprise par ses ayants droit. Le greffe fixera un délai de 12 mois pour reprise, passé lequel le dossier sera radié."},
+  {phase:"Décès d’une partie", text:"Le conseil constate l’interruption de l’instance par le décès de la partie demanderesse (ou défenderesse). Il invite ses ayants droit à la reprendre dans un délai de 12 mois, faute de quoi l’affaire pourra être radiée."},
+  {phase:"Décès d’une partie", text:"En application de ses règles déontologiques, et sans être tenu à une obligation de résultat, l’avocat de la partie décédée fera de son mieux pour prévenir les ayants droit."},
   {phase:"Clôture du débat", text:"Les débats sont clos, l’affaire est mise en délibéré. La décision sera mise à disposition au Greffe le XX/XX/XXXX."},
   {phase:"Levée de l’audience", text:"Le rôle étant épuisé, l’audience est levée."}
 ];
@@ -1364,7 +1367,7 @@ var BJ_STEPS = [
     {t:"p", v:"Pour chaque affaire :"},
     {t:"subcase", title:"Si une partie est présente non représentée et non assistée", v:["Demander au Greffe de procéder aux contrôles d’identité pour les personnes physiques et de mandat pour les personnes morales."]},
     {t:"subcase", title:"Si une partie est assistée ou représentée par un avocat", v:["S’assurer que l’avocat porte sa robe (sinon interdiction de plaider)"], refs:["rin13bis"]},
-    {t:"subcase", title:"Si une partie est assistée ou représentée par une autre personne", v:["Vérifier que cette dernière soit dans l’un des cas suivants (sinon interdiction de plaider) : défenseur syndical (vérifier arrêté), conjoint, partenaire de Pacs ou concubin (vérifier pouvoir), salarié ou employeur de la même branche (vérifier convention collective + pouvoir), ou, pour l’employeur, membre de l’entreprise habilité (vérifier pouvoir)."], refs:["ct-r14532"]},
+    {t:"subcase", title:"Si une partie est assistée ou représentée par une autre personne", v:["Vérifier que cette dernière soit dans l’un des cas suivants (sinon interdiction de plaider) : défenseur syndical (vérifier arrêté + pouvoir), conjoint, partenaire de Pacs ou concubin (vérifier pouvoir), salarié ou employeur de la même branche (vérifier convention collective + pouvoir), ou, pour l’employeur, membre de l’entreprise habilité (vérifier pouvoir).","Si elle représente une partie absente, exiger son pouvoir spécial (il ne l’est pas si elle assiste une partie présente)."], refs:["ct-r14532"]},
     {t:"subcase", title:"Si la partie en demande est absente non représentée", v:["Vérifier si la partie a bien été convoquée.","Demander à la partie adverse sa position vis-à-vis de cette absence (souhaite plaider, renvoyer, radiation/caducité…).","Suspendre si nécessaire l’audience, sortir avec les assesseurs et prendre une décision : écoute de la partie adverse (affaire retenue) / renvoi de l’affaire / radiation de l’affaire (sanction légère — pas d’impact sur la prescription) / caducité de l’affaire (sanction sévère — impact sur la prescription).","Annoncer publiquement la décision après reprise de l’audience."]},
     {t:"subcase", title:"Si la partie en défense est absente non représentée", v:["Vérifier si la partie a bien été touchée.","Demander à la partie adverse sa position vis-à-vis de cette absence.","Suspendre si nécessaire, sortir avec les assesseurs et décider : écoute de la partie adverse (affaire retenue) / renvoi de l’affaire (partie non touchée).","Annoncer publiquement la décision après reprise de l’audience."]},
     {t:"subcase", title:"Si une partie demande un renvoi", v:["Demander sa position à l’autre partie.","Suspendre si nécessaire, sortir avec les assesseurs et décider : rejet du motif de renvoi — affaire retenue (présence d’une ordonnance de clôture, non-respect des délais utiles) / renvoi de l’affaire si motif légitime et ne portant pas atteinte au contradictoire.","Annoncer publiquement la décision après reprise de l’audience."], refs:["cpc15"]},
@@ -1374,7 +1377,8 @@ var BJ_STEPS = [
   ]},
   {id:"representation", title:"Représentation des parties", blocks:[
     {t:"p", v:"En procédure prud’homale, les parties peuvent être assistées ou représentées par :"},
-    {t:"ul", v:["Un avocat portant la robe","Un défenseur syndical (vérifier arrêté + identité)","Le conjoint, partenaire de Pacs ou concubin (vérifier pouvoir + identité)","Un salarié ou employeur dépendant de la même convention collective (vérifier CCN + pouvoir + identité)","Pour l’employeur, un membre de l’entreprise habilité à cet effet (vérifier pouvoir + identité)"]},
+    {t:"ul", v:["Un avocat portant la robe","Un défenseur syndical (vérifier arrêté + pouvoir + identité)","Le conjoint, partenaire de Pacs ou concubin (vérifier pouvoir + identité)","Un salarié ou employeur de la même branche d’activité (vérifier convention collective + pouvoir + identité)","Pour l’employeur, un membre de l’entreprise habilité à cet effet (vérifier pouvoir + identité)"]},
+    {t:"note", v:"Représenter ou assister : le pouvoir spécial est exigé de toute personne, sauf l’avocat, qui représente une partie absente. Il ne l’est pas de celle qui assiste une partie présente."},
     {t:"refs", v:["ct-r14532"]},
     {t:"note", v:"En dehors de l’avocat portant la robe, vous devez vous assurer de l’identité des parties et de leur pouvoir d’ester en justice, ou confier cette tâche au greffe."}
   ]},
@@ -1441,10 +1445,13 @@ var BJ_STEPS = [
     {t:"note", v:"Exemple : il s’agit d’un BJ direct et la convocation du greffe n’est pas parvenue à la partie. Il ne s’agit donc pas d’un manquement de sa part et la partie présente devra citer à comparaître la partie absente. L’affaire doit être renvoyée."}
   ]},
   {id:"deces", title:"Décès d’une partie", blocks:[
-    {t:"p", v:"Si le président est informé lors du BJ du décès d’une partie physique (généralement le salarié), il doit veiller à ce que l’affaire puisse être reprise par ses ayants droit."},
-    {t:"refs", v:["cpc370","cpc373"]},
-    {t:"checklist", v:["Prononcer un sursis à statuer.","Rappeler à l’avocat concerné que, bien n’ayant pas d’obligation de résultats, il est déontologiquement tenu de tout mettre en œuvre pour informer les ayants droit.","Faire noter par le Greffe au procès-verbal."]},
-    {t:"quote", v:"Le président prend acte du décès de la partie demanderesse. L’instance est suspendue en attente de reprise par ses ayants droit. Le greffe fixera un délai de 12 mois pour reprise, passé lequel le dossier sera radié."}
+    {t:"p", v:"Si le président est informé lors du BJ du décès d’une partie physique (généralement le salarié), il doit veiller à ce que l’affaire puisse être reprise par ses ayants droit. L’instance est interrompue dès que le décès est notifié à l’autre partie, si l’action est transmissible."},
+    {t:"checklist", v:["Vérifier que le décès a été notifié à l’autre partie.","Vérifier que les débats n’étaient pas déjà ouverts.","Constater l’interruption de l’instance et fixer le délai de reprise.","Si la partie décédée avait un avocat, lui rappeler qu’il doit faire de son mieux pour prévenir les ayants droit.","Faire noter par le Greffe au procès-verbal."]},
+    {t:"quote", v:"Le conseil constate l’interruption de l’instance par le décès de la partie demanderesse. Il invite ses ayants droit à la reprendre dans un délai de 12 mois, faute de quoi l’affaire pourra être radiée."},
+    {t:"p", v:"Si la partie décédée avait un avocat, ajouter :"},
+    {t:"quote", v:"En application de ses règles déontologiques, et sans être tenu à une obligation de résultat, l’avocat de la partie décédée fera de son mieux pour prévenir les ayants droit."},
+    {t:"note", v:"Si le décès survient ou est notifié après l’ouverture des débats, l’instance n’est pas interrompue. Le délai de 12 mois est un usage : le code laisse le juge le fixer."},
+    {t:"refs", v:["cpc370","cpc371","cpc373","cpc376"]}
   ]},
   {id:"conciliation", title:"Conciliation", blocks:[
     {t:"p", v:"La mission première du CPH est la conciliation. Celle-ci est possible à tout moment de la procédure, y compris en BJ. Le président doit activement chercher la conciliation."},
@@ -25374,18 +25381,13 @@ renderers["probite-assist"] = function(root){
    Permet de retrouver, à partir d'un numéro IDCC (identifiant de
    convention collective) ou d'un mot-clé, la section du conseil de
    prud'hommes à laquelle cette convention est rattachée pour le mandat
-   2026-2029. Source : arrêté du 7 avril 2025 fixant le tableau de
-   répartition entre les sections du conseil de prud'hommes pour le
-   mandat prud'homal 2026-2029 (JORFTEXT000051444669), version initiale
-   publiée au JORF n°0086 du 10 avril 2025 — 1774 correspondances IDCC
-   extraites de l'annexe de cet arrêté. Un arrêté modificatif du 14 mai
-   2025 (JORFTEXT000051647316) remplace cette annexe ; faute d'avoir pu
-   en obtenir le contenu exploitable au moment de la construction de cet
-   outil, c'est la version initiale du 7 avril 2025 qui est utilisée ici
-   (voir note affichée en bas de l'écran). À corriger si des écarts sont
-   signalés par les utilisateurs.
+   2026-2029. Source : annexe de l'arrêté du 14 mai 2025
+   (JORFTEXT000051647316, JORF n°0120 du 23 mai 2025), qui annule et
+   remplace celle de l'arrêté du 7 avril 2025. Recoupée le 23/12/2026 avec
+   le PDF Légifrance : 1774 conventions, mêmes sections que dans la
+   première annexe ; seuls des intitulés ont été complétés.
    La section "Encadrement" n'apparaît jamais dans ce tableau : elle
-   regroupe les candidats cadres indépendamment de la convention
+   dépend de la catégorie du salarié (art. L1423-1-2), pas de la convention
    collective applicable, donc aucune ligne IDCC n'y est jamais rattachée
    ici — ce n'est pas un oubli.
    Données 100% statiques, locales, aucune saisie ni recherche n'est
@@ -25431,7 +25433,10 @@ function idccSearch(query){
 }
 
 /* Onglet « Par convention » : recherche locale d'origine (inchangée). */
-var IDCC_SOURCE_NOTE = "Source : arrêté du 7 avril 2025 fixant le tableau de répartition entre les sections du conseil de prud’hommes pour le mandat prud’homal 2026-2029 (JORFTEXT000051444669), version initiale publiée au Journal officiel du 10 avril 2025. La section Encadrement n’est pas rattachée par convention collective : elle regroupe les candidats cadres indépendamment de l’IDCC. Un arrêté modificatif du 14 mai 2025 remplace l’annexe de ce tableau ; ces données n’ont pas encore pu être recoupées avec cette version modifiée.";
+var IDCC_SOURCE_NOTE = "Source : arrêté du 14 mai 2025 (Journal officiel du 23 mai 2025), qui remplace le tableau de répartition entre les sections annexé à l’arrêté du 7 avril 2025, pour le mandat 2026-2029. La section Encadrement ne dépend pas de la convention collective : elle connaît des affaires des ingénieurs et cadres, des agents de maîtrise ayant une délégation écrite de commandement et des VRP (art. L1423-1-2 du code du travail).";
+/* IDCC 0804 : le tableau le range au commerce, mais les VRP relèvent
+   toujours de l'encadrement (art. L1423-1-2, 4°). */
+function idccSectionNote(idcc){ return idcc==="0804" ? "VRP : affaires portées devant la section Encadrement (art. L1423-1-2, 4°)" : ""; }
 function renderIdccConventionMode(root){
   root.appendChild(h("p", {class:"lede"}, "Retrouvez la section du conseil de prud’hommes à laquelle est rattachée une convention collective, à partir de son numéro IDCC ou d’un mot-clé."));
 
@@ -25470,11 +25475,11 @@ function renderIdccConventionMode(root){
     shown.forEach(function(row){
       var code = row[2], label = IDCC_SECTION_LABELS[code];
       panel.appendChild(h("div", {class:"row-click", onclick:function(){
-        copyText("IDCC "+row[0]+" — "+row[1]+" : section "+label);
+        copyText("IDCC "+row[0]+" — "+row[1]+" : section "+label+(idccSectionNote(row[0]) ? ". "+idccSectionNote(row[0]) : ""));
       }},
         h("div", {class:"rc-main"},
           h("div", {class:"rc-title"}, row[1]),
-          h("div", {class:"rc-sub"}, "IDCC "+row[0])
+          h("div", {class:"rc-sub"}, "IDCC "+row[0]+(idccSectionNote(row[0]) ? " — "+idccSectionNote(row[0]) : ""))
         ),
         h("span", {class:"badge "+IDCC_SECTION_BADGES[code]}, label)
       ));
@@ -25656,11 +25661,11 @@ function entConventionRows(ent, et){
     if(row){
       var label = IDCC_SECTION_LABELS[row[2]];
       box.appendChild(h("div", {class:"row-click", onclick:function(){
-        copyText(name+siretTxt+" : IDCC "+row[0]+" — "+row[1]+" (section "+label+")");
+        copyText(name+siretTxt+" : IDCC "+row[0]+" — "+row[1]+" (section "+label+")"+(idccSectionNote(row[0]) ? ". "+idccSectionNote(row[0]) : ""));
       }},
         h("div", {class:"rc-main"},
           h("div", {class:"rc-title"}, row[1]),
-          h("div", {class:"rc-sub"}, "IDCC "+row[0])
+          h("div", {class:"rc-sub"}, "IDCC "+row[0]+(idccSectionNote(row[0]) ? " — "+idccSectionNote(row[0]) : ""))
         ),
         h("span", {class:"badge "+IDCC_SECTION_BADGES[row[2]]}, label)
       ));
@@ -26187,6 +26192,13 @@ function renderDelaisTab(root){
    - salaire de référence calculé à partir des 12 derniers salaires bruts
      (R1234-4 : formule la plus avantageuse ; primes annuelles ou
      exceptionnelles des 3 derniers mois au prorata — texte vérifié) ;
+   - date d'envoi de la lettre de licenciement, facultative (23/12/2026) :
+     elle sert au droit à l'indemnité légale (8 mois) et à la durée du
+     préavis ; le montant de l'indemnité reste calculé à la fin du préavis
+     (Cass. soc., 26 sept. 2006, n° 05-43.841 ; 15 mars 2011, n° 09-43.326).
+     Sans elle, calcul à la fin du préavis, avec un avertissement près d'un
+     seuil. Barème : base inchangée, la date n'étant pas tranchée ; la
+     fourchette à l'envoi est signalée quand elle diffère ;
    - ancienneté saisie par dates (entrée, fin du préavis exécuté ou non),
      avec des mois à retirer (périodes non prises en compte) ;
    - préavis : durée légale (L1234-1) OU durée prévue par la convention,
@@ -26308,6 +26320,8 @@ function calcSommesCheck(){
   if(!s.entree) missing.push("date d’entrée");
   if(!s.finPreavis) missing.push("fin du préavis");
   if(s.entree && s.finPreavis && s.entree >= s.finPreavis) error = "La date d’entrée doit précéder la fin du préavis.";
+  else if(s.envoiLettre && s.entree && s.envoiLettre < s.entree) error = "La date d’envoi de la lettre ne peut pas précéder la date d’entrée.";
+  else if(s.envoiLettre && s.finPreavis && s.envoiLettre > s.finPreavis) error = "La date d’envoi de la lettre ne peut pas être postérieure à la fin du préavis.";
   if(calcSalaryMode()==="direct"){
     var r = calcNum(s.refDirect);
     if(!(r!==null && r>0)) missing.push("salaire de référence");
@@ -26328,7 +26342,7 @@ function calcSommesCheck(){
 
 function resetCalcState(){
   calcState = {
-    entree:"", finPreavis:"", moisRetires:"", effectif:"11+", fauteGrave:false,
+    entree:"", envoiLettre:"", finPreavis:"", moisRetires:"", effectif:"11+", fauteGrave:false,
     salaires: [], primes3:"", preavisConv:"", nul:false,
     /* Mode « Salaire de référence connu » : le salaire de référence, puis
        trois montants facultatifs (sans eux, le résultat correspondant
@@ -26358,12 +26372,16 @@ function calcMonthsBetween(a, b){
   if(d2.getDate() < d1.getDate()) m--;
   return Math.max(0, m);
 }
-function calcAnciennete(){
-  var s = calcState;
-  if(!s.entree || !s.finPreavis) return null;
-  var m = calcMonthsBetween(s.entree, s.finPreavis);
+/* Ancienneté à la fin du préavis, dernier jour compris (23/12/2026 : du 1er
+   janvier au 31 décembre, 12 mois) ou, avec « at », à cette date.
+   sansRetrait : ancienneté du barème L1235-3, dont les suspensions ne sont
+   pas retirées (Cass. soc., 1er oct. 2025, n° 24-15.529). */
+function calcAnciennete(at, sansRetrait){
+  var s = calcState, fin = at || (s.finPreavis ? addDaysISO(s.finPreavis, 1) : "");
+  if(!s.entree || !fin) return null;
+  var m = calcMonthsBetween(s.entree, fin);
   if(m===null) return null;
-  m = Math.max(0, m - Math.max(0, Math.floor(calcNum(s.moisRetires)||0)));
+  if(!sansRetrait) m = Math.max(0, m - Math.max(0, Math.floor(calcNum(s.moisRetires)||0)));
   return { mois: m, ans: Math.floor(m/12), reste: m%12 };
 }
 function calcAncLabel(a){
@@ -26691,12 +26709,13 @@ renderers.calculateurs = function(root){
     if(help) p1.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, help));
   }
   dateField("Date d’entrée", "entree");
+  dateField("Date d’envoi de la lettre de licenciement (facultatif)", "envoiLettre", "L’ancienneté à cette date détermine le droit à l’indemnité légale et la durée du préavis.");
   dateField("Fin du préavis (exécuté ou non)", "finPreavis", "Date à laquelle le contrat aurait pris fin à l’issue du préavis.");
   var retIn = h("input", {type:"text", inputmode:"numeric", value:s.moisRetires, placeholder:"0"});
   retIn.addEventListener("input", function(){ s.moisRetires = retIn.value; refresh(); });
   p1.appendChild(h("label", {class:"field-label"}, "Mois à retirer de l’ancienneté (facultatif)"));
   p1.appendChild(retIn);
-  p1.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, "Périodes de suspension qui ne comptent pas dans l’ancienneté, par exemple un arrêt maladie d’origine non professionnelle."));
+  p1.appendChild(h("div", {class:"footnote", style:"margin:4px 0 0"}, "Périodes de suspension qui ne comptent pas dans l’ancienneté, par exemple un arrêt maladie d’origine non professionnelle. Elles réduisent l’ancienneté de l’indemnité légale et du préavis, pas celle du barème (Cass. soc., 1er octobre 2025, n° 24-15.529)."));
   var eff = h("div", {class:"chip-row", style:"margin-top:12px", role:"group", "aria-label":"Effectif de l’entreprise"});
   [["11+","11 salariés et plus"],["-11","Moins de 11 salariés"]].forEach(function(o){
     eff.appendChild(h("button", {type:"button", class:"chip"+(s.effectif===o[0]?" active":""), "aria-pressed":s.effectif===o[0]?"true":"false",
@@ -26783,6 +26802,16 @@ renderers.calculateurs = function(root){
 function renderCalcResults(root){
   var s = calcState;
   var anc = calcAnciennete();
+  /* Ancienneté à l'envoi de la lettre ; à défaut, celle de la fin du
+     préavis, avec un avertissement si elle dépasse un seuil depuis moins
+     de trois mois (le préavis peut l'avoir fait franchir). */
+  var ancEnvoi = s.envoiLettre ? calcAnciennete(s.envoiLettre) : null;
+  var ancDroit = ancEnvoi || anc;
+  function seuilLines(seuils){
+    if(ancEnvoi) return ["Ancienneté à l’envoi de la lettre de licenciement : "+calcAncLabel(ancEnvoi)+"."];
+    var proche = anc && seuils.some(function(x){ return anc.mois>=x && anc.mois<x+3; });
+    return proche ? ["À vérifier : l’ancienneté est comptée ici à la fin du préavis, alors qu’elle s’apprécie à l’envoi de la lettre. Indiquez cette date : le résultat peut changer."] : [];
+  }
   var ref = calcSalaireRef();
   var bases = calcOtherBases(ref);
   var direct = bases.direct;
@@ -26825,16 +26854,16 @@ function renderCalcResults(root){
   var pIl = h("div", {class:"panel"});
   if(need(true)){ pIl.appendChild(calcMissing(need(true))); }
   else if(s.fauteGrave){ pIl.appendChild(calcResult("Indemnité légale", "Non due", ["Pas d’indemnité légale en cas de faute grave ou lourde (art. L1234-9 C. trav.)."], null)); }
-  else if(anc.mois < 8){ pIl.appendChild(calcResult("Indemnité légale", "Non due", ["Ancienneté de "+calcAncLabel(anc)+" : il faut au moins 8 mois d’ancienneté ininterrompue (art. L1234-9 C. trav.)."], null)); }
+  else if(ancDroit.mois < 8){ pIl.appendChild(calcResult("Indemnité légale", "Non due", ["Ancienneté de "+calcAncLabel(ancDroit)+(ancEnvoi ? " à l’envoi de la lettre de licenciement" : "")+" : il faut au moins 8 mois d’ancienneté ininterrompue (art. L1234-9 C. trav.)."], null)); }
   else {
     var m10 = Math.min(anc.mois, 120), mAu = Math.max(0, anc.mois-120);
     var coef = (m10/12)*(1/4) + (mAu/12)*(1/3);
     var montant = coef * ref.retenu;
-    var det = [
-      "Ancienneté retenue : "+calcAncLabel(anc)+" ("+anc.mois+" mois complets).",
+    var det = seuilLines([8]).concat([
+      "Ancienneté retenue pour le montant, à la fin du préavis : "+calcAncLabel(anc)+" ("+anc.mois+" mois complets).",
       "Jusqu’à 10 ans : 1/4 de mois × "+(Math.round(m10/12*1000)/1000).toLocaleString("fr-FR")+" an(s)"+(mAu ? " ; au-delà : 1/3 de mois × "+(Math.round(mAu/12*1000)/1000).toLocaleString("fr-FR")+" an(s)" : "")+".",
       "Soit "+calcMois(coef)+" × "+calcEuros(ref.retenu)+" (art. R1234-2 C. trav.)."
-    ];
+    ]);
     var phrase = "Avec une ancienneté de "+calcAncLabel(anc)+" et un salaire de référence de "+calcEuros(ref.retenu)+", l’indemnité légale de licenciement s’élève à "+calcEuros(montant)+" (art. L1234-9 et R1234-2 du code du travail).";
     pIl.appendChild(calcResult("Indemnité légale", calcEuros(montant), det, phrase));
   }
@@ -26852,27 +26881,27 @@ function renderCalcResults(root){
   if(need(false)){ pPr.appendChild(calcMissing(need(false))); }
   else if(s.fauteGrave){ pPr.appendChild(calcResult("Préavis", "Non dû", ["Pas de préavis en cas de faute grave ou lourde (art. L1234-1 C. trav.)."], null)); }
   else {
-    var legal = anc.mois < 6 ? 0 : (anc.mois < 24 ? 1 : 2);
+    var legal = ancDroit.mois < 6 ? 0 : (ancDroit.mois < 24 ? 1 : 2);
     var conv = Math.max(0, calcNum(s.preavisConv)||0);
     var duree = Math.max(legal, conv);
     var source = conv > legal ? "la convention, le contrat ou l’usage" : "la loi (art. L1234-1 C. trav.)";
     var dernier = bases.dernier;
     if(!duree){
-      pPr.appendChild(calcResult("Préavis", "À déterminer", ["Ancienneté de "+calcAncLabel(anc)+" : moins de 6 mois. La durée est fixée par la loi, la convention ou l’accord collectif, ou à défaut par les usages (art. L1234-1, 1°). Saisissez-la ci-dessus."], null));
+      pPr.appendChild(calcResult("Préavis", "À déterminer", ["Ancienneté de "+calcAncLabel(ancDroit)+(ancEnvoi ? " à l’envoi de la lettre de licenciement" : "")+" : moins de 6 mois. La durée est fixée par la loi, la convention ou l’accord collectif, ou à défaut par les usages (art. L1234-1, 1°). Saisissez-la ci-dessus."], null));
     } else if(!dernier){
-      pPr.appendChild(calcToComplete("Indemnité de préavis", [
+      pPr.appendChild(calcToComplete("Indemnité de préavis", seuilLines([6, 24]).concat([
         "Durée retenue : "+calcMois(duree)+", selon "+source+".",
         "Indiquez le dernier salaire mensuel brut pour obtenir le montant (art. L1234-5)."
-      ]));
+      ])));
     } else {
       var mont = duree * dernier;
-      var dt = [
+      var dt = seuilLines([6, 24]).concat([
         "Durée légale : "+(legal ? legal+" mois" : "aucune (moins de 6 mois d’ancienneté)")+(conv ? " ; durée conventionnelle, contractuelle ou d’usage : "+calcMois(conv) : "")+".",
         "Durée retenue : "+calcMois(duree)+", selon "+source+".",
         "Calcul sur le dernier salaire mensuel brut saisi ("+calcEuros(dernier)+") : le salarié perçoit ce qu’il aurait gagné en travaillant pendant le préavis (art. L1234-5).",
         /* Congés payés afférents (A6, 19/12/2026, choix de l'utilisateur) : 1/10. */
         "Congés payés afférents : 1/10 de "+calcEuros(mont)+", soit "+calcEuros(mont/10)+" (art. L3141-24)."
-      ];
+      ]);
       var ph = "Le préavis applicable étant de "+calcMois(duree)+", selon "+source+", l’indemnité compensatrice de préavis s’élève à "+calcEuros(mont)+", outre "+calcEuros(mont/10)+" au titre des congés payés afférents (art. L1234-5 et L3141-24 du code du travail).";
       pPr.appendChild(calcResult("Indemnité de préavis", calcEuros(mont), dt, ph));
     }
@@ -26899,7 +26928,9 @@ function renderCalcResults(root){
     var phn = tot6!=null ? "Le licenciement étant nul, le salarié a droit à une indemnité qui ne peut être inférieure aux salaires des six derniers mois, soit "+calcEuros(tot6)+" (art. L1235-3-1 du code du travail)." : null;
     pBa.appendChild(calcResult("Licenciement nul — plancher", tot6!=null ? calcEuros(tot6) : (direct ? "À compléter" : "6 derniers mois"), dn, phn));
   } else {
-    var y = Math.min(anc.ans, 30);
+    /* Dans ce bloc, l'ancienneté est celle du barème : suspensions comprises. */
+    var ancB = calcAnciennete(null, true), ancEnvoiB = s.envoiLettre ? calcAnciennete(s.envoiLettre, true) : null;
+    var y = Math.min(ancB.ans, 30);
     var row = BAREME_L1235_3[y];
     var min = row[0];
     if(s.effectif==="-11" && y<=10) min = BAREME_L1235_3_MOINS_11[y];
@@ -26907,13 +26938,19 @@ function renderCalcResults(root){
     var effTxt = s.effectif==="-11" ? "employant habituellement moins de onze salariés" : "employant habituellement au moins onze salariés";
     var amountTxt = (min ? calcEuros(min*ref.retenu)+" à " : "jusqu’à ")+calcEuros(max*ref.retenu);
     var db = [
-      "Ancienneté : "+anc.ans+" année"+(anc.ans>1?"s":"")+" complète"+(anc.ans>1?"s":"")+" ; entreprise "+effTxt+".",
+      "Ancienneté : "+ancB.ans+" année"+(ancB.ans>1?"s":"")+" complète"+(ancB.ans>1?"s":"")+" ; entreprise "+effTxt+".",
       "Minimum : "+(min ? calcMois(min) : "sans objet")+" ; maximum : "+calcMois(max)+" de salaire brut (art. L1235-3 C. trav.)"+(s.effectif==="-11" && y<=10 ? ", minimum dérogatoire des entreprises de moins de 11 salariés" : "")+".",
       "Montants calculés sur le salaire de référence ("+calcEuros(ref.retenu)+").",
       "Le juge peut tenir compte des indemnités de licenciement versées, à l’exception de l’indemnité légale (art. L1235-3)."
     ];
-    if(s.effectif==="-11" && anc.ans>10) db.push("Au-delà de 10 années complètes, le minimum général s’applique quel que soit l’effectif (Cass. soc., 29 avril 2025, n° 23-23.494).");
-    var phb = "Compte tenu d’une ancienneté de "+anc.ans+" année"+(anc.ans>1?"s":"")+" complète"+(anc.ans>1?"s":"")+" dans une entreprise "+effTxt+", l’indemnité pour licenciement sans cause réelle et sérieuse est comprise entre "+(min ? calcMois(min) : "zéro")+" et "+calcMois(max)+" de salaire brut, soit "+(min ? "entre "+calcEuros(min*ref.retenu)+" et " : "au plus ")+calcEuros(max*ref.retenu)+" (art. L1235-3 du code du travail).";
+    if(ancB.mois!==anc.mois) db.push("Les mois retirés de l’ancienneté comptent pour le barème (Cass. soc., 1er octobre 2025, n° 24-15.529).");
+    if(s.effectif==="-11" && ancB.ans>10) db.push("Au-delà de 10 années complètes, le minimum général s’applique quel que soit l’effectif (Cass. soc., 29 avril 2025, n° 23-23.494).");
+    if(ancEnvoiB && Math.min(ancEnvoiB.ans, 30)!==y){
+      var yE = Math.min(ancEnvoiB.ans, 30), rowE = BAREME_L1235_3[yE];
+      var minE = s.effectif==="-11" && yE<=10 ? BAREME_L1235_3_MOINS_11[yE] : rowE[0];
+      db.push("À trancher : le barème ne dit pas à quelle date s’apprécie l’ancienneté. À l’envoi de la lettre ("+calcAncLabel(ancEnvoiB)+"), la fourchette serait "+(minE ? "de "+calcMois(minE)+" à "+calcMois(rowE[1]) : "d’au plus "+calcMois(rowE[1]))+" de salaire brut, soit "+(minE ? calcEuros(minE*ref.retenu)+" à " : "au plus ")+calcEuros(rowE[1]*ref.retenu)+".");
+    }
+    var phb = "Compte tenu d’une ancienneté de "+ancB.ans+" année"+(ancB.ans>1?"s":"")+" complète"+(ancB.ans>1?"s":"")+" dans une entreprise "+effTxt+", l’indemnité pour licenciement sans cause réelle et sérieuse est comprise entre "+(min ? calcMois(min) : "zéro")+" et "+calcMois(max)+" de salaire brut, soit "+(min ? "entre "+calcEuros(min*ref.retenu)+" et " : "au plus ")+calcEuros(max*ref.retenu)+" (art. L1235-3 du code du travail).";
     pBa.appendChild(calcResult("Fourchette du barème", amountTxt, db, phb));
   }
   root.appendChild(pBa);
