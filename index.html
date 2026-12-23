@@ -1066,10 +1066,10 @@ if(CPH_DEMO){
 }
 
 var NATURES = [
-  {id:"preparation-bj", label:"Préparation BJ", dailyCap:true, hint:"Jusqu’à 1h indemnisable — art. D1423-65 du Code du travail.",
+  {id:"preparation-bj", label:"Préparation BJ", dailyCap:true, hint:"Jusqu’à 1h indemnisable par audience — art. D1423-65 du Code du travail.",
     hardCapMinutes:60, overrideBy:"président du conseil",
     hardCapAlert:"Attention, le temps de préparation d’une audience BJ ne peut pas dépasser 1 heure — maximum légal indemnisable (art. D1423-65 du Code du travail), sauf autorisation expresse du président du conseil."},
-  {id:"preparation-bco-refere", label:"Préparation BCO/référé", dailyCap:true, hint:"Jusqu’à 30 minutes indemnisables — art. D1423-65 du Code du travail.",
+  {id:"preparation-bco-refere", label:"Préparation BCO/référé", dailyCap:true, hint:"Jusqu’à 30 minutes indemnisables par audience — art. D1423-65 du Code du travail.",
     hardCapMinutes:30, overrideBy:"président du conseil",
     hardCapAlert:"Attention, le temps de préparation d’une audience BCO ou Référé ne peut pas dépasser 30 minutes — maximum légal indemnisable (art. D1423-65 du Code du travail), sauf autorisation expresse du président du conseil."},
   {id:"audience-bj", label:"Audience BJ"},
@@ -1107,7 +1107,7 @@ var NATURES = [
   {id:"presidence-section", label:"Présidence section"},
   {id:"mission", label:"Mission"},
   {id:"deontologie", label:"Entretien déontologie",
-    alwaysAlert:"Attention, activité réservée au Président de Formation de l’audience à venir."},
+    hint:"Entretien déontologique qui suit la remise de la déclaration d’intérêts, avec le président ou le vice-président du conseil (art. L1421-3 et R1423-55 du Code du travail)."},
   {id:"conseiller-rapporteur", label:"Conseiller rapporteur", requiresRg:true}
 ];
 /* Doit être calculé ICI, juste après NATURES, et surtout AVANT migrate()/
@@ -1277,15 +1277,18 @@ var REF_TEXTS = [
   {id:"cpc15", code:"CPC · art. 15", title:"Communication des pièces et moyens", text:"Les parties doivent se faire connaître mutuellement en temps utile les moyens de fait sur lesquels elles fondent leurs prétentions, les éléments de preuve qu’elles produisent et les moyens de droit qu’elles invoquent, afin que chacune soit à même d’organiser sa défense."},
   {id:"cpc22", code:"CPC · art. 22", title:"Publicité des débats", text:"Les débats sont publics, sauf les cas où la loi exige ou permet qu’ils aient lieu en chambre du conseil."},
   {id:"cpc321", code:"CPC · art. 32-1", title:"Amende civile pour procédure abusive", text:"Celui qui agit en justice de manière dilatoire ou abusive peut être condamné à une amende civile d’un maximum de 10 000 euros, sans préjudice des dommages-intérêts qui seraient réclamés."},
+  {id:"cpc74", code:"CPC · art. 74", title:"Exceptions de procédure : avant toute défense au fond", text:"Les exceptions doivent, à peine d’irrecevabilité, être soulevées simultanément et avant toute défense au fond ou fin de non-recevoir. Il en est ainsi alors même que les règles invoquées au soutien de l’exception seraient d’ordre public. La demande de communication de pièces ne constitue pas une cause d’irrecevabilité des exceptions. Les dispositions de l’alinéa premier ne font pas non plus obstacle à l’application des articles 103, 111, 112 et 118."},
+  {id:"cpc78", code:"CPC · art. 78", title:"Compétence et fond dans un même jugement", text:"Le juge peut, dans un même jugement, mais par des dispositions distinctes, se déclarer compétent et statuer sur le fond du litige, après avoir, le cas échéant, mis préalablement les parties en demeure de conclure sur le fond."},
+  {id:"cpc123", code:"CPC · art. 123", title:"Fins de non-recevoir : à tout moment", text:"Les fins de non-recevoir peuvent être proposées en tout état de cause, à moins qu’il en soit disposé autrement et sauf la possibilité pour le juge de condamner à des dommages-intérêts ceux qui se seraient abstenus, dans une intention dilatoire, de les soulever plus tôt."},
   {id:"cpc367", code:"CPC · art. 367", title:"Jonction et disjonction d’instances", text:"Le juge peut, à la demande des parties ou d’office, ordonner la jonction de plusieurs instances pendantes devant lui s’il existe entre les litiges un lien tel qu’il soit de l’intérêt d’une bonne justice de les faire instruire ou juger ensemble. Il peut également ordonner la disjonction d’une instance en plusieurs."},
   {id:"cpc370", code:"CPC · art. 370", title:"Interruption de l’instance, notamment par décès", text:"A compter de la notification qui en est faite à l’autre partie, l’instance est interrompue par : – le décès d’une partie dans les cas où l’action est transmissible ; – la cessation de fonctions du représentant légal d’un mineur et de la personne chargée de la protection juridique d’un majeur ; – le recouvrement ou la perte par une partie de la capacité d’ester en justice."},
   {id:"cpc371", code:"CPC · art. 371", title:"Pas d’interruption après l’ouverture des débats", text:"En aucun cas l’instance n’est interrompue si l’événement survient ou est notifié après l’ouverture des débats."},
   {id:"cpc373", code:"CPC · art. 373", title:"Reprise d’instance", text:"L’instance peut être volontairement reprise dans les formes prévues pour la présentation des moyens de défense. A défaut de reprise volontaire, elle peut l’être par voie de citation."},
   {id:"cpc376", code:"CPC · art. 376", title:"Délai de reprise et radiation", text:"L’interruption de l’instance ne dessaisit pas le juge. Celui-ci peut inviter les parties à lui faire part de leurs initiatives en vue de reprendre l’instance et radier l’affaire à défaut de diligences dans le délai par lui imparti. Il peut demander au ministère public de recueillir les renseignements nécessaires à la reprise d’instance."},
-  {id:"cpc438", code:"CPC · art. 438", title:"Police de l’audience", text:"Le président veille à l’ordre de l’audience. Tout ce qu’il ordonne pour l’assurer doit être immédiatement exécuté."},
+  {id:"cpc438", code:"CPC · art. 438", title:"Police de l’audience", text:"Le président veille à l’ordre de l’audience. Tout ce qu’il ordonne pour l’assurer doit être immédiatement exécuté. Les juges disposent des mêmes pouvoirs sur les lieux où ils exercent les fonctions de leur état."},
   {id:"cpc439", code:"CPC · art. 439", title:"Attitude du public, expulsion", text:"Les personnes qui assistent à l’audience doivent observer une attitude digne et garder le respect dû à la justice. Il leur est interdit de parler sans y avoir été invitées, de donner des signes d’approbation ou de désapprobation, ou de causer du désordre de quelque nature que ce soit. Le président peut faire expulser toute personne qui n’obtempère pas à ses injonctions, sans préjudice des poursuites pénales ou disciplinaires qui pourraient être exercées contre elle."},
   {id:"cpc440", code:"CPC · art. 440", title:"Direction des débats", text:"Le président dirige les débats. Il donne la parole au rapporteur dans le cas où un rapport doit être fait. Le demandeur, puis le défendeur, sont ensuite invités à exposer leurs prétentions. Lorsque la juridiction s’estime éclairée, le président fait cesser les plaidoiries ou les observations présentées par les parties pour leur défense."},
-  {id:"cpc4461", code:"CPC · art. 446-1", title:"Procédure orale", text:"Les parties présentent oralement à l’audience leurs prétentions et les moyens à leur soutien. Elles peuvent également se référer aux prétentions et aux moyens qu’elles auraient formulés par écrit. Les observations des parties sont notées au dossier ou consignées dans un procès-verbal."},
+  {id:"cpc4461", code:"CPC · art. 446-1", title:"Procédure orale", text:"Les parties présentent oralement à l’audience leurs prétentions et les moyens à leur soutien. Elles peuvent également se référer aux prétentions et aux moyens qu’elles auraient formulés par écrit. Les observations des parties sont notées au dossier ou consignées dans un procès-verbal. Lorsqu’une disposition particulière le prévoit, les parties peuvent être autorisées à formuler leurs prétentions et leurs moyens par écrit sans se présenter à l’audience. Le jugement rendu dans ces conditions est contradictoire. Néanmoins, le juge a toujours la faculté d’ordonner que les parties se présentent devant lui."},
   {id:"ct-l14571", code:"C. trav. · art. L1457-1", title:"Cas de récusation d’un conseiller", text:"Le conseiller prud’homme peut être récusé : 1° Lorsqu’il a un intérêt personnel à la contestation, le seul fait d’être affilié à une organisation syndicale ne constituant pas cet intérêt personnel ; 2° Lorsqu’il est conjoint, partenaire lié par un pacte civil de solidarité, concubin, parent ou allié jusqu’au degré de cousin germain inclusivement d’une des parties ; 3° Si, dans l’année qui a précédé la récusation, il y a eu action judiciaire, criminelle ou civile entre lui et une des parties ou son conjoint, partenaire lié par un pacte civil de solidarité, concubin ou ses parents ou alliés en ligne directe ; 4° S’il a donné un avis écrit dans l’affaire ; 5° S’il est employeur ou salarié de l’une des parties en cause."},
   {id:"ct-d144225", code:"C. trav. · art. D1442-25", title:"Médaille des conseillers", text:"Les membres du conseil de prud’hommes portent, soit à l’audience, soit dans les cérémonies publiques, suspendue à un ruban, en sautoir, une médaille signe de leurs fonctions. Cette médaille est en bronze doré pour le président du conseil de prud’hommes et, à l’audience, pour le président du bureau de jugement. Elle est en bronze argenté pour les autres conseillers. D’un module de 65 mm, elle porte à l’avers la mention République française et une tête symbolisant la République, placée de profil, tournée à droite. La médaille est suspendue à un ruban d’une largeur de 75 mm au moyen d’une attache d’une largeur de 75 mm portant un rameau d’olivier. Ce ruban est divisé dans le sens vertical en deux parties égales, rouge et bleue."},
   {id:"ct-r142355", code:"C. trav. · art. R1423-55", title:"Activités prud’homales indemnisables", text:"Énumère les activités prud’homales ouvrant droit à indemnisation : activités liées à la fonction (prestation de serment, installation du conseil, assemblées générales et de section…) et activités juridictionnelles (étude préparatoire des dossiers, audiences, étude après l’audience, délibéré, rédaction des décisions…). Les durées maximales sont fixées ailleurs : art. D1423-65 pour l’étude des dossiers, art. D1423-66 pour la rédaction. (Résumé — vérifier le texte intégral et son actualité sur Légifrance avant toute déclaration de vacation.)"},
@@ -1317,14 +1320,16 @@ var REF_TEXTS = [
   {id:"ct-r145417", code:"C. trav. · art. R1454-17", title:"Absence : renvoi en composition restreinte", text:"Dans les cas visés aux articles R. 1454-12 et R. 1454-13, l’affaire est renvoyée à une audience ultérieure du bureau de jugement dans sa composition restreinte. Le greffier avise par tous moyens la partie qui ne l’aura pas été verbalement de la date d’audience."},
   {id:"ct-r145418", code:"C. trav. · art. R1454-18", title:"Date de l’audience de jugement", text:"En l’absence de conciliation ou en cas de conciliation partielle, l’affaire est orientée vers le bureau de jugement approprié au règlement de l’affaire, désigné dans les conditions prévues à l’article L. 1454-1-1, à une date que le président indique aux parties présentes. Le greffier avise par tous moyens les parties qui ne l’auraient pas été verbalement de la date d’audience. Lorsque l’affaire est en état d’être immédiatement jugée et si l’organisation des audiences le permet, l’audience du bureau de jugement peut avoir lieu sur-le-champ."},
   {id:"ct-r145419", code:"C. trav. · art. R1454-19", title:"Mise en état par le bureau de jugement, pièces tardives", text:"Dans les cas où l’affaire est directement portée devant lui ou lorsqu’il s’avère que l’affaire transmise par le bureau de conciliation et d’orientation n’est pas prête à être jugée, le bureau de jugement peut prendre toutes mesures nécessaires à sa mise en état mentionnées à l’article R. 1454-1. A défaut pour les parties de respecter les modalités de communication fixées, le bureau de jugement peut rappeler l’affaire à l’audience, en vue de la juger ou de la radier. Sont écartés des débats les prétentions, moyens et pièces communiqués sans motif légitime après la date fixée pour les échanges et dont la tardiveté porte atteinte aux droits de la défense."},
+  {id:"ct-r1454192", code:"C. trav. · art. R1454-19-2", title:"Dispense de se présenter devant le bureau de jugement", text:"Le bureau de jugement peut, conformément au second alinéa de l’article 446-1 du code de procédure civile, dispenser une partie qui en fait la demande de se présenter à une audience ultérieure. Dans ce cas, le bureau de jugement organise les échanges entre les parties. La communication entre elles est faite par lettre recommandée avec demande d’avis de réception ou par notification entre avocats et il en est justifié auprès du bureau de jugement dans les délais qu’il impartit. A l’issue de la dernière audience, le greffe informe les parties de la date à laquelle le jugement sera rendu."},
   {id:"ct-r1454193", code:"C. trav. · art. R1454-19-3", title:"Après l’ordonnance de clôture", text:"Après l’ordonnance de clôture, aucune conclusion ne peut être déposée ni aucune pièce produite aux débats, à peine d’irrecevabilité prononcée d’office. Sont cependant recevables les demandes en intervention volontaire, les conclusions relatives aux rémunérations échues postérieurement à l’ordonnance de clôture, si leur décompte ne peut faire l’objet d’aucune contestation sérieuse, ainsi que les demandes de révocation de l’ordonnance de clôture. Sont également recevables les conclusions qui tendent à la reprise de l’instance en l’état où celle-ci se trouvait au moment de son interruption."},
   {id:"ct-r1454194", code:"C. trav. · art. R1454-19-4", title:"Révocation (rabat) de l’ordonnance de clôture", text:"L’ordonnance de clôture ne peut être révoquée par le bureau de jugement, d’office ou à la demande des parties et après l’ouverture des débats, que s’il se révèle une cause grave depuis qu’elle a été rendue ; le choix par la partie d’une personne pour l’assister ou la représenter postérieurement à la clôture ne constitue pas, en soi, une cause de révocation. Si une demande en intervention volontaire est formée après la clôture de l’instruction, l’ordonnance de clôture n’est révoquée que si le bureau de jugement ne peut immédiatement statuer sur le tout."},
   {id:"ct-r145429", code:"C. trav. · art. R1454-29", title:"Partage de voix : délai de l’audience", text:"En cas de partage des voix devant le bureau de jugement ou le bureau de conciliation et d’orientation, l’affaire est renvoyée à une audience ultérieure du bureau de jugement. Cette audience, présidée par le juge départiteur, est tenue dans le mois du renvoi. En cas de partage des voix au sein de la formation de référé, l’affaire est renvoyée à une audience présidée par le juge départiteur. Cette audience est tenue sans délai et au plus tard dans les quinze jours du renvoi."},
   {id:"ct-r14711", code:"C. trav. · art. R1471-1", title:"Homologation d’un accord", text:"Les dispositions du livre V du code de procédure civile sont applicables aux différends qui s’élèvent à l’occasion d’un contrat de travail. Par exception, la tentative de conciliation ne peut être déléguée à un conciliateur de justice. Le bureau de conciliation et d’orientation homologue l’accord issu d’un mode de résolution amiable des différends, dans les conditions prévues par les dispositions précitées. Ces dispositions sont applicables à la transaction conclue sans qu’il ait été recouru à une médiation, une conciliation ou une procédure participative. Le bureau de conciliation est alors saisi par la partie la plus diligente ou l’ensemble des parties à la transaction."},
   {id:"ct-r14712", code:"C. trav. · art. R1471-2", title:"Médiation", text:"Le bureau de conciliation et d’orientation ou le bureau de jugement peut, quel que soit le stade de la procédure : 1° Après avoir recueilli l’accord des parties, désigner un médiateur afin de les entendre et de confronter leurs points de vue pour permettre de trouver une solution au litige qui les oppose ; 2° Enjoindre aux parties de rencontrer un médiateur qui les informe sur l’objet et le déroulement de la mesure. L’accord est homologué, selon le cas, par le bureau de conciliation et d’orientation ou le bureau de jugement."},
   {id:"rin13bis", code:"RIN · art. 1.3 bis", title:"Port de la robe par l’avocat", text:"Ainsi qu’il est prévu à l’article 3 de la loi n° 71-1130 du 31 décembre 1971 portant réforme de certaines professions judiciaires et juridiques, les avocats « revêtent dans l’exercice de leurs fonctions judiciaires, le costume de leur profession ». L’avocat ne porte aucun signe distinctif avec sa robe."},
-  {id:"cp4333", code:"C. pén. · art. 433-3", title:"Menaces envers une personne dépositaire de l’autorité publique", text:"Référencé dans le fil rouge à propos des poursuites pénales pour trouble à l’audience. Texte intégral non reproduit ici — consulter Légifrance."},
-  {id:"cp43424", code:"C. pén. · art. 434-24", title:"Outrage à magistrat", text:"Référencé dans le fil rouge à propos de l’outrage à une personne dépositaire de l’autorité publique dans l’exercice de ses fonctions. Texte intégral non reproduit ici — consulter Légifrance."}
+  {id:"cp4333", code:"C. pén. · art. 433-3", title:"Menaces envers un magistrat, un avocat ou une personne dépositaire de l’autorité publique", text:"Punit la menace de commettre un crime ou un délit contre les personnes ou les biens, faite notamment à un magistrat, un avocat ou toute autre personne dépositaire de l’autorité publique, dans l’exercice ou du fait de ses fonctions, lorsque sa qualité est apparente ou connue : trois ans d’emprisonnement et 45 000 euros d’amende. La peine est portée à cinq ans et 75 000 euros pour une menace de mort ou une menace d’atteinte aux biens dangereuse pour les personnes. Les menaces ou violences destinées à obtenir de cette personne qu’elle accomplisse ou s’abstienne d’accomplir un acte de sa fonction sont punies de dix ans et 150 000 euros. (Résumé — voir le texte intégral sur Légifrance.)"},
+  {id:"cp4335", code:"C. pén. · art. 433-5", title:"Outrage envers le greffier", text:"Punit les paroles, gestes, menaces, écrits, images ou envois d’objets de nature à porter atteinte à la dignité de la personne ou au respect dû à sa fonction. Envers une personne chargée d’une mission de service public : 7 500 euros d’amende et travail d’intérêt général. Envers une personne dépositaire de l’autorité publique : un an d’emprisonnement et 15 000 euros d’amende. Les peines sont aggravées lorsque l’outrage est commis en réunion. La qualité à retenir pour le greffier relève du juge pénal. Pour les conseillers, voir l’article 434-24. (Résumé — voir le texte intégral sur Légifrance.)"},
+  {id:"cp43424", code:"C. pén. · art. 434-24", title:"Outrage à un conseiller ou à un magistrat", text:"L’outrage par paroles, gestes ou menaces, par écrits ou images de toute nature non rendus publics ou par l’envoi d’objets quelconques adressé à un magistrat, un juré ou toute personne siégeant dans une formation juridictionnelle dans l’exercice de ses fonctions ou à l’occasion de cet exercice et tendant à porter atteinte à sa dignité ou au respect dû à la fonction dont il est investi est puni d’un an d’emprisonnement et de 15 000 euros d’amende. Si l’outrage a lieu à l’audience d’une cour, d’un tribunal ou d’une formation juridictionnelle, la peine est portée à deux ans d’emprisonnement et à 30 000 euros d’amende."}
 ];
 
 var PHRASES = [
@@ -1335,6 +1340,7 @@ var PHRASES = [
   {phase:"Suspension / reprise", text:"L’audience est suspendue."},
   {phase:"Suspension / reprise", text:"L’audience est reprise."},
   {phase:"Incidents", text:"Le Conseil joint l’incident au fond."},
+  {phase:"Incidents", text:"Le Conseil joint l’incident au fond et invite les parties à conclure sur le fond."},
   {phase:"Discipline", text:"Le public est tenu à une attitude digne. En cas de nouveau trouble, il sera procédé à votre expulsion de la salle."},
   {phase:"Décès d’une partie", text:"Le conseil constate l’interruption de l’instance par le décès de la partie demanderesse (ou défenderesse). Il invite ses ayants droit à la reprendre dans un délai de 12 mois, faute de quoi l’affaire pourra être radiée."},
   {phase:"Décès d’une partie", text:"En application de ses règles déontologiques, et sans être tenu à une obligation de résultat, l’avocat de la partie décédée fera de son mieux pour prévenir les ayants droit."},
@@ -1389,10 +1395,15 @@ var BJ_STEPS = [
     {t:"note", v:"Exemple — si le rôle prévoit : 1. Avocat 5 ans d’ancienneté, 2. Avocat 10 ans d’ancienneté, 3. Partie sans avocat, 4. Avocat venant de Paris — les affaires seront plaidées dans l’ordre : Paris, 10 ans, partie sans avocat, 5 ans."}
   ]},
   {id:"incidents", title:"Incidents in limine litis", blocks:[
-    {t:"p", v:"Lors des plaidoiries, certains incidents peuvent être soulevés par les parties avant plaidoirie : contestation de la compétence du Conseil, non-recevabilité des demandes adverses, etc."},
-    {t:"p", v:"Ces incidents doivent être entendus avant le fond de l’affaire ! Bien qu’il soit possible de prendre une décision sur le champ (se retirer pour délibérer), il est généralement conseillé de joindre l’incident au fond pour bénéficier du temps nécessaire :"},
-    {t:"checklist", v:["Donner la parole aux deux parties sur l’incident soulevé","Annoncer que l’incident sera traité avant dire droit par le Conseil lors du délibéré","Écouter le fond de l’affaire"]},
-    {t:"quote", v:"Le Conseil joint l’incident au fond."}
+    {t:"p", v:"Les parties peuvent soulever des incidents. Tous ne suivent pas la même règle :"},
+    {t:"ul", v:["Exceptions de procédure (incompétence, nullité, sursis à statuer) : à soulever ensemble et avant toute défense au fond. Au-delà, elles sont irrecevables.","Fins de non-recevoir (prescription, défaut de qualité, chose jugée) : elles peuvent être soulevées à tout moment, même en cours de plaidoirie."]},
+    {t:"p", v:"L’incident doit être entendu avant le fond de l’affaire ! Bien qu’il soit possible de prendre une décision sur-le-champ (se retirer pour délibérer), il est généralement conseillé de joindre l’incident au fond pour bénéficier du temps nécessaire :"},
+    {t:"checklist", v:["Donner la parole aux deux parties sur l’incident soulevé","Si la compétence est contestée : inviter les parties à s’expliquer aussi sur le fond","Annoncer que l’incident sera tranché en premier, dans le même jugement","Écouter le fond de l’affaire"]},
+    {t:"quote", v:"Le Conseil joint l’incident au fond."},
+    {t:"p", v:"Si la compétence est contestée, dire plutôt :"},
+    {t:"quote", v:"Le Conseil joint l’incident au fond et invite les parties à conclure sur le fond."},
+    {t:"note", v:"Compétence et fond peuvent être tranchés dans un même jugement, mais par des dispositions distinctes, et après avoir invité les parties à conclure sur le fond si elles ne l’ont pas fait."},
+    {t:"refs", v:["cpc74","cpc78","cpc123"]}
   ]},
   {id:"recusation", title:"La récusation", blocks:[
     {t:"p", v:"La récusation d’un Conseiller de la formation peut être de sa propre initiative ou à la demande d’une partie."},
@@ -1409,12 +1420,12 @@ var BJ_STEPS = [
     {t:"subcase", title:"Rappel à l’ordre", v:["Le président peut appeler au calme ou demander le silence dans la salle."]},
     {t:"subcase", title:"Retrait de la parole", v:["Le président peut ordonner à toute personne dans la salle de se taire."], refs:["cpc439"]},
     {t:"quote", v:"Le public est tenu à une attitude digne. En cas de nouveau trouble, il sera procédé à votre expulsion de la salle."},
-    {t:"p", v:"Le président peut le cas échéant rappeler que perturber une audience est passible de poursuites pénales, tout comme l’outrage à une personne dépositaire de l’autorité publique dans l’exercice de ses fonctions."},
+    {t:"p", v:"Le président peut rappeler que l’outrage et les menaces envers les conseillers ou le greffier sont punis par le code pénal. L’outrage à un conseiller pendant l’audience est puni de deux ans d’emprisonnement et de 30 000 euros d’amende."},
     {t:"refs", v:["cpc439"]},
     {t:"subcase", title:"Expulsion", v:["Le président peut ordonner l’expulsion de toute personne de la salle d’audience. Un bouton permet au greffe de faire venir les agents de sécurité."], refs:["cpc439"]},
-    {t:"subcase", title:"Poursuites pénales", v:["Le président peut demander au Greffe de noter au procès-verbal le comportement ou les déclarations de toute personne dans la salle d’audience. Ce procès-verbal pourra être utilisé dans le cadre de poursuites pénales."], refs:["cp4333","cp43424"]},
+    {t:"subcase", title:"Poursuites pénales", v:["Le président peut demander au Greffe de noter au procès-verbal le comportement ou les déclarations de toute personne dans la salle d’audience. Ce procès-verbal pourra être utilisé dans le cadre de poursuites pénales."], refs:["cp43424","cp4335","cp4333"]},
     {t:"subcase", title:"Amende au public interdite", v:["Le président ne dispose pas du pouvoir d’infliger une amende au public."]},
-    {t:"subcase", title:"Amende aux parties", v:["Le président peut infliger une amende civile à une partie."], refs:["cpc321"]},
+    {t:"subcase", title:"Amende aux parties", v:["Le président ne peut pas infliger seul une amende pendant l’audience. La formation peut, dans son jugement, condamner à une amende civile de 10 000 euros au maximum la partie qui agit en justice de manière dilatoire ou abusive. Un trouble à l’audience ne suffit pas."], refs:["cpc321"]},
     {t:"subcase", title:"Levée de l’audience", v:["Le président doit garantir que la justice s’exerce dans des conditions sereines. Si les conditions ne sont pas réunies, il peut décider de lever l’audience et renvoyer les affaires. À n’utiliser qu’en cas d’impossibilité de poursuivre même après avoir évacué le public."]}
   ]},
   {id:"renvoi", title:"Renvoi", blocks:[
@@ -1861,7 +1872,7 @@ var PRISE_FONCTION_STEPS = [
     items:[
       {id:"pf-p0-1", cat:"formalite", title:"Caler la date avec le greffe", desc:"L’assemblée générale d’élection du président et du vice-président se tient chaque année en janvier. Fixer la date exacte avec le directeur de greffe et bloquer la salle d’audience.", ref:"Art. R1423-13 C. trav."},
       {id:"pf-p0-2", cat:"rdv", title:"Rendez-vous de passation", desc:"Voir avec le président sortant (ou faire le point soi-même en cas de reconduction) : dossiers sensibles, points de vigilance, rythme des audiences, dossiers en attente de départage."},
-      {id:"pf-p0-3", cat:"contact", title:"Contacter le vice-président pressenti", desc:"Convenir de la répartition des tâches et de l’alternance annuelle entre collège salarié et collège employeur.", ref:"Art. R1423-13 C. trav."},
+      {id:"pf-p0-3", cat:"contact", title:"Contacter le vice-président pressenti", desc:"Convenir de la répartition des tâches et de l’alternance annuelle entre collège salarié et collège employeur.", ref:"Art. L1423-4 et L1423-6 C. trav."},
       {id:"pf-p0-4", cat:"rdv", title:"Rendez-vous avec le directeur de greffe", desc:"Préparer l’organisation matérielle de l’assemblée générale et de l’audience solennelle (convocations, salle, procès-verbaux)."},
       {id:"pf-p0-5", cat:"formalite", title:"Prendre connaissance des fiches IGJ", desc:"Consulter les fiches pratiques de l’Inspection générale de la justice utiles à la prise de fonction (organisation, déontologie, points de vigilance)."},
       {id:"pf-p0-6", cat:"formalite", title:"Prendre connaissance des chantiers en cours", desc:"Faire le point avec la présidence sortante sur les dossiers et projets en cours qu’il faudra poursuivre ou clôturer."},
@@ -1879,8 +1890,8 @@ var PRISE_FONCTION_STEPS = [
   {
     id:"pf-p1", title:"Le jour de l’installation", when:"Assemblée générale + audience solennelle",
     items:[
-      {id:"pf-p1-1", cat:"formalite", title:"Assemblée générale d’élection", desc:"Présidée par le doyen d’âge ; scrutin secret par collège, majorité absolue aux deux premiers tours puis relative au troisième. L’assemblée ne doit pas se scinder en deux salles distinctes.", ref:"Art. R1423-13 à R1423-22 C. trav."},
-      {id:"pf-p1-2", cat:"formalite", title:"Procès-verbal transmis sous 48 heures", desc:"Faire établir le procès-verbal de l’assemblée générale (et des assemblées de section) et vérifier son envoi, dans les 48 heures, au premier président de la cour d’appel.", ref:"Art. R1423-13 C. trav."},
+      {id:"pf-p1-1", cat:"formalite", title:"Assemblée générale d’élection", desc:"Présidée par le doyen d’âge ; scrutin secret par collège, majorité absolue aux deux premiers tours puis relative au troisième. L’assemblée ne doit pas se scinder en deux salles distinctes.", ref:"Art. L1423-3, R1423-11 et R1423-12 C. trav."},
+      {id:"pf-p1-2", cat:"formalite", title:"Procès-verbal transmis sous 48 heures", desc:"Faire établir le procès-verbal de l’assemblée générale (et des assemblées de section) et vérifier son envoi, dans les 48 heures, au premier président de la cour d’appel et au procureur général près la cour d’appel.", ref:"Art. R1423-13 C. trav."},
       {id:"pf-p1-3", cat:"rdv", title:"Audience solennelle de janvier", desc:"Rapport d’activité du président sortant, lecture des résultats de l’élection, passation symbolique de la présidence devant l’assemblée."},
       {id:"pf-p1-4", cat:"contact", title:"Informer la cour d’appel", desc:"Signaler officiellement l’installation au premier président de la cour d’appel de Montpellier et au procureur général."},
       {id:"pf-p1-5", cat:"contact", title:"Informer le parquet local", desc:"Prévenir le procureur de la République près le tribunal judiciaire de Béziers de la nouvelle présidence."},
@@ -1919,7 +1930,7 @@ var PRISE_FONCTION_STEPS = [
       {id:"pf-p4-1", cat:"rdv", title:"Points d’étape réguliers avec le greffe", desc:"Réunions périodiques de suivi de l’activité et du budget avec le directeur de greffe."},
       {id:"pf-p4-2", cat:"contact", title:"Lien courant avec la cour d’appel", desc:"Transmission régulière des documents statistiques et des rapports d’activité attendus."},
       {id:"pf-p4-3", cat:"informatique", title:"Maintenance annuelle des accès", desc:"Renouveler les mots de passe, mettre à jour l’annuaire, sauvegarder les dossiers et modèles utilisés par la présidence."},
-      {id:"pf-p4-4", cat:"formalite", title:"Préparer l’alternance suivante", desc:"Anticiper, avant janvier prochain, la passation vers le vice-président dans le cadre de l’alternance annuelle de la présidence.", ref:"Art. R1423-13 C. trav."}
+      {id:"pf-p4-4", cat:"formalite", title:"Préparer l’alternance suivante", desc:"Anticiper, avant janvier prochain, la passation vers le vice-président dans le cadre de l’alternance annuelle de la présidence.", ref:"Art. L1423-4 et L1423-6 C. trav."}
     ]
   }
 ];
@@ -13379,7 +13390,7 @@ var QUIZ_COMMUN = [
   {"id": "ju01", "th": "Jugement", "q": "Le jugement peut-il accorder plus que ce qui est demandé ?", "a": ["Non, jamais", "Oui, si l’équité le commande", "Oui, si la partie est venue sans avocat"], "c": 0, "e": "Le juge se prononce sur tout ce qui est demandé, et seulement sur ce qui est demandé.", "s": "CPC, art. 5", "go": ""},
   {"id": "ju02", "th": "Jugement", "q": "En délibéré, vous découvrez un argument de droit décisif que personne n’a soulevé. Que faites-vous ?", "a": ["Vous invitez d’abord les parties à s’expliquer dessus", "Vous l’appliquez, car le juge connaît le droit", "Vous l’ignorez, car il est trop tard"], "c": 0, "e": "Le juge respecte lui-même le contradictoire. Au besoin, le président ordonne la réouverture des débats.", "s": "CPC, art. 16 et 444", "go": ""},
   {"id": "ju03", "th": "Jugement", "q": "Après la clôture des débats, une partie envoie une note que personne n’a demandée. En principe…", "a": ["elle n’est pas recevable", "elle est jointe au dossier", "elle oblige à rouvrir les débats"], "c": 0, "e": "Une note en délibéré n’est admise que dans des cas limités, notamment à la demande du président.", "s": "CPC, art. 445", "go": ""},
-  {"id": "ju04", "th": "Jugement", "q": "Le jugement ne sera pas prêt à la date annoncée. Que doit faire le président ?", "a": ["Aviser les parties, avec les motifs et la nouvelle date", "Rien, si le retard ne dépasse pas un mois", "Rouvrir les débats"], "c": 0, "e": "Le renvoi du prononcé doit être motivé et la nouvelle date communiquée aux parties.", "s": "CPC, art. 450", "go": ""},
+  {"id": "ju04", "th": "Jugement", "q": "Le jugement ne sera pas prêt à la date annoncée. Que doit faire le président ?", "a": ["Aviser les parties, avec les motifs et la nouvelle date", "Rien, si le retard ne dépasse pas un mois", "Rouvrir les débats"], "c": 0, "e": "Le renvoi du prononcé doit être motivé et la nouvelle date communiquée aux parties.", "s": "C. trav., art. R1454-25 ; CPC, art. 450", "go": ""},
   {"id": "ju05", "th": "Jugement", "q": "Au délibéré, les voix sont partagées. Que se passe-t-il ?", "a": ["L’affaire est reprise sous la présidence du juge départiteur", "La voix du président l’emporte", "La demande est rejetée"], "c": 0, "e": "Il n’y a pas de voix prépondérante : c’est la conséquence du paritarisme. Le code prévoit une reprise dans le délai d’un mois.", "s": "C. trav., art. L1454-2 et R1454-29", "go": ""},
   {"id": "ju06", "th": "Jugement", "q": "Les salaires accordés par un jugement sont exécutoires de droit dans la limite de…", "a": ["9 mois de salaire", "3 mois de salaire", "6 mois de salaire"], "c": 0, "e": "Le calcul se fait sur la moyenne des trois derniers mois, que le jugement doit mentionner.", "s": "C. trav., art. R1454-28", "go": "calculateurs"},
   {"id": "fo01", "th": "Droit du travail", "q": "Un licenciement est nul et le salarié n’est pas réintégré. Son indemnité ne peut être inférieure à…", "a": ["6 mois de salaire", "3 mois de salaire", "12 mois de salaire"], "c": 0, "e": "Le barème ne s’applique pas en cas de nullité, par exemple pour harcèlement ou discrimination.", "s": "C. trav., art. L1235-3-1", "go": "calculateurs"},
@@ -16310,7 +16321,7 @@ function openVacationForm(existing){
      changement de nature ou d’heures. */
   var natureAlertBox = h("div", null);
   form.appendChild(natureAlertBox);
-  var cumulAlertBox = h("div", null);   // plafond journalier des préparations (n° 9), voir updateEntryChecks
+  var cumulAlertBox = h("div", null);   // cumul des préparations du jour (n° 9), voir updateEntryChecks
   form.appendChild(cumulAlertBox);
   /* Dépassement autorisé (choix de l'utilisateur du 19/12/2026, art.
      D1423-65) : au-delà du maximum d'une préparation (y compris le cumul
@@ -16430,8 +16441,8 @@ function openVacationForm(existing){
         cumulAlertBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Dépassement autorisé : "),
           c.dailyCap+" Vous déclarez une autorisation expresse du "+nCur.overrideBy+" ; la mention figurera sur votre relevé.")));
       } else {
-        blocked = true;
-        cumulAlertBox.appendChild(h("div", {class:"banner red holiday-warn"}, h("span", null, h("b", null, "⛔ Plafond journalier : "), c.dailyCap)));
+        warnings++;
+        cumulAlertBox.appendChild(h("div", {class:"banner holiday-warn", role:"status"}, h("span", null, h("b", null, "Autre audience ? "), c.dailyCap)));
       }
     }
     if(authBox){
@@ -16439,7 +16450,7 @@ function openVacationForm(existing){
       var capA = natureCap(nCur);
       var overA = !!(nCur && nCur.overrideBy && ((capA && sA!==null && eA!==null && eA>sA && (eA-sA)>capA.minutes) || c.dailyCap));
       authBox.style.display = overA ? "" : "none";
-      authLabelText.textContent = overA ? "J’ai l’autorisation expresse du "+nCur.overrideBy+" pour ce dépassement (art. D1423-65 du Code du travail)." : "";
+      authLabelText.textContent = overA ? (c.dailyCap ? "Même audience : j’ai" : "J’ai")+" l’autorisation expresse du "+nCur.overrideBy+" pour ce dépassement (art. D1423-65 du Code du travail)." : "";
     }
     if(audienceWarnBox){
       clear(audienceWarnBox);
@@ -16511,9 +16522,10 @@ function openVacationForm(existing){
      et contrôles qui en découlent — demandés le 19/12/2026 :
      - n° 8, chevauchement (bloquant) : deux activités qui se recouvrent ;
        deux vacations qui se suivent (fin = début) restent acceptées ;
-     - n° 9, préparation (bloquant) : cumul par jour et par nature, au plus
-       1 h de « Préparation BJ » et 30 min de « Préparation BCO/référé »
-       (option a ; art. D1423-65 du Code du travail) ;
+     - n° 9, préparation (avertissement depuis le 23/12/2026, choix de
+       l'utilisateur ; bloquant auparavant) : cumul du jour au-delà de 1 h de
+       « Préparation BJ » ou de 30 min de « Préparation BCO/référé », alors
+       que l'art. D1423-65 fixe ce maximum par audience ;
      - n° 12, horaires de travail différents d'une vacation à l'autre le
        même jour (rémunérés, avertissement) ;
      - n° 13, arrivée ou départ déjà déclaré(e) ce jour-là (avertissement).
@@ -16543,10 +16555,13 @@ function openVacationForm(existing){
       if(clash) out.overlap = "cette activité chevauche "+vacShortLabel(clash)+", déjà déclarée ce jour-là.";
       var n = NATURES.filter(function(x){ return x.id===natureSel.value; })[0];
       if(n && n.dailyCap && n.hardCapMinutes!=null && (e-s)<=n.hardCapMinutes){
+        /* 23/12/2026 : l'art. D1423-65 fixe un maximum PAR AUDIENCE, pas par
+           jour. Le cumul du jour n'est donc plus bloquant : il invite à
+           vérifier qu'il s'agit d'une autre audience. */
         var already = others.filter(function(v){ return v.nature===n.id; }).reduce(function(t,v){ return t+(v.minutes||0); }, 0);
         if(already>0 && already+(e-s)>n.hardCapMinutes){
-          out.dailyCap = minutesLabel(already)+" de « "+n.label+" » déjà déclarées le "+frDate(vacationFormDate())+" ; il reste "+minutesLabel(Math.max(0, n.hardCapMinutes-already))
-            +" sur le maximum de "+minutesLabel(n.hardCapMinutes)+" (art. D1423-65 du Code du travail).";
+          out.dailyCap = minutesLabel(already)+" de « "+n.label+" » déjà déclarées le "+frDate(vacationFormDate())+". Le maximum de "+minutesLabel(n.hardCapMinutes)
+            +" vaut pour chaque audience (art. D1423-65 du Code du travail) : vérifiez que cette préparation concerne une autre audience. Pour la même audience, le dépassement exige l’autorisation expresse du "+n.overrideBy+".";
         }
       }
     }
@@ -16833,11 +16848,6 @@ function openVacationForm(existing){
     if(sameDay.overlap){
       toast("Chevauchement : "+sameDay.overlap);
       actStartF.focus();
-      return;
-    }
-    if(sameDay.dailyCap && !authDeclared){
-      toast("Plafond journalier : "+sameDay.dailyCap);
-      actEndF.focus();
       return;
     }
 
@@ -25395,7 +25405,7 @@ renderers["probite-assist"] = function(root){
 var IDCC_SECTION_LABELS = {I:"Industrie", C:"Commerce", A:"Agriculture", D:"Activités diverses"};
 var IDCC_SECTION_BADGES = {I:"blue", C:"amber", A:"green", D:"orange"};
 /* Table des conventions collectives : depuis décembre 2026 (point 13 du
-   contrôle complet), rangée dans data/idcc.json (177 Ko qui n'alourdissent
+   contrôle complet), rangée dans idcc.json (177 Ko qui n'alourdissent
    plus chaque ouverture de l'application), chargée à la première ouverture
    de l'outil puis gardée par le service worker pour le hors-ligne.
    Format inchangé : [IDCC sur 4 caractères, intitulé, lettre de section]. */
@@ -25404,7 +25414,7 @@ var idccDataPromise = null;
 function loadIdccData(){
   if(IDCC_SECTIONS_DATA) return Promise.resolve(IDCC_SECTIONS_DATA);
   if(!idccDataPromise){
-    idccDataPromise = fetch("data/idcc.json").then(function(r){
+    idccDataPromise = fetch("idcc.json").then(function(r){
       if(!r.ok) throw new Error("idcc-"+r.status);
       return r.json();
     }).then(function(d){ IDCC_SECTIONS_DATA = d; return d; }, function(err){ idccDataPromise = null; throw err; });
@@ -25845,8 +25855,8 @@ var PRESCRIPTIONS = [
     depart:"Jour où le salarié a connu ou aurait dû connaître les faits",
     juris:[
       "Indemnité forfaitaire pour travail dissimulé : relève de l’exécution, 2 ans, même si elle naît à la rupture (Cass. soc., 4 septembre 2024).",
-      "Indemnité de requalification d’un CDD : 2 ans ; les rappels de salaire qui en découlent : 3 ans (Cass. soc., 12 février 2025, n° 23-18.876).",
-      "Requalification d’un contrat de VRP en contrat de droit commun : 2 ans (Cass. soc., 18 février 2026, n° 24-18.815).",
+      "Indemnité de requalification d’un CDD : 2 ans ; les rappels de salaire qui en découlent : 3 ans (Cass. soc., 12 février 2025, n° 23-18.876). Si la requalification est fondée sur le motif du recours au CDD, le délai de 2 ans court du terme du contrat ou, si plusieurs CDD se succèdent, du terme du dernier (même arrêt).",
+      "Requalification d’un contrat de VRP en contrat de droit commun : 2 ans à compter de la fin de la relation contractuelle (Cass. soc., 18 février 2026, n° 24-18.815).",
       "Exécution déloyale, préjudice moral lié à l’exécution : 2 ans."
     ]},
   { id:"salaires", label:"Salaires (paiement ou répétition)", months:36, art:"L3245-1 C. trav.",
@@ -25872,7 +25882,8 @@ var PRESCRIPTIONS = [
     depart:"Date de consolidation du dommage",
     juris:[
       "Exclu de L1471-1 : 10 ans à compter de la consolidation du dommage initial ou aggravé.",
-      "Préjudice d’anxiété (exposition à une substance toxique ou nocive) : 10 ans à compter de la consolidation (Cass. ch. mixte, 29 mai 2026, n° 24-17.384)."
+      "Préjudice d’anxiété (exposition à une substance toxique ou nocive) : 10 ans à compter de la consolidation (Cass. ch. mixte, 29 mai 2026, n° 24-17.384 ; Cass. soc., 18 novembre 2026, n° 25-11.390).",
+      "Si seul le préjudice d’anxiété est invoqué, le délai court du jour où le salarié a connu l’exposition, celui qui doit en répondre et les risques encourus, mais jamais avant la fin de l’exposition (mêmes arrêts)."
     ]},
   { id:"rc", label:"Rupture conventionnelle", months:12, art:"L1237-14 C. trav.",
     depart:"Date d’homologation de la convention",
