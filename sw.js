@@ -10,7 +10,7 @@
    manifeste, les icônes, les polices, le filigrane, le logiciel
    Firebase ou la table IDCC (data/idcc.json) changent : la page index.html est toujours revérifiée auprès
    du réseau quand l'appareil est en ligne. */
-var CACHE_NAME = "cph-toolbox-v29";
+var CACHE_NAME = "cph-toolbox-v30";
 var INDEX_KEY = "./index.html";
 var CORE_ASSETS = [
   "./index.html",
