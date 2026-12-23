@@ -4102,6 +4102,7 @@ var USAGE_RUBRIQUES = [
   ["Outils", [
     ["liens-utiles", "Outils et liens (page)"], ["bj", "Présider un BJ"],
     ["calculateurs", "Calculateurs"], ["outil-faute-dirigeant", "Outil faute dirigeant"],
+    ["modeles", "Modèles de rédaction"],
     ["probite-assist", "Probité Assist"], ["idcc-section", "Identification IDCC/Section"],
     ["phrases", "Phrases rituelles"], ["refs", "Textes de référence"],
     ["prise-fonction", "Prise de fonction"], ["pca-urgences", "PCA - Urgences"]
@@ -8434,6 +8435,7 @@ var SCREEN_TITLES = {
   "cph-pca-meteo":"PCA météo", "cph-pca-fiches":"Fiches déplacements",
   "sysadmin-pca":"PCA - Urgences", "sysadmin-pca-contacts":"Contacts d’urgence",
   "quizz":"Prudo’quizz", "sysadmin-quizz":"Questions du quizz",
+  "modeles":"Modèles de rédaction", "sysadmin-modeles":"Modèles de rédaction",
   "sysadmin-panel":"Espace administrateur", "sysadmin-section":"Section administrée",
   "sysadmin-section-members":"Liste de la section", "sysadmin-section-planning":"Planning de la section",
   "sysadmin-section-settings":"Paramètres de la section", "sysadmin-cph-greffiers":"Greffiers du CPH",
@@ -8606,7 +8608,7 @@ var ADMIN_WIDE_SCREENS = [
   "sysadmin-panel", "sysadmin-section", "sysadmin-section-members", "sysadmin-section-planning",
   "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
   "sysadmin-deliberations", "sysadmin-referes-planning",
-  "cph-sections-presidents", "idcc-section", "section-stats", "sysadmin-quizz",
+  "cph-sections-presidents", "idcc-section", "section-stats", "sysadmin-quizz", "sysadmin-modeles",
   /* Espace greffier (20/12/2026, demande explicite de l'utilisateur :
      « Pour les greffiers uniquement, peux tu prévoir un affichage PC
      confortable ? ») — voir renderGreffier*Wide plus bas. */
@@ -9470,6 +9472,11 @@ renderers["sysadmin-panel"] = function(root){
   colAccess.appendChild(h("div", {class:"panel"},
     h("p", {class:"lede", style:"margin:0 0 12px"}, "Relire, ajouter et publier les questions, choisir le thème du moment."),
     h("button", {class:"sheet-btn accent", onclick:openQuizAdmin}, "Gérer les questions")));
+
+  colAccess.appendChild(h("div", {class:"section-title"}, "Modèles de rédaction"));
+  colAccess.appendChild(h("div", {class:"panel"},
+    h("p", {class:"lede", style:"margin:0 0 12px"}, "Ajouter les liens Google Drive des modèles Word, les classer et les publier."),
+    h("button", {class:"sheet-btn accent", onclick:openModelesAdmin}, "Gérer les modèles")));
 
   /* Invitation à la démonstration (demande de l'utilisateur, 14/12/2026) :
      un SMS avec le lien …/?demo, vers un numéro saisi à la main. */
@@ -13693,6 +13700,387 @@ function exportQuizFile(which){
   var a = h("a", {href:URL.createObjectURL(blob), download:"quizz-"+(which==="common" ? "fonds-commun" : "cph")+"-"+todayISO()+".json"});
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+}
+
+/* =================================================================
+   MODÈLES DE RÉDACTION (23/12/2026)
+   ------------------------------------------------------------------
+   Demande de l'utilisateur : un outil où les conseillers retrouvent des
+   trames de rédaction par thème et mot-clé, avec un bouton qui télécharge
+   un .docx. Fichiers hébergés sur Google Drive ; ils doivent se
+   télécharger et ne pas s'ouvrir, pour que l'original ne soit pas écrasé.
+   Choix : tous les conseillers y ont accès ; l'administrateur ajoute les
+   modèles depuis l'application, en collant le lien Drive.
+
+   Protection de l'original : elle tient au partage Drive en « Lecteur »,
+   pas au lien. L'application ne garde que l'identifiant du fichier et
+   fabrique elle-même l'adresse de téléchargement, toujours chez Google :
+   un lien vers un autre site est refusé, à la saisie comme à la lecture.
+
+   Rangement, comme le quizz (aucune règle Firestore à ajouter) :
+   - original : adminPins, chiffré avec la clé de l'administrateur, sous
+     le nom réservé "__modeles__" (une seule liste pour tous les CPH) ;
+   - version publiée : un document par section dans personalBackupsV2,
+     chiffré avec le code de section. Une collection lisible par tous
+     aurait aussi été modifiable par tous (pas de compte dans
+     l'application) : un tiers aurait pu remplacer les fichiers proposés.
+   MODELES_FOURNIS : fiches des trames livrées avec l'application, sans
+   lien. Elles n'apparaissent chez les conseillers qu'une fois le lien
+   collé et la liste publiée. */
+var MODELES_FOURNIS = [
+  {"id": "mr01", "t": "Compétence matérielle", "th": "Compétence", "k": "incompétence matérielle, attribution, contrat de travail, lien de subordination, tribunal judiciaire, juridiction administrative, mieux se pourvoir, exception, appel compétence", "d": "Le conseil est compétent, désigne une autre juridiction, ou renvoie les parties à mieux se pourvoir.", "s": "C. trav., art. L. 1411-1 à L. 1411-4 ; CPC, art. 74 à 84", "f": "01 Competence materielle.docx", "v": "2026-12-23"},
+  {"id": "mr02", "t": "Compétence territoriale", "th": "Compétence", "k": "incompétence territoriale, lieu de travail, domicile du salarié, établissement, télétravail, clause attributive, ressort, siège social", "d": "Exception d’incompétence territoriale : rejet, ou désignation du conseil compétent.", "s": "C. trav., art. R. 1412-1 et R. 1412-4 ; CPC, art. 74, 75, 77 et 80 à 84", "f": "02 Competence territoriale.docx", "v": "2026-12-23"},
+  {"id": "mr03", "t": "Renvoi devant un conseil limitrophe", "th": "Compétence", "k": "article 47, conseiller prud’homme partie, avocat partie, magistrat, auxiliaire de justice, délocalisation, impartialité, ressort limitrophe", "d": "Demande de renvoi fondée sur l’article 47 du CPC, lorsqu’une partie est magistrat ou auxiliaire de justice.", "s": "CPC, art. 47 et 82 ; Cass. soc., 26 novembre 2013, n° 12-11.740 ; Cass. soc., 19 décembre 2018, n° 17-26.376", "f": "03 Renvoi conseil limitrophe.docx", "v": "2026-12-23"},
+  {"id": "mr04", "t": "Désignation de la section compétente", "th": "Ordonnances du président", "k": "section, répartition, IDCC, convention collective, encadrement, commerce, industrie, activités diverses, agriculture, tableau de répartition, président du conseil", "d": "Ordonnance du président du conseil en cas de difficulté de répartition entre sections.", "s": "C. trav., art. L. 1423-1-1, L. 1423-1-2, R. 1423-4, R. 1423-6 et R. 1423-7", "f": "04 Designation de la section.docx", "v": "2026-12-23"},
+  {"id": "mr05", "t": "Ordonnance du BCO : provisions et documents", "th": "Conciliation et mise en état", "k": "bureau de conciliation et d’orientation, BCO, provision, salaire, bulletins de paie, certificat de travail, attestation France Travail, Pôle emploi, astreinte, R1454-14", "d": "Mesures provisoires du bureau de conciliation et d’orientation : provisions, remise de documents, astreinte.", "s": "C. trav., art. R. 1454-14 à R. 1454-16, R. 1234-9, L. 1234-19, D. 1234-6 et L. 3243-2 ; CPCE, art. L. 131-1", "f": "05 Ordonnance BCO provisions et documents.docx", "v": "2026-12-23"},
+  {"id": "mr06", "t": "Exécution provisoire", "th": "Dispositif", "k": "exécution provisoire de droit, facultative, neuf mois, moyenne des trois derniers mois, article 515, R1454-28, requalification CDD, consignation, garantie", "d": "Exécution provisoire de droit et exécution provisoire ordonnée par le conseil.", "s": "C. trav., art. R. 1454-28, R. 1454-14, R. 1245-1 et D. 1251-3 ; CPC, art. 514, 515 et 517", "f": "06 Execution provisoire.docx", "v": "2026-12-23"},
+  {"id": "mr07", "t": "Ordonnance de référé", "th": "Référé", "k": "référé, urgence, provision, contestation sérieuse, trouble manifestement illicite, dommage imminent, salaire impayé, documents de fin de contrat, astreinte, R1455-5, R1455-7", "d": "Trame d’ordonnance : provision, obligation de faire, trouble manifestement illicite, ou absence de référé.", "s": "C. trav., art. R. 1455-5 à R. 1455-11 ; CPC, art. 488, 489, 491 et 514-1 ; C. civ., art. 1353 ; CPCE, art. L. 131-1 et L. 131-3 ; Cass. soc., 27 novembre 2025, n° 23-12.503", "f": "07 Ordonnance de refere.docx", "v": "2026-12-23"},
+  {"id": "mr08", "t": "Rectification d’erreur ou d’omission matérielle", "th": "Après le jugement", "k": "erreur matérielle, omission matérielle, article 462, requête en rectification, faute de frappe, erreur de calcul, saisine d’office, minute", "d": "Jugement rectificatif, sur requête d’une partie ou d’office.", "s": "CPC, art. 462", "f": "08 Rectification erreur materielle.docx", "v": "2026-12-23"},
+  {"id": "mr09", "t": "Caducité : demandeur absent", "th": "Incidents de procédure", "k": "caducité, absence du demandeur, non-comparution, article 468, motif légitime, relevé de caducité, citation caduque, quinze jours", "d": "Le demandeur ne comparaît pas devant le bureau de jugement, sans motif légitime.", "s": "C. trav., art. R. 1454-21 et R. 1454-12 ; CPC, art. 468", "f": "09 Caducite demandeur absent.docx", "v": "2026-12-23"},
+  {"id": "mr10", "t": "Sursis à statuer", "th": "Incidents de procédure", "k": "sursis à statuer, procédure pénale, plainte, le pénal tient le civil en l’état, article 4 code de procédure pénale, question préjudicielle, bonne administration de la justice, article 378", "d": "Sursis dans l’attente d’une décision pénale ou d’une autre juridiction : accord ou refus.", "s": "CPC, art. 74 et 378 à 380-1 ; code de procédure pénale, art. 4", "f": "10 Sursis a statuer.docx", "v": "2026-12-23"}
+];
+var MODELES_RESERVED = "__modeles__";
+var MODELES_CACHE_KEY = "cph_modeles_v1";
+var MODELES_REFRESH_MS = 10*60*1000;
+var MODELES_THEMES = ["Compétence", "Conciliation et mise en état", "Référé", "Incidents de procédure", "Mesures d’instruction", "Rupture du contrat", "Exécution du contrat", "Dispositif", "Après le jugement", "Ordonnances du président"];
+
+/* Lien de partage Drive -> {i: identifiant, g: "doc" (Google Docs) ou
+   "file" (fichier Word déposé), r: clé de ressource éventuelle}. Un .docx
+   ouvert dans l'éditeur Google a une adresse docs.google.com avec
+   « rtpof=true » : c'est bien un fichier, pas un Google Docs. */
+function modeleParseLink(url){
+  var u;
+  try{ u = new URL(String(url||"").trim()); }catch(e){ return null; }
+  if(u.protocol!=="https:" || (u.hostname!=="drive.google.com" && u.hostname!=="docs.google.com")) return null;
+  if(/\/(folders|spreadsheets|presentation|forms|drawings)\b/.test(u.pathname)) return null;
+  var m = u.pathname.match(/\/d\/([A-Za-z0-9_-]+)/), id = m ? m[1] : u.searchParams.get("id");
+  var office = u.searchParams.get("rtpof")==="true" || u.searchParams.get("sd")==="true";
+  return modeleCleanRef({ i:id, g:u.hostname==="docs.google.com" && /\/document\//.test(u.pathname) && !office ? "doc" : "file", r:u.searchParams.get("resourcekey")||"" });
+}
+function modeleCleanRef(r){
+  if(!r || typeof r!=="object" || !/^[A-Za-z0-9_-]{15,120}$/.test(r.i||"")) return null;
+  var out = { i:r.i, g:r.g==="doc" ? "doc" : "file" };
+  if(/^[A-Za-z0-9_-]{5,60}$/.test(r.r||"")) out.r = r.r;
+  return out;
+}
+function modeleDownloadUrl(ref){
+  var rk = ref.r ? "&resourcekey="+ref.r : "";
+  return ref.g==="doc" ? "https://docs.google.com/document/d/"+ref.i+"/export?format=docx"+rk : "https://drive.google.com/uc?export=download&id="+ref.i+rk;
+}
+function modeleShareUrl(ref){
+  return (ref.g==="doc" ? "https://docs.google.com/document/d/"+ref.i+"/edit" : "https://drive.google.com/file/d/"+ref.i+"/view")+(ref.r ? "?resourcekey="+ref.r : "");
+}
+function modeleClean(m){
+  if(!m || typeof m!=="object") return null;
+  function s(v, n){ return typeof v==="string" ? v.trim().slice(0, n) : ""; }
+  if(!s(m.t, 140)) return null;
+  var out = { id:s(m.id, 40).replace(/[^A-Za-z0-9]/g, "") || uid(), t:s(m.t, 140), th:s(m.th, 60) || "Divers", k:s(m.k, 500), d:s(m.d, 400), s:s(m.s, 400) };
+  if(/^\d{4}-\d{2}-\d{2}$/.test(m.v||"")) out.v = m.v;
+  if(s(m.f, 140)) out.f = s(m.f, 140);
+  var ref = modeleCleanRef(m.l);
+  if(ref) out.l = ref;
+  return out;
+}
+function modelesCleanList(list){
+  var seen = {};
+  return (Array.isArray(list) ? list : []).map(modeleClean).filter(function(m){
+    if(!m || seen[m.id]) return false;
+    seen[m.id] = true; return true;
+  });
+}
+function modeleText(m){ return normName([m.t, m.th, m.k, m.d, m.s].join(" ")).replace(/[’']/g, " ").replace(/\b([lrd])\.?\s*(?=\d)/g, "$1"); }
+/* Tous les mots saisis doivent être présents ; « R. 1454-14 », « R1454-14 »
+   et « r 1454-14 » sont équivalents. */
+function modelesFilter(list, query, theme){
+  var words = modeleText({t:query||"", th:"", k:"", d:"", s:""}).split(/\s+/).filter(Boolean);
+  return list.filter(function(m){
+    if(theme && m.th!==theme) return false;
+    var hay = modeleText(m);
+    return words.every(function(w){ return hay.indexOf(w)!==-1; });
+  });
+}
+function modelesThemes(list){
+  var here = {};
+  list.forEach(function(m){ here[m.th] = true; });
+  return MODELES_THEMES.filter(function(t){ return here[t]; }).concat(Object.keys(here).filter(function(t){ return MODELES_THEMES.indexOf(t)===-1; }).sort());
+}
+function modeleDate(iso){ return iso.split("-").reverse().join("/"); }
+/* Textes vérifiés il y a plus d'un an : à signaler. */
+function modeleIsOld(m){
+  if(!m.v) return false;
+  var d = new Date(); d.setFullYear(d.getFullYear()-1);
+  return m.v < d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+/* ---------- Version publiée, sur l'appareil du conseiller ---------- */
+var modelesMem = null; // {code, at, items}
+function modelesCached(){
+  var code = state.sync && state.sync.sectionCode;
+  if(!code) return null;
+  if(!modelesMem || modelesMem.code!==code){
+    modelesMem = null;
+    try{
+      var raw = JSON.parse(localStorage.getItem(MODELES_CACHE_KEY) || "null");
+      if(raw && raw.code===code) modelesMem = { code:code, at:Number(raw.at)||0, items:modelesCleanList(raw.items) };
+    }catch(e){}
+  }
+  return modelesMem;
+}
+var modelesRefreshing = false, modelesError = false;
+function refreshModeles(force){
+  var code = state.sync && state.sync.sectionCode;
+  if(CPH_DEMO || !code || state.sync.revoked || modelesRefreshing) return;
+  if(!syncAvailable() || !window.__fbFirestore.getPersonalBackupV2) return;
+  var c = modelesCached();
+  if(!force && c && Date.now()-c.at < MODELES_REFRESH_MS) return;
+  modelesRefreshing = true;
+  var before = c ? JSON.stringify(c.items) : null, wasError = modelesError;
+  personalBackupDocId(code, MODELES_RESERVED).then(function(id){ return window.__fbFirestore.getPersonalBackupV2(id); }).then(function(env){
+    return env ? decryptPersonalBackupV2(code, env) : null;
+  }).then(function(payload){
+    modelesError = false;
+    if(!state.sync || state.sync.sectionCode!==code) return;
+    modelesMem = { code:code, at:Date.now(), items:modelesCleanList(payload && payload.items).filter(function(m){ return m.l; }) };
+    try{ localStorage.setItem(MODELES_CACHE_KEY, JSON.stringify(modelesMem)); }catch(e){}
+  }).catch(function(err){
+    modelesError = true;
+    if(window.console && console.warn) console.warn("Modèles de rédaction non actualisés :", err);
+  }).then(function(){
+    modelesRefreshing = false;
+    if(modelesError!==wasError || !modelesMem || JSON.stringify(modelesMem.items)!==before) syncRerenderIfShowing(["modeles"]);
+  });
+}
+var modelesUi = { q:"", theme:"" };
+function openModeles(){ modelesUi = { q:"", theme:"" }; modelesError = false; go("modeles"); refreshModeles(false); }
+
+renderers["modeles"] = function(root){
+  var c = modelesCached(), list = CPH_DEMO ? modelesCleanList(MODELES_FOURNIS) : (c ? c.items : []);
+  root.appendChild(h("p", {class:"lede"}, "Des trames Word à compléter. Le bouton télécharge une copie sur votre appareil : l’original n’est jamais modifié."));
+  if(!list.length){
+    var msg = !(state.sync && state.sync.sectionCode) ? "Les modèles s’affichent une fois votre appareil relié à votre section."
+      : (modelesError || (!c && navigator.onLine===false)) ? "Impossible de lire la liste pour le moment. Vérifiez votre connexion."
+      : !c ? "Chargement des modèles…" : "Aucun modèle n’est encore publié pour votre section.";
+    var box = h("div", {class:"init-empty"}, h("p", null, msg));
+    if(modelesError) box.appendChild(h("button", {class:"btn", style:"margin-top:14px", onclick:function(){ refreshModeles(true); }}, "Réessayer"));
+    root.appendChild(box);
+    return;
+  }
+  var search = h("input", {type:"search", id:"mod-search", placeholder:"Mot-clé ou article (ex. provision, R. 1454-14)", "aria-label":"Chercher un modèle", value:modelesUi.q});
+  root.appendChild(h("div", {class:"search-wrap"}, icon("ic-search"), search));
+  var themes = modelesThemes(list);
+  if(modelesUi.theme && themes.indexOf(modelesUi.theme)===-1) modelesUi.theme = "";
+  var chips = h("div", {class:"chip-row", role:"group", "aria-label":"Thèmes", style:"margin-bottom:14px"});
+  var count = h("p", {class:"footnote", role:"status", style:"margin:0 0 8px"});
+  var box2 = h("div", null);
+  if(themes.length>1) root.appendChild(chips);
+  root.appendChild(count); root.appendChild(box2);
+  function draw(){
+    clear(chips); clear(box2);
+    [""].concat(themes).forEach(function(t){
+      var on = modelesUi.theme===t;
+      chips.appendChild(h("button", {type:"button", class:"chip"+(on ? " active" : ""), "aria-pressed":on ? "true" : "false", onclick:function(){
+        modelesUi.theme = t; draw();
+        var a = chips.querySelector(".active"); if(a) a.focus({preventScroll:true});
+      }}, t || "Tous"));
+    });
+    var shown = modelesFilter(list, modelesUi.q, modelesUi.theme);
+    count.textContent = shown.length ? shown.length+" modèle"+(shown.length>1 ? "s" : "") : "Aucun modèle ne correspond.";
+    modelesThemes(shown).forEach(function(t){
+      box2.appendChild(h("div", {class:"section-title"}, t));
+      shown.filter(function(m){ return m.th===t; }).forEach(function(m){ box2.appendChild(modeleCard(m)); });
+    });
+  }
+  search.addEventListener("input", function(){ modelesUi.q = search.value; draw(); });
+  draw();
+  root.appendChild(h("p", {class:"footnote", style:"margin-top:14px"}, "Un modèle aide à rédiger, il ne remplace pas l’analyse du dossier. Vérifiez que les textes cités sont toujours en vigueur."));
+};
+function modeleCard(m){
+  var card = h("div", {class:"panel", style:"margin-bottom:10px"}, h("h3", {style:"font-size:1rem; margin:0 0 4px"}, m.t));
+  if(m.d) card.appendChild(h("p", {style:"font-size:.88rem; line-height:1.5; margin:0 0 6px"}, m.d));
+  if(m.s) card.appendChild(h("p", {class:"footnote", style:"margin:0 0 6px"}, m.s));
+  if(m.v) card.appendChild(h("p", {class:"footnote", style:"margin:0 0 10px"}, "Textes vérifiés le "+modeleDate(m.v)+".",
+    modeleIsOld(m) ? h("span", {class:"badge amber", style:"margin-left:8px"}, "Plus d’un an : à contrôler") : null));
+  var label = "Télécharger (Word)";
+  if(CPH_DEMO || !m.l){
+    card.appendChild(h("button", {type:"button", class:"sheet-btn accent", "aria-label":label+" : "+m.t, onclick:function(){ toast("Démonstration : aucun fichier n’est téléchargé."); }}, label));
+    return card;
+  }
+  /* Nouvel onglet : si Google répond par une page (fichier retiré, partage
+     fermé), l'application reste ouverte derrière. */
+  card.appendChild(h("a", {class:"sheet-btn accent", style:"display:block; text-align:center; text-decoration:none", href:modeleDownloadUrl(m.l), target:"_blank", rel:"noopener noreferrer", "aria-label":label+" : "+m.t,
+    onclick:function(e){ if(navigator.onLine===false){ e.preventDefault(); toast("Vous êtes hors ligne : le téléchargement demande une connexion."); } }}, label));
+  return card;
+}
+
+/* ---------- Gestion (administrateur) ---------- */
+var modelesAdmin = null;
+function openModelesAdmin(){ modelesAdmin = { loaded:false, busy:false, error:false, items:[], removed:[], pub:null, search:"" }; go("sysadmin-modeles"); }
+function modelesMasterId(){ return adminPinsIdV2(adminSessionCode, MODELES_RESERVED, MODELES_RESERVED); }
+/* Même prudence que le quizz : un document illisible est une ERREUR, jamais
+   une liste vide que l'enregistrement suivant écraserait. */
+function loadModelesAdmin(){
+  var ui = modelesAdmin;
+  ui.busy = true; ui.error = false;
+  modelesMasterId().then(function(id){ return window.__fbFirestore.getAdminPinsDoc(id); }).then(function(doc){
+    if(!doc) return { items:MODELES_FOURNIS, removed:[], pub:null };
+    return decryptAdminPinsBlob(adminSessionCode, doc).then(function(o){
+      if(!o || typeof o.modeles!=="string") throw new Error("modeles-master-unreadable");
+      return JSON.parse(o.modeles);
+    });
+  }).then(function(d){
+    ui.items = modelesCleanList(d.items); ui.removed = Array.isArray(d.removed) ? d.removed : []; ui.pub = d.pub||null; ui.loaded = true;
+  }).catch(function(err){
+    if(window.console && console.warn) console.warn("Modèles de rédaction illisibles :", err);
+    ui.error = true;
+  }).then(function(){ ui.busy = false; if(ui===modelesAdmin) syncRerenderIfShowing(["sysadmin-modeles"]); });
+}
+function saveModelesAdmin(patch, msg, done){
+  var ui = modelesAdmin;
+  if(!syncAvailable()){ toast("Connexion indisponible : rien n’a été enregistré."); return Promise.resolve(false); }
+  var data = Object.assign({ items:ui.items, removed:ui.removed, pub:ui.pub }, patch);
+  return Promise.all([modelesMasterId(), encryptAdminPinsBlob(adminSessionCode, {modeles:JSON.stringify(data)})]).then(function(r){
+    if(r[1].ciphertext.length>=200000){ var e = new Error("modeles-too-large"); e.tooLarge = true; throw e; }
+    return window.__fbFirestore.setAdminPinsDoc(r[0], r[1]);
+  }).then(function(){
+    Object.assign(ui, data);
+    if(done) done();
+    if(msg) toast(msg);
+    if(ui===modelesAdmin) syncRerenderIfShowing(["sysadmin-modeles"]);
+    return true;
+  }).catch(function(err){
+    toast(err && err.tooLarge ? "La liste est trop longue pour être enregistrée." : "Échec de l’enregistrement — vérifiez votre connexion.");
+    return false;
+  });
+}
+function modelesPayload(ui){
+  return { v:1, items:ui.items.filter(function(m){ return m.l; }).map(function(m){ var o = Object.assign({}, m); delete o.f; return o; }) };
+}
+function modelesCphs(){ var own = statsOwnCph(); return [own].concat(loadAdminGlobalCphs().filter(function(c){ return c!==own; })); }
+function modelesPrint(ui){ return quizPrint([modelesPayload(ui), modelesCphs()]); }
+function publishModeles(){
+  var ui = modelesAdmin, payload = modelesPayload(ui), print = modelesPrint(ui);
+  if(!syncAvailable()){ toast("Connexion indisponible pour le moment."); return; }
+  ui.busy = true; render("sysadmin-modeles");
+  var sent = 0, failed = [], jobs = [];
+  modelesCphs().forEach(function(cph){ SECTIONS.forEach(function(section){
+    jobs.push(lookupAdminRegistry(adminSessionCode, cph, section).then(function(code){
+      if(!code) return;
+      return Promise.all([personalBackupDocId(code, MODELES_RESERVED), encryptPersonalBackupV2(code, payload)]).then(function(r){
+        return window.__fbFirestore.setPersonalBackupV2(r[0], r[1]);
+      }).then(function(){ sent++; });
+    }).catch(function(){ failed.push(cph+" — "+section); }));
+  }); });
+  Promise.all(jobs).then(function(){
+    ui.busy = false;
+    if(!sent){
+      if(ui===modelesAdmin) syncRerenderIfShowing(["sysadmin-modeles"]);
+      toast(failed.length ? "Échec de la publication — vérifiez votre connexion." : "Aucune section n’est encore dans l’application.");
+      return;
+    }
+    saveModelesAdmin({ pub:{ at:new Date().toISOString(), n:payload.items.length, sections:sent, failed:failed, print:failed.length ? "" : print } },
+      failed.length ? "Publié, sauf pour "+failed.length+" section"+(failed.length>1 ? "s" : "")+"." : "Modèles publiés.").then(function(){ if(ui===modelesAdmin) syncRerenderIfShowing(["sysadmin-modeles"]); });
+    refreshModeles(true);
+  });
+}
+renderers["sysadmin-modeles"] = function(root){
+  if(!adminSessionCode){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Session administrateur expirée."),
+      h("button", {class:"btn", style:"margin-top:14px", onclick:function(){ openAdminCodeGateSheet(function(){ render("sysadmin-modeles"); }); }}, "Saisir la phrase de passe")));
+    return;
+  }
+  if(!modelesAdmin) modelesAdmin = { loaded:false, busy:false, error:false, items:[], removed:[], pub:null, search:"" };
+  var ui = modelesAdmin;
+  if(!ui.loaded){
+    if(!ui.busy && !ui.error){ if(syncAvailable()) loadModelesAdmin(); else ui.error = true; }
+    if(ui.error){
+      root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Impossible de lire la liste enregistrée (connexion ?). Rien n’a été modifié."),
+        h("button", {class:"btn", style:"margin-top:14px", onclick:function(){ ui.error = false; render("sysadmin-modeles"); }}, "Réessayer")));
+      return;
+    }
+    root.appendChild(statsLoadingBox());
+    return;
+  }
+  var ready = modelesPayload(ui).items.length, pub = ui.pub, pending = !pub || pub.print!==modelesPrint(ui);
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:0"}, "Publication"));
+  var p = h("div", {class:"panel"},
+    h("p", {class:"lede", style:"margin:0 0 4px"}, h("b", null, ready+" modèle"+(ready>1 ? "s" : "")+" avec un lien"), " sur "+ui.items.length+". Seuls ceux-là sont publiés."),
+    h("p", {class:"footnote", style:"margin:0 0 4px"}, pub ? "Dernière publication le "+new Date(pub.at).toLocaleDateString("fr-FR")+" : "+pub.n+" modèle"+(pub.n>1 ? "s" : "")+", "+pub.sections+" section"+(pub.sections>1 ? "s" : "")+"."+(pending ? " Des changements ne sont pas encore publiés." : "") : "Rien n’est encore publié : les conseillers voient une liste vide."),
+    h("p", {class:"footnote", style:"margin:0 0 12px"}, "CPH servis : "+modelesCphs().join(", ")+". Republiez quand une nouvelle section rejoint l’application."));
+  if(pub && pub.failed && pub.failed.length) p.appendChild(h("div", {class:"banner"}, h("div", null, "Sections non servies : "+pub.failed.join(", ")+". Publiez à nouveau.")));
+  p.appendChild(h("button", {class:"sheet-btn accent", disabled: ui.busy || (!ready && !pub) ? "disabled" : null, onclick:publishModeles}, ui.busy ? "Publication…" : "Publier pour tous les conseillers"));
+  root.appendChild(p);
+
+  root.appendChild(h("div", {class:"section-title"}, "Partage Google Drive"));
+  root.appendChild(h("div", {class:"panel"}, h("p", {class:"lede", style:"margin:0"}, "Pour chaque fichier : Partager › Accès général › « Tous les utilisateurs disposant du lien » › ", h("b", null, "Lecteur"), ". C’est ce réglage qui empêche de modifier l’original. Pour mettre un modèle à jour, utilisez « Gérer les versions » dans Drive : le lien ne change pas.")));
+
+  root.appendChild(h("div", {class:"section-title"}, "Modèles"));
+  var known = {}; ui.items.forEach(function(m){ known[m.id] = true; }); ui.removed.forEach(function(id){ known[id] = true; });
+  var fresh = modelesCleanList(MODELES_FOURNIS).filter(function(m){ return !known[m.id]; });
+  if(fresh.length) root.appendChild(h("div", {class:"banner"}, h("div", null, "L’application fournit "+fresh.length+" nouvelle"+(fresh.length>1 ? "s" : "")+" fiche"+(fresh.length>1 ? "s" : "")+". ",
+    h("a", {href:"#", onclick:function(e){ e.preventDefault(); saveModelesAdmin({items:ui.items.concat(fresh)}, "Fiches ajoutées. Il reste à coller les liens."); }}, "Les ajouter"))));
+  var search = h("input", {type:"search", placeholder:"Chercher un modèle", "aria-label":"Chercher un modèle", value:ui.search});
+  root.appendChild(h("div", {class:"search-wrap"}, icon("ic-search"), search));
+  var box = h("div", {class:"panel"});
+  root.appendChild(box);
+  function draw(){
+    clear(box);
+    var shown = modelesFilter(ui.items, ui.search, "");
+    if(!shown.length) box.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucun modèle."));
+    modelesThemes(shown).forEach(function(t){ shown.filter(function(m){ return m.th===t; }).forEach(function(m){
+      box.appendChild(h("div", {class:"row-click", onclick:function(){ openModeleForm(m); }},
+        h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, m.t), h("div", {class:"rc-sub"}, m.th+(m.v ? " · vérifié le "+modeleDate(m.v) : ""))),
+        m.l ? (modeleIsOld(m) ? h("span", {class:"badge amber", style:"flex:none"}, "À revoir") : null) : h("span", {class:"badge amber", style:"flex:none"}, "Lien à coller"),
+        icon("ic-chev", "chev")));
+    }); });
+  }
+  search.addEventListener("input", function(){ ui.search = search.value; draw(); });
+  draw();
+  root.appendChild(h("button", {class:"sheet-btn ghost", style:"margin-top:10px", onclick:function(){ openModeleForm(null); }}, "Ajouter un modèle"));
+};
+function openModeleForm(m){
+  var ui = modelesAdmin, f = m || { t:"", th:"", k:"", d:"", s:"", v:todayISO() };
+  function field(label, el, note){ return h("div", {style:"margin-top:12px"}, h("label", {class:"field-label", "for":el.id}, label), el, note ? h("p", {class:"footnote", style:"margin:4px 0 0"}, note) : null); }
+  var link = h("input", {type:"url", id:"mf-l", value:f.l ? modeleShareUrl(f.l) : "", placeholder:"https://drive.google.com/file/d/…"});
+  var t = h("input", {type:"text", id:"mf-t", maxlength:"140", value:f.t});
+  var th = h("input", {type:"text", id:"mf-th", maxlength:"60", list:"mf-themes", value:f.th});
+  var k = h("textarea", {id:"mf-k", rows:"3", maxlength:"500"}); k.value = f.k;
+  var d = h("textarea", {id:"mf-d", rows:"3", maxlength:"400"}); d.value = f.d;
+  var s = h("textarea", {id:"mf-s", rows:"2", maxlength:"400"}); s.value = f.s;
+  var v = h("input", {type:"date", id:"mf-v", value:f.v||""});
+  function readLink(){
+    var raw = link.value.trim();
+    if(!raw) return { ok:true, ref:null };
+    /* Lien inchangé : garder la référence d'origine (type compris). */
+    if(f.l && raw===modeleShareUrl(f.l)) return { ok:true, ref:f.l };
+    var ref = modeleParseLink(raw);
+    if(!ref) toast("Ce lien n’est pas celui d’un document Google Drive.");
+    return { ok:!!ref, ref:ref };
+  }
+  function save(){
+    if(!t.value.trim()){ toast("Donnez un titre au modèle."); return; }
+    if(!th.value.trim()){ toast("Choisissez un thème."); return; }
+    var l = readLink();
+    if(!l.ok) return;
+    var n = modeleClean({ id:m ? m.id : uid(), t:t.value, th:th.value, k:k.value, d:d.value, s:s.value, v:v.value, f:f.f, l:l.ref });
+    saveModelesAdmin({ items:m ? ui.items.map(function(x){ return x.id===m.id ? n : x; }) : ui.items.concat([n]) }, m ? "Modèle modifié. Pensez à publier." : "Modèle ajouté. Pensez à publier.", closeSheet);
+  }
+  openSheet(m ? "Modifier le modèle" : "Nouveau modèle", h("div", null,
+    field("Lien de partage Google Drive", link, f.f ? "Fichier Word à déposer : « "+f.f+" »." : "Fichier Word déposé sur Drive ou Google Docs."),
+    h("button", {type:"button", class:"sheet-btn ghost small", style:"margin-top:8px", onclick:function(){
+      var l = readLink();
+      if(l.ok && !l.ref) toast("Collez d’abord le lien.");
+      if(l.ref) window.open(modeleDownloadUrl(l.ref), "_blank", "noopener");
+    }}, "Tester le téléchargement"),
+    field("Titre", t), field("Thème", th),
+    h("datalist", {id:"mf-themes"}, MODELES_THEMES.map(function(x){ return h("option", {value:x}); })),
+    field("Mots-clés, séparés par des virgules", k), field("À quoi sert ce modèle", d), field("Textes cités", s), field("Textes vérifiés le", v, "Un signalement apparaît au bout d’un an."),
+    h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:save}, "Enregistrer"),
+    m ? h("button", {class:"sheet-btn danger", style:"margin-top:8px", onclick:function(){
+      openSheet("Retirer ce modèle ?", h("div", null, h("p", {class:"lede"}, m.t+". Le fichier reste sur votre Drive."),
+        h("button", {class:"sheet-btn danger", onclick:function(){ saveModelesAdmin({ items:ui.items.filter(function(x){ return x.id!==m.id; }), removed:ui.removed.concat([m.id]) }, "Modèle retiré. Pensez à publier.", closeSheet); }}, "Retirer"),
+        h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler")));
+    }}, "Retirer") : null,
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler")));
 }
 
 /* =================================================================
@@ -26209,6 +26597,15 @@ renderers["liens-utiles"] = function(root){
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Outil faute dirigeant"),
       h("div", {class:"rc-sub"}, "Checklist interactive — responsabilité personnelle du dirigeant")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  /* Modèles de rédaction (23/12/2026, voir le module du même nom). */
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:openModeles},
+    h("div", {class:"ic"}, icon("ic-copy")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Modèles de rédaction"),
+      h("div", {class:"rc-sub"}, "Trames Word à télécharger, par thème et mot-clé")
     ),
     icon("ic-chev", "chev")
   ));
