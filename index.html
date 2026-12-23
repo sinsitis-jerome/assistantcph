@@ -855,6 +855,36 @@
   .st-tab.active{ color:var(--text); border-bottom-color:var(--accent); }
   @media (min-width:1000px){ body.admin-wide .st-tab{ flex:0 0 auto; padding:10px 14px; font-size:.88rem; } }
   .st-grid .aw-table-wrap{ margin-top:10px; }
+  .quick-link .ic{ position:relative; }
+  .quiz-dot{ position:absolute; top:-1px; right:-1px; width:11px; height:11px; border-radius:50%; background:var(--red); border:2px solid var(--panel); }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .quiz-top{ display:flex; justify-content:space-between; align-items:center; font-size:.82rem; color:var(--text-muted); margin-bottom:18px; }
+  .quiz-dots{ display:flex; gap:6px; }
+  .quiz-dots i{ width:20px; height:5px; border-radius:3px; background:var(--divider); }
+  .quiz-dots i.now{ background:var(--accent); } .quiz-dots i.ok{ background:var(--green); } .quiz-dots i.ko{ background:var(--red); }
+  .quiz-theme{ font-size:.82rem; font-weight:600; color:var(--accent); margin-bottom:6px; }
+  .quiz-q{ font-size:1.2rem; line-height:1.35; margin:0 0 18px; }
+  .quiz-answers{ display:grid; gap:10px; }
+  .quiz-a{ display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; text-align:left; min-height:54px; padding:13px 15px; border-radius:12px; border:1.5px solid var(--divider); background:transparent; color:var(--text); font:inherit; font-size:.95rem; line-height:1.35; cursor:pointer; }
+  .quiz-a small{ flex:0 0 auto; font-size:.72rem; font-weight:700; }
+  .quiz-a:disabled{ cursor:default; color:var(--text); opacity:1; }
+  .quiz-a.off:disabled{ color:var(--text-muted); }
+  .quiz-a.ok{ border-color:var(--green); } .quiz-a.ok small{ color:var(--green); }
+  .quiz-a.ko{ border-color:var(--red); } .quiz-a.ko small{ color:var(--red); }
+  @media (hover:hover){ .quiz-a:not(:disabled):hover{ border-color:var(--accent); } }
+  .quiz-fb{ margin-top:18px; font-size:.93rem; line-height:1.5; }
+  .quiz-fb p{ margin:6px 0 0; }
+  .quiz-fb.ok > b{ color:var(--green); } .quiz-fb.ko > b{ color:var(--red); }
+  .quiz-fb .quiz-src, .quiz-src{ font-size:.8rem; color:var(--text-muted); }
+  .quiz-end{ text-align:center; padding:22px 0 20px; }
+  .quiz-end p{ margin:10px auto 0; max-width:34ch; line-height:1.45; }
+  .quiz-score{ font-size:1.5rem; color:var(--text-muted); } .quiz-score b{ font-size:3.4rem; color:var(--accent); font-family:var(--font-mono); }
+  .quiz-recap{ padding:12px 0; border-bottom:1px solid var(--divider); font-size:.9rem; line-height:1.45; } .quiz-recap:last-child{ border-bottom:0; }
+  .quiz-recap b{ display:block; margin-top:3px; }
+  .quiz-ans-row{ display:flex; align-items:center; gap:10px; margin-top:8px; } .quiz-ans-row input[type=radio]{ flex:0 0 22px; width:22px; height:22px; margin:0; } .quiz-ans-row input[type=text]{ flex:1; }
+  .quiz-check, .quiz-pick label{ display:flex; gap:10px; align-items:flex-start; font-size:.92rem; line-height:1.4; cursor:pointer; }
+  .quiz-check{ margin-top:16px; } .quiz-check input, .quiz-pick input{ flex:0 0 20px; width:20px; height:20px; margin:0; }
+  .quiz-pick{ max-height:44vh; overflow:auto; } .quiz-pick label{ padding:9px 0; border-bottom:1px solid var(--divider); } .quiz-pick small{ display:block; color:var(--text-muted); }
   .st-footer{ display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
   .st-footer .sheet-btn{ margin:0; width:auto; }
   .st-kpis{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
@@ -2160,6 +2190,9 @@ var DEFAULT_STATE = {
   /* Code d'accès aux statistiques de tout le CPH, pour son P ou son VP
      (22/12/2026, voir ÉCRAN — STATISTIQUES). */
   cphStatsAccess:{ code:"", linkedAt:null },
+  usagePending:{},
+  /* Quizz : historique du conseiller, sur cet appareil seulement. */
+  quiz:{ r:{}, games:0, best:0, seenRev:0 },
   /* Espace des référés (voir REFERE_SECTION_KEY et module RÉFÉRÉS DU CPH,
      étape 1) — jonction côté référiste, étape 2. Entièrement séparé de
      sync/profile.memberId ci-dessus, qui représentent la section
@@ -2577,6 +2610,28 @@ function migrate(parsed){
       s.greffierAccess.sections = Array.isArray(ga.sections) ? ga.sections.filter(function(x){
         return x && typeof x==="object" && typeof x.name==="string" && typeof x.sectionCode==="string";
       }).map(function(x){ return {name:x.name, sectionCode:x.sectionCode}; }) : [];
+    }
+    /* Compteurs en attente d'envoi : perdus à chaque rechargement jusqu'au
+       23/12/2026, faute d'être relus ici. */
+    if(parsed.usagePending && typeof parsed.usagePending==="object"){
+      Object.keys(parsed.usagePending).forEach(function(m){
+        if(!/^\d{4}-\d{2}$/.test(m) || !parsed.usagePending[m] || typeof parsed.usagePending[m]!=="object") return;
+        Object.keys(parsed.usagePending[m]).forEach(function(k){
+          var n = parsed.usagePending[m][k];
+          if(typeof n!=="number" || !(n>0)) return;
+          if(!s.usagePending[m]) s.usagePending[m] = {};
+          s.usagePending[m][k] = n;
+        });
+      });
+    }
+    if(parsed.quiz && typeof parsed.quiz==="object" && parsed.quiz.r && typeof parsed.quiz.r==="object"){
+      s.quiz.games = Number(parsed.quiz.games)||0;
+      s.quiz.best = Number(parsed.quiz.best)||0;
+      s.quiz.seenRev = Number(parsed.quiz.seenRev)||0;
+      Object.keys(parsed.quiz.r).forEach(function(id){
+        var r = parsed.quiz.r[id];
+        if(Array.isArray(r) && r.length===4) s.quiz.r[id] = r.map(function(n){ return Number(n)||0; });
+      });
     }
     if(parsed.cphStatsAccess && typeof parsed.cphStatsAccess.code==="string"){
       s.cphStatsAccess = { code:parsed.cphStatsAccess.code, linkedAt: typeof parsed.cphStatsAccess.linkedAt==="string" ? parsed.cphStatsAccess.linkedAt : null };
@@ -4057,7 +4112,7 @@ var USAGE_RUBRIQUES = [
     ["referes-planification", "Planning des référés"], ["admin-cph", "Administrer le CPH"]
   ]],
   ["Divers", [
-    ["aide", "Aide — premiers pas"], ["settings", "Réglages"]
+    ["quizz", "Quizz"], ["aide", "Aide — premiers pas"], ["settings", "Réglages"]
   ]]
 ];
 var USAGE_LABELS = {};
@@ -4068,9 +4123,12 @@ function usageMonthKey(d){
   d = d || new Date();
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 }
+/* Rubriques, plus les réponses au quizz (voir module QUIZZ). */
+function isUsageKey(k){ return !!USAGE_LABELS[k] || /^q[nx]_[A-Za-z0-9]{1,40}$/.test(k); }
+function recordUsageCount(key){ recordRubriqueOpen(key); }
 function recordRubriqueOpen(screenId){
   try{
-    if(!USAGE_LABELS[screenId]) return;
+    if(!isUsageKey(screenId)) return;
     if(!state.sync || !state.sync.sectionCode) return;
     if(state.greffierAccess && state.greffierAccess.code) return;
     if(isDesignatedAdmin()) return;
@@ -4095,7 +4153,7 @@ function pushUsageCounts(){
   Object.keys(pending).forEach(function(m){
     Object.keys(pending[m]||{}).forEach(function(k){
       var n = pending[m][k];
-      if(!USAGE_LABELS[k] || !(n>0)) return;
+      if(!isUsageKey(k) || !(n>0)) return;
       if(!delta[m]) delta[m] = {};
       delta[m][k] = n; any = true;
     });
@@ -5742,7 +5800,14 @@ function maybeAutoPullSection(force){
        les mêmes personnes qui siègent). */
     if(result.legacySelfSeats && isSectionOfficerProfile()) rewriteLegacySelfSeats(state.sync.sectionCode, result.cph, result.section);
     var remoteSnapshot = JSON.stringify(result.payload);
-    if(remoteSnapshot===localSnapshot) return; // déjà à jour, rien à faire
+    /* Déjà à jour : c'est aussi une synchronisation réussie. Avant le
+       23/12/2026, rien n'était noté ici : un conseiller qui ouvrait
+       l'application sans nouveauté passait pour jamais connecté, et ses
+       compteurs de rubriques attendaient. */
+    if(remoteSnapshot===localSnapshot){
+      if(JSON.stringify(syncPayloadFromState())===localSnapshot) markSyncDone();
+      return;
+    }
     /* Modification locale faite PENDANT le chargement : on ne l'écrase
        pas — l'envoi automatique qu'elle a déclenché combinera les deux
        (ENVOI SANS ÉCRASEMENT). */
@@ -8368,6 +8433,7 @@ var SCREEN_TITLES = {
   "pca-urgences":"PCA - Urgences", "pca-contacts":"Contacts d’urgence", "pca-procedure":"Procédure",
   "cph-pca-meteo":"PCA météo", "cph-pca-fiches":"Fiches déplacements",
   "sysadmin-pca":"PCA - Urgences", "sysadmin-pca-contacts":"Contacts d’urgence",
+  "quizz":"Prudo’quizz", "sysadmin-quizz":"Questions du quizz",
   "sysadmin-panel":"Espace administrateur", "sysadmin-section":"Section administrée",
   "sysadmin-section-members":"Liste de la section", "sysadmin-section-planning":"Planning de la section",
   "sysadmin-section-settings":"Paramètres de la section", "sysadmin-cph-greffiers":"Greffiers du CPH",
@@ -8540,7 +8606,7 @@ var ADMIN_WIDE_SCREENS = [
   "sysadmin-panel", "sysadmin-section", "sysadmin-section-members", "sysadmin-section-planning",
   "sysadmin-section-settings", "sysadmin-cph-greffiers", "sysadmin-section-presence",
   "sysadmin-deliberations", "sysadmin-referes-planning",
-  "cph-sections-presidents", "idcc-section", "section-stats",
+  "cph-sections-presidents", "idcc-section", "section-stats", "sysadmin-quizz",
   /* Espace greffier (20/12/2026, demande explicite de l'utilisateur :
      « Pour les greffiers uniquement, peux tu prévoir un affichage PC
      confortable ? ») — voir renderGreffier*Wide plus bas. */
@@ -9399,6 +9465,11 @@ renderers["sysadmin-panel"] = function(root){
     colAccess.appendChild(h("div", {class:"section-title"}, "Statistiques"));
     colAccess.appendChild(h("div", {class:"panel"}, h("button", {class:"sheet-btn accent", onclick:openStatistiques}, "Ouvrir les statistiques")));
   }
+
+  colAccess.appendChild(h("div", {class:"section-title"}, "Quizz"));
+  colAccess.appendChild(h("div", {class:"panel"},
+    h("p", {class:"lede", style:"margin:0 0 12px"}, "Relire, ajouter et publier les questions, choisir le thème du moment."),
+    h("button", {class:"sheet-btn accent", onclick:openQuizAdmin}, "Gérer les questions")));
 
   /* Invitation à la démonstration (demande de l'utilisateur, 14/12/2026) :
      un SMS avec le lien …/?demo, vers un numéro saisi à la main. */
@@ -11755,14 +11826,6 @@ renderers["annuaire-cph"] = function(root){
   }
 };
 
-/* Fait clignoter le raccourci "Synchroniser" de l'accueil (voir plus bas)
-   dès l'ouverture de l'application et jusqu'au premier clic dessus —
-   demande explicite de l'utilisateur. Volontairement PAS dans `state`
-   (jamais persisté ni synchronisé) : un simple rechargement de page doit
-   suffire à le faire réapparaître, exactement comme "dès qu'on ouvre
-   l'appli" le suggère, sans navigation exceptionnelle ni geste caché pour
-   le réarmer. */
-var homeSyncPending = true;
 /* Prochaine audience du conseiller (planning de section, référés,
    saisies manuelles — comme « Mon planning », hors délibérés), pour
    l'encart de l'accueil. */
@@ -11910,29 +11973,18 @@ renderers.home = function(root){
     }
     return h("div", {class:"quick-link", onclick:onClick, tabindex:"0",
         onkeydown:function(e){ if(e.key==="Enter") onClick(); }},
-      h("div", {class:"ic"+(opts.pulse ? " warn-blink" : "")}, icon(icon_id)),
-      h("div", {class:"lbl"}, label)
+      h("div", {class:"ic"}, icon(icon_id), opts.dot ? h("span", {class:"quiz-dot"}) : null),
+      h("div", {class:"lbl"}, label, opts.dot ? h("span", {class:"sr-only"}, " — nouveau thème") : null)
     );
   }
-  /* Les 4 raccourcis d'accueil (revue UI, 2026-09) : Synchroniser (nouveau),
-     Annuaire, Planning, Statistiques — « Site web » en est retiré (déplacé
-     dans « Mes activités » ci-dessous, à côté de « Liens utiles »).
-     « Synchroniser » clignote (même style que .warn-blink) dès l'ouverture
-     de l'application et jusqu'au premier clic dessus (homeSyncPending,
-     remis à true par un simple rechargement de page — jamais persisté :
-     demande explicite de l'utilisateur, « clignote dès qu'on ouvre l'appli
-     jusqu'à ce qu'on clique dessus »), sans dépendre du résultat de la
-     récupération elle-même (déjà automatique et silencieuse par ailleurs,
-     voir maybeAutoPullSection) — un simple geste rassurant, pas une
-     obligation fonctionnelle. Réutilise confirmAndPullSection, déjà en
-     place en Réglages (« Forcer une vérification maintenant »), plutôt que
-     de dupliquer la logique de récupération manuelle. */
+  /* Raccourcis d'accueil. « Synchroniser » a été remplacé par « Quizz »
+     (23/12/2026) : la récupération est automatique (maybeAutoPullSection) et
+     reste possible à la main dans Réglages. « Quizz » n'apparaît que si des
+     questions sont publiées — voir quizPlayableBank. */
+  refreshQuizBank();
+  var quizBank = quizPlayableBank();
   var quickLinks = h("div", {class:"quick-links"},
-    quickLinkAction("ic-sync", "Synchroniser", function(){
-      homeSyncPending = false;
-      render("home");
-      confirmAndPullSection("home");
-    }, {pulse: homeSyncPending}),
+    quizBank ? quickLinkAction("ic-question", "Quizz", openQuiz, {dot: quizHasNews(quizBank)}) : null,
     quickLinkAction("ic-users", "Annuaire", function(){ go("annuaire-cph"); }),
     quickLinkAction("ic-calendar", "Mon planning", function(){ go("mon-planning"); }),
     /* Réactivé (chantier statistiques, 2026-09) : la moyenne d'audiences par
@@ -13016,6 +13068,631 @@ function exportSectionStatsCSV(s, sectionName, cphName){
   });
   var base = "statistiques-"+sanitizeFilenamePart(sectionName)+"-"+sanitizeFilenamePart(cphName)+"-"+s.year;
   saveFile(base, "csv", "txt", "﻿"+lines.join("\r\n"));
+}
+
+/* =================================================================
+   QUIZZ (décembre 2026)
+   ------------------------------------------------------------------
+   Demande de l'utilisateur (23/12/2026) : remplacer le raccourci
+   « Synchroniser » de l'accueil par un petit jeu — 5 questions à choix
+   multiples tirées dans une base, une note sur 5 et un commentaire —
+   pour des révisions ludiques et pour faire passer les messages de la
+   présidence. Choix validés : 2 questions sur 5 réservées au « thème du
+   moment » ; une explication sourcée après chaque réponse ; pas de
+   répétition tant que tout n'a pas été vu, sauf les questions ratées ;
+   scores privés, aucun classement ; pour l'administrateur, seulement les
+   questions les plus ratées, anonymes ; écran de gestion réservé à
+   l'administrateur ; un fonds commun et un fonds propre à chaque CPH.
+
+   Règle de prudence : une question n'est proposée aux conseillers que si
+   l'administrateur l'a VALIDÉE puis PUBLIÉE. QUIZ_COMMUN ci-dessous n'est
+   qu'un point de départ : tant que rien n'est publié, le raccourci
+   n'apparaît que chez l'administrateur (essai) et en démonstration.
+   Les questions propres à un CPH ne figurent pas ici : ce fichier est
+   public. Elles sont ajoutées ou importées dans l'écran de gestion.
+
+   Rangement (aucune règle Firestore à ajouter) :
+   - originaux de l'administrateur : adminPins, chiffrés avec sa clé, sous
+     les noms réservés "__quizz__" (un document pour le fonds commun, un
+     par CPH) ;
+   - version publiée : un document par section dans personalBackupsV2
+     (même format : compressé, chiffré avec le code de section), sous
+     l'identifiant tiré du nom réservé "__quizz__" ;
+   - réponses : usageStats, compteurs anonymes "qn_<question>" (réponses)
+     et "qx_<question>" (erreurs), envoyés avec ceux des rubriques. */
+var QUIZ_COMMUN = [
+  {"id": "dl01", "th": "Délais et recours", "q": "Quel est le délai pour faire appel d’un jugement du conseil de prud’hommes ?", "a": ["Un mois à compter de la notification", "Quinze jours à compter de la notification", "Deux mois à compter de la notification"], "c": 0, "e": "Le délai court à partir de la notification du jugement. Pour la partie qui reçoit la lettre recommandée, c’est le jour de la réception qui compte.", "s": "C. trav., art. R1461-1 ; CPC, art. 668", "go": "calculateurs"},
+  {"id": "dl02", "th": "Délais et recours", "q": "Et pour une ordonnance de référé, quel est le délai d’appel ?", "a": ["Quinze jours", "Huit jours", "Un mois"], "c": 0, "e": "Le référé répond à l’urgence : le délai est deux fois plus court que pour un jugement au fond.", "s": "CPC, art. 490", "go": "calculateurs"},
+  {"id": "dl03", "th": "Délais et recours", "q": "De combien de temps dispose un salarié pour contester la rupture de son contrat de travail ?", "a": ["12 mois à compter de la notification de la rupture", "2 ans à compter de la notification de la rupture", "3 ans à compter de la notification de la rupture"], "c": 0, "e": "Le délai de principe est de 12 mois. Attention aux exceptions : une rupture fondée sur un harcèlement moral se prescrit par 5 ans.", "s": "C. trav., art. L1471-1, al. 2", "go": "calculateurs"},
+  {"id": "dl04", "th": "Délais et recours", "q": "Une action qui porte sur l’exécution du contrat de travail se prescrit en principe par…", "a": ["2 ans", "1 an", "5 ans"], "c": 0, "e": "Le délai court du jour où la personne a connu, ou aurait dû connaître, les faits qui lui permettent d’agir. Les salaires suivent une règle à part : 3 ans.", "s": "C. trav., art. L1471-1, al. 1", "go": "calculateurs"},
+  {"id": "dl05", "th": "Délais et recours", "q": "Quel est le délai de prescription d’une demande de rappel de salaire ?", "a": ["3 ans", "1 an", "2 ans"], "c": 0, "e": "Le délai court à chaque date habituelle de paie. Si le contrat est rompu, la demande peut porter sur les 3 années qui précèdent la rupture.", "s": "C. trav., art. L3245-1", "go": "calculateurs"},
+  {"id": "dl06", "th": "Délais et recours", "q": "En matière de discrimination, l’action se prescrit par…", "a": ["5 ans à compter de la révélation de la discrimination", "2 ans à compter des faits", "3 ans à compter de la rupture du contrat"], "c": 0, "e": "La révélation est le moment où la personne dispose des éléments pour apprécier la discrimination. La réparation couvre ensuite tout le préjudice, pendant toute sa durée.", "s": "C. trav., art. L1134-5", "go": "calculateurs"},
+  {"id": "dl07", "th": "Délais et recours", "q": "Un salarié a signé son reçu pour solde de tout compte. Dans quel délai peut-il le dénoncer ?", "a": ["6 mois après la signature", "2 mois après la signature", "12 mois après la signature"], "c": 0, "e": "Passé ce délai, le reçu libère l’employeur, mais seulement pour les sommes qui y sont mentionnées.", "s": "C. trav., art. L1234-20", "go": "calculateurs"},
+  {"id": "dl08", "th": "Délais et recours", "q": "Quel est le délai de péremption de l’instance devant le conseil de prud’hommes ?", "a": ["2 ans", "6 mois", "5 ans"], "c": 0, "e": "L’instance est périmée lorsque aucune des parties n’accomplit de diligence pendant deux ans.", "s": "CPC, art. 386", "go": "calculateurs"},
+  {"id": "dl09", "th": "Délais et recours", "q": "Un délai de procédure expire un samedi. Que se passe-t-il ?", "a": ["Il est reporté au premier jour ouvrable suivant", "Il expire le vendredi qui précède", "Il expire bien le samedi à minuit"], "c": 0, "e": "La règle vaut aussi lorsque le délai expire un dimanche, un jour férié ou un jour chômé.", "s": "CPC, art. 642", "go": "calculateurs"},
+  {"id": "dl10", "th": "Délais et recours", "q": "Jusqu’à quel montant le conseil de prud’hommes statue-t-il en dernier ressort ?", "a": ["5 000 euros", "4 000 euros", "10 000 euros"], "c": 0, "e": "Au-delà, ou si une demande est indéterminée, le jugement peut faire l’objet d’un appel. L’ancien seuil de 4 000 euros ne vaut plus pour les instances introduites depuis le 1er septembre 2020.", "s": "C. trav., art. R1462-1 et D1462-3", "go": ""},
+  {"id": "au01", "th": "Audience", "q": "Qui assure la police de l’audience ?", "a": ["Le président de la formation", "Le greffier", "L’agent de sécurité"], "c": 0, "e": "Tout ce que le président ordonne pour assurer l’ordre de l’audience doit être exécuté immédiatement.", "s": "CPC, art. 438", "go": "bj"},
+  {"id": "au02", "th": "Audience", "q": "Une personne du public refuse de se taire malgré vos rappels à l’ordre. Vous pouvez…", "a": ["La faire expulser de la salle", "Lui infliger une amende civile", "La placer vous-même en garde à vue"], "c": 0, "e": "L’expulsion n’empêche pas d’éventuelles poursuites pénales. Faites noter l’incident par le greffier.", "s": "CPC, art. 439", "go": "bj"},
+  {"id": "au03", "th": "Audience", "q": "Quel est le montant maximal de l’amende civile contre une partie qui agit de manière dilatoire ou abusive ?", "a": ["10 000 euros", "1 500 euros", "3 000 euros"], "c": 0, "e": "L’amende s’ajoute, le cas échéant, aux dommages-intérêts réclamés par l’autre partie. Elle vise une partie, jamais le public.", "s": "CPC, art. 32-1", "go": "refs"},
+  {"id": "au04", "th": "Audience", "q": "Les débats devant le bureau de jugement sont en principe…", "a": ["Publics", "Réservés aux parties et à leurs conseils", "Publics si les deux parties l’acceptent"], "c": 0, "e": "Vérifiez que la porte n’est pas verrouillée : rien ne doit décourager le public d’entrer. La loi prévoit quelques cas de chambre du conseil.", "s": "CPC, art. 22", "go": "bj"},
+  {"id": "au05", "th": "Audience", "q": "À l’audience, qui porte la médaille en bronze doré ?", "a": ["Le président du bureau de jugement", "Tous les conseillers de la formation", "Le conseiller le plus ancien"], "c": 0, "e": "Les autres conseillers portent une médaille en bronze argenté. Le président du conseil porte lui aussi le bronze doré.", "s": "C. trav., art. D1442-25", "go": "refs"},
+  {"id": "au06", "th": "Audience", "q": "Parmi ces personnes, laquelle ne peut pas représenter un salarié devant le conseil ?", "a": ["Un ami du salarié, sans autre qualité", "Un défenseur syndical", "Son concubin, muni d’un pouvoir spécial"], "c": 0, "e": "La liste est limitative : salarié ou employeur de la même branche, défenseur syndical, conjoint, partenaire de PACS ou concubin, avocat.", "s": "C. trav., art. R1453-2", "go": "bj"},
+  {"id": "au07", "th": "Audience", "q": "Une partie sort à l’audience une pièce que son adversaire n’a jamais vue. Quel est votre premier réflexe ?", "a": ["Demander à l’autre partie sa position", "Écarter la pièce sans débat", "Accepter la pièce puisque la procédure est orale"], "c": 0, "e": "Le contradictoire passe avant tout : l’autre partie doit avoir pu préparer sa défense. La formation décide ensuite d’écarter la pièce, de l’admettre ou de renvoyer.", "s": "CPC, art. 15", "go": "bj"},
+  {"id": "au08", "th": "Audience", "q": "Devant le conseil, la procédure est orale. Cela signifie notamment que…", "a": ["les parties peuvent s’en remettre à leurs écrits ou s’expliquer oralement", "les conclusions écrites sont interdites", "seules les conclusions écrites comptent"], "c": 0, "e": "Les observations orales sont notées au dossier ou consignées dans un procès-verbal. Faites noter par le greffier ce qui est essentiel.", "s": "CPC, art. 446-1", "go": "bj"},
+  {"id": "de01", "th": "Déontologie", "q": "Un conseiller est affilié au même syndicat que le salarié demandeur. Ce seul fait est-il une cause de récusation ?", "a": ["Non, le code du travail l’exclut expressément", "Oui, dans tous les cas", "Oui, si l’employeur le demande"], "c": 0, "e": "La seule affiliation syndicale n’est pas un intérêt personnel. En revanche, si l’organisation est elle-même partie au litige, la question du déport se pose.", "s": "C. trav., art. L1457-1", "go": "probite-assist"},
+  {"id": "de02", "th": "Déontologie", "q": "Avant l’audience, un conseiller a donné un avis écrit sur l’affaire. Il…", "a": ["peut être récusé", "peut siéger si l’avis est ancien", "peut siéger s’il ne préside pas"], "c": 0, "e": "L’avis écrit dans l’affaire figure parmi les cinq causes de récusation prévues par le code du travail.", "s": "C. trav., art. L1457-1, 4°", "go": "probite-assist"},
+  {"id": "de03", "th": "Déontologie", "q": "Après le prononcé, une partie vous demande si la décision a été unanime. Vous répondez…", "a": ["que vous ne pouvez rien en dire", "oui ou non, sans donner de noms", "seulement si le jugement est définitif"], "c": 0, "e": "Les conseillers sont tenus au secret des délibérations. Il continue après le prononcé du jugement.", "s": "C. trav., art. L1421-2", "go": ""},
+  {"id": "de04", "th": "Déontologie", "q": "Dans quel délai un conseiller remet-il sa déclaration d’intérêts ?", "a": ["Dans les 6 mois de son installation", "Dans le mois de sa nomination", "À la fin de sa formation initiale"], "c": 0, "e": "La déclaration doit être exhaustive, exacte et sincère.", "s": "C. trav., art. L1421-3", "go": ""},
+  {"id": "pr01", "th": "Preuve", "q": "Une preuve obtenue de manière déloyale doit-elle toujours être écartée ?", "a": ["Non, le juge met en balance les droits en présence", "Oui, toujours", "Non, elle est toujours recevable"], "c": 0, "e": "Elle peut être admise si elle est indispensable à l’exercice du droit à la preuve et si l’atteinte est strictement proportionnée au but poursuivi.", "s": "Cass. ass. plén., 22 déc. 2023, n° 20-20.648", "go": ""},
+  {"id": "pr02", "th": "Preuve", "q": "Harcèlement moral : que doit apporter le salarié ?", "a": ["Des éléments de fait qui laissent supposer un harcèlement", "La preuve complète du harcèlement", "Au moins deux témoignages concordants"], "c": 0, "e": "C’est ensuite à l’employeur de prouver que ses agissements ne sont pas du harcèlement et reposent sur des éléments objectifs.", "s": "C. trav., art. L1154-1", "go": ""},
+  {"id": "pr03", "th": "Preuve", "q": "Le harcèlement moral suppose-t-il une intention de nuire ?", "a": ["Non, il peut être reconnu sans intention", "Oui, elle doit être prouvée", "Oui, mais elle est présumée"], "c": 0, "e": "La loi vise les agissements répétés qui ont pour objet ou pour effet de dégrader les conditions de travail : l’effet suffit.", "s": "C. trav., art. L1152-1 ; Cass. soc., 10 nov. 2009, n° 08-41.497", "go": ""},
+  {"id": "pr04", "th": "Preuve", "q": "Heures supplémentaires : qui doit prouver les heures réalisées ?", "a": ["La preuve est partagée entre les deux parties", "Le salarié seul", "L’employeur seul"], "c": 0, "e": "Le salarié présente des éléments suffisamment précis pour que l’employeur puisse répondre. Le juge forme sa conviction au vu de l’ensemble.", "s": "C. trav., art. L3171-4 ; Cass. soc., 18 mars 2020, n° 18-10.919", "go": ""},
+  {"id": "pr05", "th": "Preuve", "q": "Une partie n’apporte aucune preuve à l’appui de sa demande. Pouvez-vous ordonner une mesure d’instruction pour l’aider ?", "a": ["Non, pas pour suppléer sa carence", "Oui, le juge doit rechercher la vérité", "Oui, si l’autre partie ne s’y oppose pas"], "c": 0, "e": "Une mesure d’instruction suppose que la partie ne dispose pas d’éléments suffisants, mais elle ne remplace jamais ses propres efforts de preuve.", "s": "CPC, art. 146", "go": ""},
+  {"id": "ju01", "th": "Jugement", "q": "Le jugement peut-il accorder plus que ce qui est demandé ?", "a": ["Non, jamais", "Oui, si l’équité le commande", "Oui, si la partie est venue sans avocat"], "c": 0, "e": "Le juge se prononce sur tout ce qui est demandé, et seulement sur ce qui est demandé.", "s": "CPC, art. 5", "go": ""},
+  {"id": "ju02", "th": "Jugement", "q": "En délibéré, vous découvrez un argument de droit décisif que personne n’a soulevé. Que faites-vous ?", "a": ["Vous invitez d’abord les parties à s’expliquer dessus", "Vous l’appliquez, car le juge connaît le droit", "Vous l’ignorez, car il est trop tard"], "c": 0, "e": "Le juge respecte lui-même le contradictoire. Au besoin, le président ordonne la réouverture des débats.", "s": "CPC, art. 16 et 444", "go": ""},
+  {"id": "ju03", "th": "Jugement", "q": "Après la clôture des débats, une partie envoie une note que personne n’a demandée. En principe…", "a": ["elle n’est pas recevable", "elle est jointe au dossier", "elle oblige à rouvrir les débats"], "c": 0, "e": "Une note en délibéré n’est admise que dans des cas limités, notamment à la demande du président.", "s": "CPC, art. 445", "go": ""},
+  {"id": "ju04", "th": "Jugement", "q": "Le jugement ne sera pas prêt à la date annoncée. Que doit faire le président ?", "a": ["Aviser les parties, avec les motifs et la nouvelle date", "Rien, si le retard ne dépasse pas un mois", "Rouvrir les débats"], "c": 0, "e": "Le renvoi du prononcé doit être motivé et la nouvelle date communiquée aux parties.", "s": "CPC, art. 450", "go": ""},
+  {"id": "ju05", "th": "Jugement", "q": "Au délibéré, les voix sont partagées. Que se passe-t-il ?", "a": ["L’affaire est reprise sous la présidence du juge départiteur", "La voix du président l’emporte", "La demande est rejetée"], "c": 0, "e": "Il n’y a pas de voix prépondérante : c’est la conséquence du paritarisme. Le code prévoit une reprise dans le délai d’un mois.", "s": "C. trav., art. L1454-2 et R1454-29", "go": ""},
+  {"id": "ju06", "th": "Jugement", "q": "Les salaires accordés par un jugement sont exécutoires de droit dans la limite de…", "a": ["9 mois de salaire", "3 mois de salaire", "6 mois de salaire"], "c": 0, "e": "Le calcul se fait sur la moyenne des trois derniers mois, que le jugement doit mentionner.", "s": "C. trav., art. R1454-28", "go": "calculateurs"},
+  {"id": "fo01", "th": "Droit du travail", "q": "Un licenciement est nul et le salarié n’est pas réintégré. Son indemnité ne peut être inférieure à…", "a": ["6 mois de salaire", "3 mois de salaire", "12 mois de salaire"], "c": 0, "e": "Le barème ne s’applique pas en cas de nullité, par exemple pour harcèlement ou discrimination.", "s": "C. trav., art. L1235-3-1", "go": "calculateurs"},
+  {"id": "fo02", "th": "Droit du travail", "q": "Licenciement sans cause réelle et sérieuse : quel est le maximum du barème pour 10 ans d’ancienneté ?", "a": ["10 mois de salaire brut", "3 mois de salaire brut", "20 mois de salaire brut"], "c": 0, "e": "Pour 10 ans d’ancienneté, le barème va de 3 à 10 mois. Le maximum de 20 mois concerne les anciennetés les plus longues.", "s": "C. trav., art. L1235-3", "go": "calculateurs"},
+  {"id": "fo03", "th": "Droit du travail", "q": "Un doute subsiste sur la cause réelle et sérieuse du licenciement. À qui profite-t-il ?", "a": ["Au salarié", "À l’employeur", "À aucune des parties : il faut un départage"], "c": 0, "e": "Le juge forme sa conviction au vu des éléments fournis par les parties ; si un doute subsiste, il profite au salarié.", "s": "C. trav., art. L1235-1", "go": ""},
+  {"id": "fo04", "th": "Droit du travail", "q": "L’employeur connaît une faute depuis quatre mois et n’a rien engagé. Peut-il encore la sanctionner ?", "a": ["Non, en principe le délai est de 2 mois", "Oui, le délai est de 6 mois", "Oui, le délai est de 3 ans"], "c": 0, "e": "Le délai court du jour où l’employeur a eu connaissance des faits. Des poursuites pénales engagées dans ce délai changent la règle.", "s": "C. trav., art. L1332-4", "go": ""},
+  {"id": "fo05", "th": "Droit du travail", "q": "Un accord d’entreprise peut-il être moins favorable que l’accord de branche ?", "a": ["Oui, dans les matières où la loi lui donne la primauté", "Non, jamais, en vertu du principe de faveur", "Oui, dans toutes les matières"], "c": 0, "e": "La loi réserve certaines matières à la branche. En dehors d’elles, l’accord d’entreprise l’emporte en principe.", "s": "C. trav., art. L2253-1 à L2253-3", "go": ""},
+  {"id": "pc01", "th": "Procédure", "q": "La contribution de 50 euros n’a pas été payée. Peut-on déclarer aussitôt la demande irrecevable ?", "a": ["Non, le greffe doit d’abord inviter à régulariser sous un mois", "Oui, dès le bureau de conciliation", "Oui, si le défendeur le demande"], "c": 0, "e": "Aucune irrecevabilité ne peut être prononcée sans cette invitation préalable. La contribution est due pour les instances introduites depuis le 1er mars 2026.", "s": "CGI, art. 1635 bis Q", "go": ""},
+  {"id": "pc02", "th": "Procédure", "q": "Le conseil peut-il soulever de lui-même une question prioritaire de constitutionnalité ?", "a": ["Non, seule une partie peut la soulever", "Oui, devant le Conseil constitutionnel", "Oui, devant la cour d’appel"], "c": 0, "e": "La question est posée par une partie dans un écrit distinct et motivé. Si les conditions sont réunies, le conseil la transmet à la Cour de cassation.", "s": "Ordonnance n° 58-1067 du 7 nov. 1958, art. 23-1 et 23-2", "go": ""},
+  {"id": "pc03", "th": "Procédure", "q": "Deux affaires sont jointes. L’une des demandes est prescrite. Quel est l’effet de la jonction ?", "a": ["Aucun : la demande reste prescrite", "La prescription est effacée", "Les deux affaires deviennent prescrites"], "c": 0, "e": "La jonction est une mesure d’administration judiciaire : elle regroupe les affaires sans changer les droits de chacun.", "s": "CPC, art. 367 et 368", "go": "bj"},
+  {"id": "pc04", "th": "Procédure", "q": "Combien de conseillers siègent au bureau de jugement dans sa composition ordinaire ?", "a": ["Quatre : deux salariés et deux employeurs", "Deux : un salarié et un employeur", "Trois : deux assesseurs et un président"], "c": 0, "e": "Le bureau de conciliation et d’orientation compte, lui, un salarié et un employeur. L’égalité entre les deux collèges est la règle partout.", "s": "C. trav., art. L1421-1 et R1423-35", "go": "bj"}
+];
+
+var QUIZ_SIZE = 5, QUIZ_STAR_SLOTS = 2;
+var QUIZ_RESERVED = "__quizz__";
+var QUIZ_CACHE_KEY = "cph_quizz_bank_v1";
+var QUIZ_REFRESH_MS = 6*60*60*1000;
+/* Écrans vers lesquels une explication peut renvoyer. */
+var QUIZ_LINKS = [["","Aucun"],["bj","Présider un BJ"],["calculateurs","Calculateurs"],["refs","Textes de référence"],["phrases","Phrases rituelles"],["probite-assist","Probité Assist"],["vacations","Mes vacations"],["prise-fonction","Prise de fonction"]];
+var QUIZ_COMMENTS = [
+  ["On commence tous quelque part. Les explications ci-dessous sont faites pour ça.","Partie difficile ! Relisez les explications, la prochaine sera meilleure.","Zéro pointé, mais cinq choses apprises : c’est du temps bien employé."],
+  ["Un bon début. Les explications vous donneront une longueur d’avance.","Une de gagnée ! Les autres reviendront vous voir.","Le délibéré a été rude. On rejoue ?"],
+  ["Pas mal, il reste un peu de marge.","Presque la moyenne. Un coup d’œil aux explications et ça passe.","Deux bonnes réponses : l’affaire est renvoyée pour complément."],
+  ["Bien joué, la majorité est acquise.","Bon niveau. Encore deux points à consolider.","Jugement favorable, avec quelques réserves."],
+  ["Très bien ! Une seule vous a échappé.","Excellent niveau, le sans-faute est tout proche.","Quatre sur cinq : la formation est convaincue."],
+  ["Sans faute ! Rien à redire.","Cinq sur cinq : décision rendue à l’unanimité.","Parfait. Vos collègues vont vous demander conseil."]
+];
+
+/* ---------- Données ---------- */
+function quizCleanQuestion(q){
+  if(!q || typeof q!=="object") return null;
+  function s(v, n){ return typeof v==="string" ? v.trim().slice(0, n) : ""; }
+  var a = (Array.isArray(q.a) ? q.a : []).map(function(x){ return s(x, 300); });
+  var right = a[Number(q.c)||0];
+  a = a.filter(Boolean).slice(0, 5);
+  var id = s(q.id, 40).replace(/[^A-Za-z0-9]/g, "");
+  if(!s(q.q, 600) || a.length<2 || !right || a.indexOf(right)===-1) return null;
+  var out = { id:id || uid(), th:s(q.th, 60) || "Divers", q:s(q.q, 600), a:a, c:a.indexOf(right), e:s(q.e, 1200), s:s(q.s, 300),
+    go: QUIZ_LINKS.some(function(l){ return l[0]===q.go; }) ? q.go : "" };
+  if(/^\d{4}-\d{2}-\d{2}$/.test(q.rv||"")) out.rv = q.rv;
+  if(q.ok===true) out.ok = true;
+  return out;
+}
+function quizCleanList(list){
+  var seen = {};
+  return (Array.isArray(list) ? list : []).map(quizCleanQuestion).filter(function(q){
+    if(!q || seen[q.id]) return false;
+    seen[q.id] = true; return true;
+  });
+}
+function quizCleanBank(b){
+  if(!b || typeof b!=="object") return null;
+  var m = b.moment && typeof b.moment==="object" ? b.moment : {};
+  return { qs:quizCleanList(b.qs), moment:{ title: typeof m.title==="string" ? m.title.slice(0,80) : "", rev:Number(m.rev)||0, ids:Array.isArray(m.ids) ? m.ids.map(String) : [] } };
+}
+var quizBankMem = null; // {code, at, bank}
+function quizCachedBank(){
+  var code = state.sync && state.sync.sectionCode;
+  if(!code) return null;
+  if(!quizBankMem || quizBankMem.code!==code){
+    quizBankMem = null;
+    try{
+      var raw = JSON.parse(localStorage.getItem(QUIZ_CACHE_KEY) || "null");
+      if(raw && raw.code===code) quizBankMem = { code:code, at:Number(raw.at)||0, bank:quizCleanBank(raw.bank) };
+    }catch(e){}
+  }
+  return quizBankMem;
+}
+/* Banque jouable sur cet appareil : la version publiée ou, à défaut,
+   pour l'administrateur et la démonstration, les questions fournies. */
+function quizPlayableBank(){
+  var c = quizCachedBank();
+  if(c && c.bank && c.bank.qs.length>=QUIZ_SIZE) return c.bank;
+  if(CPH_DEMO || isDesignatedAdmin()) return { qs:quizCleanList(QUIZ_COMMUN), moment:{title:"", rev:0, ids:[]}, draft:!CPH_DEMO };
+  return null;
+}
+var quizRefreshing = false;
+function refreshQuizBank(force){
+  var code = state.sync && state.sync.sectionCode;
+  if(!code || state.sync.revoked || quizRefreshing || !syncAvailable() || !window.__fbFirestore.getPersonalBackupV2) return;
+  var c = quizCachedBank();
+  if(!force && c && Date.now()-c.at < QUIZ_REFRESH_MS) return;
+  quizRefreshing = true;
+  var before = JSON.stringify(c && c.bank);
+  personalBackupDocId(code, QUIZ_RESERVED).then(function(id){ return window.__fbFirestore.getPersonalBackupV2(id); }).then(function(env){
+    return env ? decryptPersonalBackupV2(code, env) : null;
+  }).then(function(payload){
+    if(!state.sync || state.sync.sectionCode!==code) return;
+    quizBankMem = { code:code, at:Date.now(), bank:quizCleanBank(payload) };
+    try{ localStorage.setItem(QUIZ_CACHE_KEY, JSON.stringify(quizBankMem)); }catch(e){}
+    if(JSON.stringify(quizBankMem.bank)!==before) syncRerenderIfShowing(["home"]);
+  }).catch(function(err){
+    if(window.console && console.warn) console.warn("Questions du quizz non actualisées :", err);
+  }).then(function(){ quizRefreshing = false; });
+}
+function quizHistory(){
+  var q = state.quiz;
+  if(!q || typeof q!=="object" || !q.r || typeof q.r!=="object") q = state.quiz = { r:{}, games:0, best:0, seenRev:0 };
+  return q;
+}
+function quizHasNews(bank){ return !!(bank && bank.moment.title && bank.moment.rev && bank.moment.rev!==quizHistory().seenRev); }
+
+/* ---------- Tirage ---------- */
+function quizShuffle(list){
+  var a = list.slice();
+  for(var i=a.length-1; i>0; i--){ var j = Math.floor(Math.random()*(i+1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+/* hist.r[id] = [fois posée, bonnes réponses, numéro de partie, dernière
+   réponse juste (1) ou non (0)]. Ordre : thème du moment (2 au plus, tant
+   que la question n'a pas été réussie deux fois), une question ratée il y
+   a au moins deux parties, puis des questions jamais vues ; à défaut, les
+   moins vues et les plus anciennes. */
+function drawQuiz(bank, hist){
+  var game = hist.games+1, picked = [], used = {};
+  function rec(q){ return hist.r[q.id] || [0,0,0,1]; }
+  function take(list, n){ list.slice(0, Math.max(0, n)).forEach(function(q){ picked.push(q); used[q.id] = true; }); }
+  function free(){ return quizShuffle(bank.qs.filter(function(q){ return !used[q.id]; })); }
+  function byLeastSeen(a, b){ return rec(a)[0]-rec(b)[0] || rec(a)[2]-rec(b)[2]; }
+  take(free().filter(function(q){ return bank.moment.ids.indexOf(q.id)!==-1 && rec(q)[1]<2; }).sort(byLeastSeen), QUIZ_STAR_SLOTS);
+  take(free().filter(function(q){ var r = rec(q); return r[0]>0 && r[3]===0 && game-r[2]>=2; }), 1);
+  take(free().filter(function(q){ return rec(q)[0]===0; }), QUIZ_SIZE-picked.length);
+  take(free().sort(byLeastSeen), QUIZ_SIZE-picked.length);
+  return quizShuffle(picked);
+}
+
+/* ---------- Partie ---------- */
+var quizGame = null;
+function startQuiz(){
+  var bank = quizPlayableBank();
+  if(!bank){ quizGame = null; return; }
+  var hist = quizHistory();
+  quizGame = { i:0, score:0, over:false, draft:!!bank.draft, title:bank.moment.title,
+    items: drawQuiz(bank, hist).map(function(q){
+      return { q:q, star:bank.moment.ids.indexOf(q.id)!==-1, order:quizShuffle(q.a.map(function(_, i){ return i; })), pick:null };
+    }) };
+  if(bank.moment.rev && hist.seenRev!==bank.moment.rev){ hist.seenRev = bank.moment.rev; saveState(); }
+}
+function openQuiz(){
+  if(!quizGame || quizGame.over) startQuiz();
+  go("quizz");
+}
+function answerQuiz(item, choice){
+  if(item.pick!==null) return;
+  item.pick = choice;
+  var good = choice===item.q.c, hist = quizHistory();
+  if(good) quizGame.score++;
+  var r = hist.r[item.q.id] || [0,0,0,1];
+  hist.r[item.q.id] = [r[0]+1, r[1]+(good?1:0), hist.games+1, good?1:0];
+  if(!quizGame.draft){
+    recordUsageCount("qn_"+item.q.id);
+    if(!good) recordUsageCount("qx_"+item.q.id);
+  }
+  saveState();
+  render("quizz");
+  var next = document.getElementById("quiz-next");
+  if(next) next.focus({preventScroll:true});
+  var fb = document.getElementById("quiz-feedback");
+  if(fb && fb.scrollIntoView) fb.scrollIntoView({block:"nearest"});
+}
+function nextQuiz(){
+  if(quizGame.i < quizGame.items.length-1){ quizGame.i++; }
+  else {
+    var hist = quizHistory();
+    hist.games++;
+    hist.best = Math.max(hist.best||0, quizGame.score);
+    quizGame.over = true;
+    quizGame.comment = quizShuffle(QUIZ_COMMENTS[Math.max(0, Math.min(5, Math.round(quizGame.score*5/quizGame.items.length)))])[0];
+    saveState();
+    pushUsageCounts();
+  }
+  render("quizz");
+  window.scrollTo(0, 0);
+}
+function quizLinkButton(q){
+  var l = QUIZ_LINKS.filter(function(x){ return x[0] && x[0]===q.go; })[0];
+  return l ? h("button", {type:"button", class:"sheet-btn ghost small", style:"margin-top:10px", onclick:function(){ go(l[0]); }}, "Ouvrir : "+l[1]) : null;
+}
+renderers["quizz"] = function(root){
+  if(!quizGame) startQuiz();
+  if(!quizGame || !quizGame.items.length){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Le quizz n’est pas encore disponible pour votre section.")));
+    return;
+  }
+  var g = quizGame;
+  if(g.draft) root.appendChild(h("div", {class:"banner"}, h("div", null, h("b", null, "Essai administrateur. "), "Aucune question n’est encore publiée : vous seul voyez ce jeu.")));
+  if(g.over){ renderQuizEnd(root, g); return; }
+  var item = g.items[g.i], q = item.q, done = item.pick!==null, good = done && item.pick===q.c;
+  /* Pas de fondu quand la réponse s'affiche : la question reste en place. */
+  if(done) root.style.animation = "none";
+  root.appendChild(h("div", {class:"quiz-top"},
+    h("span", null, "Question "+(g.i+1)+" sur "+g.items.length),
+    h("span", {class:"quiz-dots", "aria-hidden":"true"}, g.items.map(function(it, i){
+      return h("i", {class: it.pick!==null ? (it.pick===it.q.c ? "ok" : "ko") : (i===g.i ? "now" : "")});
+    }))));
+  root.appendChild(h("div", {class:"quiz-theme"}, item.star && g.title ? "Thème du moment : "+g.title : q.th));
+  root.appendChild(h("h2", {class:"quiz-q"}, q.q));
+  root.appendChild(h("div", {class:"quiz-answers", role:"group", "aria-label":"Réponses"}, item.order.map(function(ai){
+    var cls = "quiz-a", mark = "";
+    if(done && ai===q.c){ cls += " ok"; mark = "Bonne réponse"; }
+    else if(done && ai===item.pick){ cls += " ko"; mark = "Votre réponse"; }
+    else if(done) cls += " off";
+    return h("button", {type:"button", class:cls, disabled: done ? "disabled" : null, onclick:function(){ answerQuiz(item, ai); }},
+      h("span", null, q.a[ai]), mark ? h("small", null, mark) : null);
+  })));
+  if(done){
+    root.appendChild(h("div", {class:"quiz-fb "+(good ? "ok" : "ko"), id:"quiz-feedback", role:"status"},
+      h("b", null, good ? "Exact." : "Pas tout à fait."),
+      q.e ? h("p", null, q.e) : null,
+      q.s ? h("p", {class:"quiz-src"}, q.s) : null,
+      quizLinkButton(q)));
+    root.appendChild(h("button", {type:"button", id:"quiz-next", class:"sheet-btn accent", style:"margin-top:14px", onclick:nextQuiz},
+      g.i < g.items.length-1 ? "Question suivante" : "Voir mon résultat"));
+  }
+};
+function renderQuizEnd(root, g){
+  var hist = quizHistory(), wrong = g.items.filter(function(it){ return it.pick!==it.q.c; });
+  root.appendChild(h("div", {class:"quiz-end"},
+    h("div", {class:"quiz-score"}, h("b", null, String(g.score)), " / "+g.items.length),
+    h("p", null, g.comment),
+    hist.games>1 ? h("p", {class:"footnote"}, hist.games+" parties jouées · meilleure note : "+hist.best+" / "+QUIZ_SIZE) : null));
+  root.appendChild(h("button", {type:"button", class:"sheet-btn accent", onclick:function(){ startQuiz(); render("quizz"); window.scrollTo(0,0); }}, "Rejouer"));
+  root.appendChild(h("button", {type:"button", class:"sheet-btn ghost", style:"margin-top:8px", onclick:goBack}, "Terminer"));
+  if(wrong.length){
+    root.appendChild(h("div", {class:"section-title"}, "À retenir"));
+    root.appendChild(h("div", {class:"panel"}, wrong.map(function(it){
+      return h("div", {class:"quiz-recap"}, h("div", null, it.q.q), h("b", null, it.q.a[it.q.c]), it.q.s ? h("div", {class:"quiz-src"}, it.q.s) : null);
+    })));
+  }
+  root.appendChild(h("p", {class:"footnote", style:"margin-top:14px"}, "Votre note reste sur cet appareil : personne d’autre ne la voit."));
+}
+
+/* =================================================================
+   QUIZZ — GESTION DES QUESTIONS (administrateur)
+   ================================================================= */
+var quizAdmin = null;
+function newQuizAdmin(cph){ return { cph:cph, tab:"common", filter:"all", search:"", loaded:false, error:null, common:null, local:null, stats:null, busy:false }; }
+function quizMasterId(cph){ return adminPinsIdV2(adminSessionCode, cph || QUIZ_RESERVED, QUIZ_RESERVED); }
+/* Un document présent mais illisible est une ERREUR, jamais « vide » :
+   l'enregistrement suivant effacerait toutes les questions. */
+function quizReadMaster(cph){
+  return quizMasterId(cph).then(function(id){ return window.__fbFirestore.getAdminPinsDoc(id); }).then(function(doc){
+    if(!doc) return null;
+    return decryptAdminPinsBlob(adminSessionCode, doc).then(function(o){
+      if(!o || typeof o.bank!=="string") throw new Error("quiz-master-unreadable");
+      return JSON.parse(o.bank);
+    });
+  });
+}
+function quizWriteMaster(cph, data){
+  return Promise.all([quizMasterId(cph), encryptAdminPinsBlob(adminSessionCode, {bank:JSON.stringify(data)})]).then(function(r){
+    if(r[1].ciphertext.length>=200000){ var e = new Error("quiz-too-large"); e.tooLarge = true; throw e; }
+    return window.__fbFirestore.setAdminPinsDoc(r[0], r[1]);
+  });
+}
+function loadQuizAdmin(){
+  var ui = quizAdmin;
+  ui.busy = true; ui.error = null;
+  Promise.all([quizReadMaster(null), quizReadMaster(ui.cph)]).then(function(r){
+    var c = r[0], l = r[1] || {}, m = l.moment || {};
+    ui.common = c ? { qs:quizCleanList(c.qs), removed:Array.isArray(c.removed) ? c.removed : [] } : { qs:quizCleanList(QUIZ_COMMUN), removed:[] };
+    ui.local = { qs:quizCleanList(l.qs), moment:{ title:m.title||"", rev:Number(m.rev)||0, ids:Array.isArray(m.ids) ? m.ids : [] }, pub:l.pub||null };
+    ui.loaded = true;
+  }).catch(function(err){
+    if(window.console && console.warn) console.warn("Questions du quizz illisibles :", err);
+    ui.error = "read";
+  }).then(function(){
+    ui.busy = false;
+    if(ui===quizAdmin) syncRerenderIfShowing(["sysadmin-quizz"]);
+  });
+}
+/* Enregistre l'original, puis seulement ensuite met l'écran à jour : en
+   cas d'échec, l'écran montre toujours ce qui est réellement enregistré. */
+function saveQuizAdmin(which, data, msg, done){
+  var ui = quizAdmin;
+  if(!syncAvailable()){ toast("Connexion indisponible : rien n’a été enregistré."); return; }
+  quizWriteMaster(which==="common" ? null : ui.cph, data).then(function(){
+    ui[which] = data;
+    if(done) done();
+    if(msg) toast(msg);
+    if(ui===quizAdmin) syncRerenderIfShowing(["sysadmin-quizz"]);
+  }).catch(function(err){ toast(err && err.tooLarge ? "Trop de questions pour ce fonds : supprimez-en avant d’enregistrer." : "Échec de l’enregistrement — vérifiez votre connexion."); });
+}
+function quizToPublish(ui){
+  var qs = ui.common.qs.concat(ui.local.qs).filter(function(q){ return q.ok; }).map(function(q){
+    return { id:q.id, th:q.th, q:q.q, a:q.a, c:q.c, e:q.e, s:q.s, go:q.go };
+  });
+  var ids = ui.local.moment.ids.filter(function(id){ return qs.some(function(q){ return q.id===id; }); });
+  return { v:1, qs:qs, moment:{ title:ui.local.moment.title, rev:ui.local.moment.rev, ids:ids } };
+}
+function quizPrint(payload){
+  var s = JSON.stringify(payload), x = 5381;
+  for(var i=0;i<s.length;i++) x = ((x*33) ^ s.charCodeAt(i)) >>> 0;
+  return x.toString(36)+"-"+s.length;
+}
+function publishQuiz(){
+  var ui = quizAdmin, payload = quizToPublish(ui);
+  if(payload.qs.length<QUIZ_SIZE){ toast("Validez au moins "+QUIZ_SIZE+" questions avant de publier."); return; }
+  if(!syncAvailable()){ toast("Connexion indisponible pour le moment."); return; }
+  ui.busy = true; render("sysadmin-quizz");
+  var sent = [], failed = [], absent = [];
+  Promise.all(SECTIONS.map(function(section){
+    return lookupAdminRegistry(adminSessionCode, ui.cph, section).then(function(code){
+      if(!code){ absent.push(section); return; }
+      return Promise.all([personalBackupDocId(code, QUIZ_RESERVED), encryptPersonalBackupV2(code, payload)]).then(function(r){
+        return window.__fbFirestore.setPersonalBackupV2(r[0], r[1]);
+      }).then(function(){ sent.push(section); });
+    }).catch(function(){ failed.push(section); });
+  })).then(function(){
+    ui.busy = false;
+    if(!sent.length){
+      render("sysadmin-quizz");
+      toast(failed.length ? "Échec de la publication — vérifiez votre connexion." : "Aucune section de ce CPH n’est encore dans l’application.");
+      return;
+    }
+    var data = Object.assign({}, ui.local, { pub:{ at:new Date().toISOString(), n:payload.qs.length, print: failed.length ? "" : quizPrint(payload), failed:failed } });
+    saveQuizAdmin("local", data, failed.length ? "Publié, sauf : "+failed.join(", ")+"." : "Quizz publié : "+payload.qs.length+" questions.");
+    refreshQuizBank(true);
+  });
+}
+function loadQuizStats(){
+  var ui = quizAdmin;
+  ui.stats = "loading"; render("sysadmin-quizz");
+  Promise.all(SECTIONS.map(function(section){
+    return lookupAdminRegistry(adminSessionCode, ui.cph, section).then(function(code){ return code ? window.__fbFirestore.getUsageStatsDoc(code) : null; });
+  })).then(function(docs){
+    var tot = {};
+    docs.forEach(function(d){
+      var months = (d && d.months) || {};
+      Object.keys(months).forEach(function(m){ Object.keys(months[m]||{}).forEach(function(k){
+        if(!/^q[nx]_/.test(k)) return;
+        var id = k.slice(3);
+        if(!tot[id]) tot[id] = {n:0, x:0};
+        tot[id][k.charAt(1)] += Number(months[m][k])||0;
+      }); });
+    });
+    ui.stats = tot;
+  }).catch(function(){ ui.stats = "error"; }).then(function(){ if(ui===quizAdmin) syncRerenderIfShowing(["sysadmin-quizz"]); });
+}
+function openQuizAdmin(){
+  quizAdmin = newQuizAdmin((quizAdmin && quizAdmin.cph) || statsOwnCph());
+  go("sysadmin-quizz");
+}
+renderers["sysadmin-quizz"] = function(root){
+  if(!adminSessionCode){
+    root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Session administrateur expirée."),
+      h("button", {class:"btn", style:"margin-top:14px", onclick:function(){ openAdminCodeGateSheet(function(){ render("sysadmin-quizz"); }); }}, "Saisir la phrase de passe")));
+    return;
+  }
+  if(!quizAdmin) quizAdmin = newQuizAdmin(statsOwnCph());
+  var ui = quizAdmin;
+  if(!ui.loaded){
+    if(ui.error){
+      root.appendChild(h("div", {class:"init-empty"}, h("p", null, "Impossible de lire les questions enregistrées (connexion ?). Rien n’a été modifié."),
+        h("button", {class:"btn", style:"margin-top:14px", onclick:function(){ ui.error = null; render("sysadmin-quizz"); }}, "Réessayer")));
+      return;
+    }
+    if(!ui.busy){
+      if(!syncAvailable()) ui.error = "read"; else loadQuizAdmin();
+      if(ui.error){ render("sysadmin-quizz"); return; }
+    }
+    root.appendChild(statsLoadingBox());
+    return;
+  }
+  var all = ui.common.qs.concat(ui.local.qs), okCount = all.filter(function(q){ return q.ok; }).length;
+  var today = todayISO(), payload = quizToPublish(ui), pub = ui.local.pub;
+  var pending = !pub || pub.print!==quizPrint(payload);
+
+  /* CPH */
+  var own = statsOwnCph(), cphs = [own].concat(loadAdminGlobalCphs().filter(function(c){ return c!==own; }));
+  if(cphs.length>1){
+    var cphSel = h("select", {id:"qz-cph", onchange:function(){ quizAdmin = newQuizAdmin(cphSel.value); render("sysadmin-quizz"); }},
+      cphs.map(function(c){ return h("option", {value:c, selected:c===ui.cph ? "selected" : null}, c); }));
+    root.appendChild(h("div", {style:"margin-bottom:14px"}, h("label", {class:"field-label", "for":"qz-cph"}, "CPH"), cphSel));
+  }
+
+  /* Publication */
+  root.appendChild(h("div", {class:"section-title", style:"margin-top:0"}, "Publication"));
+  var pubPanel = h("div", {class:"panel"},
+    h("p", {class:"lede", style:"margin:0 0 4px"}, h("b", null, okCount+" question"+(okCount>1?"s":"")+" validée"+(okCount>1?"s":"")), " sur "+all.length+". Seules les questions validées sont publiées."),
+    h("p", {class:"footnote", style:"margin:0 0 12px"}, pub ? "Dernière publication le "+new Date(pub.at).toLocaleDateString("fr-FR")+" ("+pub.n+" questions)."+(pending ? " Des changements ne sont pas encore publiés." : "")
+      : "Rien n’est encore publié : les conseillers ne voient pas le quizz."));
+  if(pub && pub.failed && pub.failed.length) pubPanel.appendChild(h("div", {class:"banner"}, h("div", null, "Sections non servies : "+pub.failed.join(", ")+". Publiez à nouveau.")));
+  pubPanel.appendChild(h("button", {class:"sheet-btn accent", disabled: ui.busy ? "disabled" : null, onclick:publishQuiz}, ui.busy ? "Publication…" : "Publier pour le CPH de "+ui.cph));
+  root.appendChild(pubPanel);
+
+  /* Thème du moment */
+  var mo = ui.local.moment, starCount = payload.moment.ids.length;
+  root.appendChild(h("div", {class:"section-title"}, "Thème du moment"));
+  root.appendChild(h("div", {class:"panel"},
+    h("p", {class:"lede", style:"margin:0 0 10px"}, mo.title ? h("b", null, mo.title) : "Aucun thème choisi.", mo.title ? " — "+starCount+" question"+(starCount>1?"s":"")+" mise"+(starCount>1?"s":"")+" en avant." : ""),
+    h("p", {class:"footnote", style:"margin:0 0 10px"}, "Deux questions sur cinq sont prises dans ce thème. Une pastille signale chaque nouveau thème sur l’accueil."),
+    h("button", {class:"sheet-btn ghost", onclick:openQuizMomentSheet}, mo.title ? "Changer le thème" : "Choisir un thème")));
+
+  /* Questions les plus ratées */
+  root.appendChild(h("div", {class:"section-title"}, "Questions les plus ratées"));
+  var stPanel = h("div", {class:"panel"});
+  if(ui.stats && typeof ui.stats==="object"){
+    var rows = all.filter(function(q){ return ui.stats[q.id] && ui.stats[q.id].n>=3; }).map(function(q){ var t = ui.stats[q.id]; return {q:q, n:t.n, p:t.x/t.n}; })
+      .sort(function(a,b){ return b.p-a.p || b.n-a.n; }).slice(0,10);
+    if(!rows.length) stPanel.appendChild(h("p", {class:"lede", style:"margin:0"}, "Pas encore assez de réponses (au moins trois par question)."));
+    rows.forEach(function(r){
+      stPanel.appendChild(h("div", {class:"info-row"}, h("div", {class:"info-label"}, r.q.q), h("div", {class:"info-value"}, statsPct(r.p*r.n, r.n)+" d’erreurs ("+r.n+" réponses)")));
+    });
+  } else {
+    stPanel.appendChild(h("p", {class:"footnote", style:"margin:0 0 10px"}, ui.stats==="error" ? "Lecture impossible pour le moment." : "Compteurs anonymes, toutes sections du CPH réunies : personne ne peut savoir qui a répondu quoi."));
+    stPanel.appendChild(h("button", {class:"sheet-btn ghost", disabled: ui.stats==="loading" ? "disabled" : null, onclick:loadQuizStats}, ui.stats==="loading" ? "Chargement…" : "Afficher"));
+  }
+  root.appendChild(stPanel);
+
+  /* Questions */
+  root.appendChild(h("div", {class:"section-title"}, "Questions"));
+  root.appendChild(h("div", {class:"st-tabs", role:"group", "aria-label":"Fonds de questions"}, [["common","Fonds commun ("+ui.common.qs.length+")"],["local","CPH de "+ui.cph+" ("+ui.local.qs.length+")"]].map(function(t){
+    return h("button", {type:"button", class:"st-tab"+(ui.tab===t[0] ? " active" : ""), "aria-pressed": ui.tab===t[0] ? "true" : "false", onclick:function(){ ui.tab = t[0]; render("sysadmin-quizz"); }}, t[1]);
+  })));
+  if(ui.tab==="common"){
+    var known = {}; ui.common.qs.forEach(function(q){ known[q.id] = true; }); ui.common.removed.forEach(function(id){ known[id] = true; });
+    var fresh = quizCleanList(QUIZ_COMMUN).filter(function(q){ return !known[q.id]; });
+    if(fresh.length) root.appendChild(h("div", {class:"banner"}, h("div", null, "L’application fournit "+fresh.length+" nouvelle"+(fresh.length>1?"s":"")+" question"+(fresh.length>1?"s":"")+". ",
+      h("a", {href:"#", onclick:function(e){ e.preventDefault(); saveQuizAdmin("common", Object.assign({}, ui.common, {qs:ui.common.qs.concat(fresh)}), "Questions ajoutées, à valider."); }}, "Les ajouter"))));
+  }
+  var filters = [["all","Toutes"],["todo","À valider"],["ok","Validées"],["star","Thème du moment"],["old","À revoir"]];
+  root.appendChild(h("div", {class:"chip-row", style:"margin-bottom:10px"}, filters.map(function(f){
+    return h("button", {type:"button", class:"chip"+(ui.filter===f[0] ? " active" : ""), "aria-pressed": ui.filter===f[0] ? "true" : "false", onclick:function(){ ui.filter = f[0]; render("sysadmin-quizz"); }}, f[1]);
+  })));
+  var search = h("input", {type:"text", placeholder:"Chercher dans les questions", "aria-label":"Chercher dans les questions", value:ui.search});
+  root.appendChild(search);
+  var listBox = h("div", {class:"panel", style:"margin-top:10px"});
+  root.appendChild(listBox);
+  function drawList(){
+    clear(listBox);
+    var needle = normName(ui.search);
+    var shown = ui[ui.tab].qs.filter(function(q){
+      if(ui.filter==="todo" && q.ok) return false;
+      if(ui.filter==="ok" && !q.ok) return false;
+      if(ui.filter==="star" && mo.ids.indexOf(q.id)===-1) return false;
+      if(ui.filter==="old" && !(q.rv && q.rv<=today)) return false;
+      return !needle || normName([q.q, q.th, q.s, q.a.join(" ")].join(" ")).indexOf(needle)!==-1;
+    });
+    if(!shown.length) listBox.appendChild(h("p", {class:"lede", style:"margin:0"}, "Aucune question."));
+    shown.forEach(function(q){
+      var tags = [q.th, q.ok ? "validée" : "à valider"];
+      if(mo.ids.indexOf(q.id)!==-1) tags.push("thème du moment");
+      if(q.rv && q.rv<=today) tags.push("à revoir");
+      function open(){ openQuizQuestionForm(ui.tab, q); }
+      listBox.appendChild(h("div", {class:"row-click", tabindex:"0", onclick:open, onkeydown:function(e){ if(e.key==="Enter") open(); }},
+        h("div", {class:"rc-main"}, h("div", {class:"rc-title"}, q.q), h("div", {class:"rc-sub"}, tags.join(" · "))),
+        icon("ic-chev", "chev")));
+    });
+  }
+  search.addEventListener("input", function(){ ui.search = search.value; drawList(); });
+  drawList();
+
+  var acts = h("div", {class:"st-footer"});
+  acts.appendChild(h("button", {class:"sheet-btn ghost small", onclick:function(){ openQuizQuestionForm(ui.tab, null); }}, "Ajouter une question"));
+  var todo = ui[ui.tab].qs.filter(function(q){ return !q.ok; }).length;
+  if(todo) acts.appendChild(h("button", {class:"sheet-btn ghost small", onclick:function(){ openQuizValidateAll(ui.tab, todo); }}, "Tout valider ("+todo+")"));
+  var file = h("input", {type:"file", accept:".json,application/json", style:"display:none", onchange:function(){ if(file.files[0]) importQuizFile(ui.tab, file.files[0]); file.value = ""; }});
+  acts.appendChild(file);
+  acts.appendChild(h("button", {class:"sheet-btn ghost small", onclick:function(){ file.click(); }}, "Importer un fichier"));
+  if(ui[ui.tab].qs.length) acts.appendChild(h("button", {class:"sheet-btn ghost small", onclick:function(){ exportQuizFile(ui.tab); }}, "Exporter"));
+  root.appendChild(acts);
+};
+function openQuizValidateAll(which, n){
+  openSheet("Tout valider", h("div", null,
+    h("p", {class:"lede"}, "Vous confirmez avoir relu "+(n>1 ? "ces "+n+" questions" : "cette question")+" et "+(n>1 ? "leurs réponses" : "sa réponse")+". Elles seront proposées aux conseillers à la prochaine publication."),
+    h("button", {class:"sheet-btn accent", onclick:function(){
+      var d = quizAdmin[which];
+      saveQuizAdmin(which, Object.assign({}, d, {qs:d.qs.map(function(q){ return Object.assign({}, q, {ok:true}); })}), "Questions validées. Pensez à publier.", closeSheet);
+    }}, "Valider"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler")));
+}
+function openQuizMomentSheet(){
+  var ui = quizAdmin, mo = ui.local.moment, picked = {};
+  mo.ids.forEach(function(id){ picked[id] = true; });
+  var title = h("input", {type:"text", id:"qz-title", maxlength:"80", value:mo.title, placeholder:"Ex. Remettre ses rédactions à temps"});
+  var valid = ui.common.qs.concat(ui.local.qs).filter(function(q){ return q.ok; });
+  var list = h("div", {class:"quiz-pick"}, valid.map(function(q){
+    var cb = h("input", {type:"checkbox", onchange:function(){ if(cb.checked) picked[q.id] = true; else delete picked[q.id]; }});
+    cb.checked = !!picked[q.id];
+    return h("label", null, cb, h("span", null, q.q, h("small", null, q.th)));
+  }));
+  function save(m, msg){ saveQuizAdmin("local", Object.assign({}, ui.local, {moment:m}), msg, closeSheet); }
+  openSheet("Thème du moment", h("div", null,
+    h("label", {class:"field-label", "for":"qz-title"}, "Titre affiché aux conseillers"), title,
+    h("div", {class:"field-label", style:"margin-top:14px"}, "Questions mises en avant"),
+    valid.length ? list : h("p", {class:"footnote"}, "Validez d’abord des questions."),
+    h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:function(){
+      var ids = valid.filter(function(q){ return picked[q.id]; }).map(function(q){ return q.id; });
+      if(!title.value.trim()){ toast("Donnez un titre au thème."); return; }
+      if(!ids.length){ toast("Choisissez au moins une question."); return; }
+      save({title:title.value.trim(), rev:Date.now(), ids:ids}, "Thème enregistré. Pensez à publier.");
+    }}, "Enregistrer"),
+    mo.title ? h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:function(){ save({title:"", rev:0, ids:[]}, "Thème retiré. Pensez à publier."); }}, "Retirer le thème") : null,
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler")));
+}
+function openQuizQuestionForm(which, q){
+  var d = quizAdmin[which], f = q || { th:"", q:"", a:["","",""], c:0, e:"", s:"", go:"", rv:"" };
+  function field(label, el){ return h("div", {style:"margin-top:12px"}, h("label", {class:"field-label", "for":el.id}, label), el); }
+  var themes = {}; quizAdmin.common.qs.concat(quizAdmin.local.qs).forEach(function(x){ themes[x.th] = true; });
+  var th = h("input", {type:"text", id:"qf-th", list:"qf-themes", maxlength:"60", value:f.th});
+  var text = h("textarea", {id:"qf-q", rows:"3", maxlength:"600"}); text.value = f.q;
+  var exp = h("textarea", {id:"qf-e", rows:"4", maxlength:"1200"}); exp.value = f.e;
+  var src = h("input", {type:"text", id:"qf-s", maxlength:"300", value:f.s, placeholder:"Ex. C. trav., art. R1461-1"});
+  var link = h("select", {id:"qf-go"}, QUIZ_LINKS.map(function(l){ return h("option", {value:l[0], selected:l[0]===f.go ? "selected" : null}, l[1]); }));
+  var rv = h("input", {type:"date", id:"qf-rv", value:f.rv||""});
+  var ok = h("input", {type:"checkbox"}); ok.checked = !!f.ok;
+  var ans = [0,1,2,3].map(function(i){
+    var r = h("input", {type:"radio", name:"qf-c", "aria-label":"Bonne réponse : réponse "+(i+1)}); r.checked = i===f.c;
+    var t = h("input", {type:"text", maxlength:"300", "aria-label":"Réponse "+(i+1), placeholder: i>1 ? "Facultative" : "", value:f.a[i]||""});
+    return { r:r, t:t, row:h("div", {class:"quiz-ans-row"}, r, t) };
+  });
+  function save(){
+    var ci = ans.map(function(x){ return x.r.checked; }).indexOf(true);
+    if(!text.value.trim()){ toast("Écrivez la question."); return; }
+    if(ans.filter(function(x){ return x.t.value.trim(); }).length<2){ toast("Il faut au moins deux réponses."); return; }
+    if(ci===-1 || !ans[ci].t.value.trim()){ toast("Cochez la bonne réponse."); return; }
+    var vals = ans.map(function(x){ return x.t.value.trim(); }).filter(Boolean);
+    if(vals.some(function(v, i){ return vals.indexOf(v)!==i; })){ toast("Deux réponses sont identiques."); return; }
+    var n = quizCleanQuestion({ id:q ? q.id : uid(), th:th.value, q:text.value, a:ans.map(function(x){ return x.t.value; }), c:ci, e:exp.value, s:src.value, go:link.value, rv:rv.value, ok:ok.checked });
+    var qs = q ? d.qs.map(function(x){ return x.id===q.id ? n : x; }) : d.qs.concat([n]);
+    saveQuizAdmin(which, Object.assign({}, d, {qs:qs}), q ? "Question modifiée. Pensez à publier." : "Question ajoutée. Pensez à publier.", closeSheet);
+  }
+  openSheet(q ? "Modifier la question" : "Nouvelle question", h("div", null,
+    field("Question", text),
+    h("div", {class:"field-label", style:"margin-top:12px"}, "Réponses (cochez la bonne)"), ans.map(function(x){ return x.row; }),
+    h("p", {class:"footnote"}, "L’ordre des réponses est mélangé à chaque partie."),
+    field("Explication affichée après la réponse", exp), field("Source", src), field("Thème", th),
+    h("datalist", {id:"qf-themes"}, Object.keys(themes).map(function(t){ return h("option", {value:t}); })),
+    field("Rubrique à ouvrir depuis l’explication", link), field("À revoir le (facultatif)", rv),
+    h("label", {class:"quiz-check"}, ok, h("span", null, "Question relue et validée")),
+    h("button", {class:"sheet-btn accent", style:"margin-top:14px", onclick:save}, "Enregistrer"),
+    q ? h("button", {class:"sheet-btn danger", style:"margin-top:8px", onclick:function(){ openQuizDelete(which, q); }}, "Supprimer") : null,
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler")));
+}
+function openQuizDelete(which, q){
+  openSheet("Supprimer cette question ?", h("div", null,
+    h("p", {class:"lede"}, q.q),
+    h("button", {class:"sheet-btn danger", onclick:function(){
+      var d = quizAdmin[which], next = Object.assign({}, d, {qs:d.qs.filter(function(x){ return x.id!==q.id; })});
+      if(which==="common") next.removed = d.removed.concat([q.id]);
+      saveQuizAdmin(which, next, "Question supprimée. Pensez à publier.", closeSheet);
+    }}, "Supprimer"),
+    h("button", {class:"sheet-btn ghost", style:"margin-top:8px", onclick:closeSheet}, "Annuler")));
+}
+function importQuizFile(which, file){
+  file.text().then(function(t){
+    var o = JSON.parse(t), raw = Array.isArray(o) ? o : o.questions, list = quizCleanList(raw).map(function(q){ delete q.ok; return q; });
+    if(!list.length) throw new Error("vide");
+    var d = quizAdmin[which], known = {};
+    quizAdmin.common.qs.concat(quizAdmin.local.qs).forEach(function(q){ known[q.id] = true; });
+    var add = list.filter(function(q){ return !known[q.id]; }), skipped = raw.length-add.length;
+    if(!add.length){ toast("Ces questions sont déjà enregistrées."); return; }
+    saveQuizAdmin(which, Object.assign({}, d, {qs:d.qs.concat(add)}), add.length+" question"+(add.length>1?"s":"")+" ajoutée"+(add.length>1?"s":"")+", à valider"+(skipped>0 ? " ("+skipped+" ignorée"+(skipped>1?"s":"")+")" : "")+".");
+  }).catch(function(){ toast("Ce fichier ne contient pas de questions lisibles."); });
+}
+function exportQuizFile(which){
+  var blob = new Blob([JSON.stringify({quizz:1, questions:quizAdmin[which].qs}, null, 1)], {type:"application/json"});
+  var a = h("a", {href:URL.createObjectURL(blob), download:"quizz-"+(which==="common" ? "fonds-commun" : "cph")+"-"+todayISO()+".json"});
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
 }
 
 /* =================================================================
