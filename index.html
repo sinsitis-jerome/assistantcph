@@ -574,6 +574,23 @@
   .step-body{ display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--divider); }
   .step-card.open .step-body{ display:block; }
   .step-body .subcase{ margin:14px 0; }
+  /* Guide BCO (C4, 23/12/2026) */
+  .guide-choice, .guide-calc{ margin:14px 0; }
+  .guide-choice > .subcase-title, .guide-calc > .subcase-title{ font-size:.82rem; font-weight:700; margin-bottom:6px; }
+  .guide-choice-opts{ display:flex; flex-direction:column; gap:6px; }
+  .guide-modes{ flex-direction:row; margin-bottom:12px; }
+  .guide-modes .guide-opt{ flex:1; text-align:center; }
+  .guide-opt{ font:inherit; font-size:.86rem; text-align:left; min-height:44px; padding:9px 12px; border:1px solid var(--divider); border-radius:10px; background:var(--panel); color:var(--text); cursor:pointer; }
+  .guide-opt.active{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); font-weight:700; }
+  .guide-choice .guide-choice{ border-left:2px solid var(--divider); padding-left:10px; }
+  .guide-fold{ margin:12px 0; border:1px solid var(--divider); border-radius:10px; padding:0 12px; }
+  .guide-fold > summary{ cursor:pointer; padding:11px 0; font-size:.86rem; font-weight:700; }
+  .guide-fold[open]{ padding-bottom:10px; }
+  .guide-link{ margin:4px 8px 6px 0; }
+  .guide-calc{ border:1px solid var(--divider); border-radius:10px; padding:12px; }
+  .guide-calc-fields{ display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; align-items:end; }
+  .guide-calc-fields label{ font-size:.76rem; font-weight:600; color:var(--text-muted); }
+  .guide-calc-fields span{ display:block; margin-bottom:4px; }
   .step-body .subcase-title{ font-size:.82rem; font-weight:700; margin-bottom:6px; }
   .progress-track{ height:6px; border-radius:99px; background:var(--panel-2); overflow:hidden; }
   .progress-fill{ height:100%; background:var(--accent); transition:width .3s ease; border-radius:99px; }
@@ -1272,8 +1289,37 @@ var REF_TEXTS = [
   {id:"ct-r142355", code:"C. trav. · art. R1423-55", title:"Activités prud’homales indemnisables", text:"Énumère les activités prud’homales ouvrant droit à indemnisation : activités liées à la fonction (prestation de serment, installation du conseil, assemblées générales et de section…) et activités juridictionnelles (étude préparatoire des dossiers, audiences, étude après l’audience, délibéré, rédaction des décisions…). Les durées maximales sont fixées ailleurs : art. D1423-65 pour l’étude des dossiers, art. D1423-66 pour la rédaction. (Résumé — vérifier le texte intégral et son actualité sur Légifrance avant toute déclaration de vacation.)"},
   {id:"ct-d142365", code:"C. trav. · art. D1423-65", title:"Durées maximales d’étude des dossiers", text:"Étude préparatoire avant l’audience, par audience : 30 minutes pour le bureau de conciliation et d’orientation, 1 heure pour le bureau de jugement, 30 minutes pour la formation de référé. Étude après l’audience, avant le délibéré, par dossier : 45 minutes en bureau de jugement, 15 minutes en référé. Ces durées peuvent être dépassées sur autorisation expresse du président du conseil pour l’étude préparatoire (en raison du nombre de dossiers inscrits au rôle), ou du président de la formation pour l’étude après l’audience (en raison de la complexité du dossier et des recherches nécessaires) ; celui qui autorise fixe le nombre d’heures indemnisables. (Résumé — vérifier le texte intégral et son actualité sur Légifrance avant toute déclaration de vacation.)"},
   {id:"ct-r14532", code:"C. trav. · art. R1453-2", title:"Personnes habilitées à représenter", text:"Les personnes habilitées à assister ou à représenter les parties sont : 1° Les salariés ou les employeurs appartenant à la même branche d’activité ; 2° Les défenseurs syndicaux ; 3° Le conjoint, le partenaire lié par un pacte civil de solidarité ou le concubin ; 4° Les avocats. L’employeur peut également se faire assister ou représenter par un membre de l’entreprise ou de l’établissement fondé de pouvoir ou habilité à cet effet. Le représentant, s’il n’est pas avocat, doit justifier d’un pouvoir spécial. Devant le bureau de conciliation et d’orientation, cet écrit doit l’autoriser à concilier au nom et pour le compte du mandant, et à prendre part aux mesures d’orientation."},
-  {id:"ct-l14111", code:"C. trav. · art. L1411-1", title:"Mission de conciliation", text:"Le conseil de prud’hommes concourt à la conciliation entre les parties."},
-  {id:"ct-l14112", code:"C. trav. · art. L1411-2", title:"Interruption pour faciliter la conciliation", text:"Le procès peut être interrompu ou ajourné pour faciliter la conciliation. (Résumé du fil rouge — se référer au texte intégral sur Légifrance.)"},
+  {id:"ct-l14111", code:"C. trav. · art. L1411-1", title:"Mission de conciliation", text:"Le conseil de prud’hommes règle par voie de conciliation les différends qui peuvent s’élever à l’occasion de tout contrat de travail soumis aux dispositions du présent code entre les employeurs, ou leurs représentants, et les salariés qu’ils emploient. Il juge les litiges lorsque la conciliation n’a pas abouti."},
+  {id:"ct-l12351", code:"C. trav. · art. L1235-1", title:"Accord de conciliation et indemnité forfaitaire", text:"En cas de litige, lors de la conciliation prévue à l’article L. 1411-1, l’employeur et le salarié peuvent convenir ou le bureau de conciliation et d’orientation proposer d’y mettre un terme par accord. Cet accord prévoit le versement par l’employeur au salarié d’une indemnité forfaitaire dont le montant est déterminé, sans préjudice des indemnités légales, conventionnelles ou contractuelles, en référence à un barème fixé par décret en fonction de l’ancienneté du salarié. Le procès-verbal constatant l’accord vaut renonciation des parties à toutes réclamations et indemnités relatives à la rupture du contrat de travail prévues au présent chapitre. A défaut d’accord, le juge, à qui il appartient d’apprécier la régularité de la procédure suivie et le caractère réel et sérieux des motifs invoqués par l’employeur, forme sa conviction au vu des éléments fournis par les parties après avoir ordonné, au besoin, toutes les mesures d’instruction qu’il estime utiles. Il justifie dans le jugement qu’il prononce le montant des indemnités qu’il octroie. Si un doute subsiste, il profite au salarié."},
+  {id:"ct-d123521", code:"C. trav. · art. D1235-21", title:"Barème de l’indemnité forfaitaire de conciliation", text:"Le barème mentionné au premier alinéa de l’article L. 1235-1 est défini comme suit : – deux mois de salaire si le salarié justifie chez l’employeur d’une ancienneté inférieure à un an ; – trois mois de salaire si le salarié justifie chez l’employeur d’une ancienneté au moins égale à un an, auxquels s’ajoute un mois de salaire par année supplémentaire jusqu’à huit ans d’ancienneté ; – dix mois de salaire si le salarié justifie chez l’employeur d’une ancienneté comprise entre huit ans et moins de douze ans ; – douze mois de salaire si le salarié justifie chez l’employeur d’une ancienneté comprise entre douze ans et moins de quinze ans ; – quatorze mois de salaire si le salarié justifie chez l’employeur d’une ancienneté comprise entre quinze ans et moins de dix-neuf ans ; – seize mois de salaire si le salarié justifie chez l’employeur d’une ancienneté comprise entre dix-neuf ans et moins de vingt-trois ans ; – dix-huit mois de salaire si le salarié justifie chez l’employeur d’une ancienneté comprise entre vingt-trois ans et moins de vingt-six ans ; – vingt mois de salaire si le salarié justifie chez l’employeur d’une ancienneté comprise entre vingt-six ans et moins de trente ans ; – vingt-quatre mois de salaire si le salarié justifie chez l’employeur d’une ancienneté au moins égale à trente ans."},
+  {id:"ct-l14541", code:"C. trav. · art. L1454-1", title:"Mission du BCO, entretiens séparés", text:"Le bureau de conciliation et d’orientation est chargé de concilier les parties. Dans le cadre de cette mission, le bureau de conciliation et d’orientation peut entendre chacune des parties séparément et dans la confidentialité."},
+  {id:"ct-l145411", code:"C. trav. · art. L1454-1-1", title:"Orientation après échec de la conciliation", text:"En cas d’échec de la conciliation, le bureau de conciliation et d’orientation peut, par simple mesure d’administration judiciaire : 1° Si le litige porte sur un licenciement ou une demande de résiliation judiciaire du contrat de travail, renvoyer les parties, avec leur accord, devant le bureau de jugement dans sa composition restreinte mentionnée à l’article L. 1423-13. La formation restreinte doit statuer dans un délai de trois mois ; 2° Renvoyer les parties, si elles le demandent ou si la nature du litige le justifie, devant le bureau de jugement mentionné à l’article L. 1423-12 présidé par le juge mentionné à l’article L. 1454-2. L’article L. 1454-4 n’est pas applicable. A défaut, l’affaire est renvoyée devant le bureau de jugement mentionné à l’article L. 1423-12. La formation saisie connaît de l’ensemble des demandes des parties, y compris des demandes additionnelles ou reconventionnelles."},
+  {id:"ct-l145412", code:"C. trav. · art. L1454-1-2", title:"Mise en état et ordonnance de clôture", text:"Le bureau de conciliation et d’orientation assure la mise en état des affaires. Lorsque l’affaire n’est pas en état d’être jugée devant le bureau de jugement, celui-ci peut assurer sa mise en état. Un ou deux conseillers rapporteurs peuvent être désignés pour que l’affaire soit mise en état d’être jugée. Ils prescrivent toutes mesures nécessaires à cet effet. Les agents de contrôle mentionnés à l’article L. 8271-1-2 communiquent aux conseillers rapporteurs, à la demande de ceux-ci et sans pouvoir opposer le secret professionnel, les renseignements et documents relatifs au travail dissimulé, au marchandage ou au prêt illicite de main-d’œuvre dont ils disposent. Le bureau de conciliation et d’orientation, les conseillers rapporteurs désignés par le bureau de conciliation et d’orientation ou le bureau de jugement peuvent fixer la clôture de l’instruction par ordonnance, dont copie est remise aux parties ou à leur conseil. Cette ordonnance constitue une mesure d’administration judiciaire."},
+  {id:"ct-l145413", code:"C. trav. · art. L1454-1-3", title:"Absence d’une partie : jugement par le BCO", text:"Si, sauf motif légitime, une partie ne comparaît pas, personnellement ou représentée selon des modalités prévues par décret en Conseil d’Etat, le bureau de conciliation et d’orientation peut juger l’affaire, en l’état des pièces et moyens que la partie comparante a contradictoirement communiqués. Dans ce cas, le bureau de conciliation et d’orientation statue en tant que bureau de jugement dans sa composition restreinte mentionnée à l’article L. 1423-13."},
+  {id:"ct-l14542", code:"C. trav. · art. L1454-2", title:"Partage de voix, juge départiteur", text:"En cas de partage, l’affaire est renvoyée devant le même bureau de jugement ou la même formation de référé, présidé par un juge du tribunal judiciaire dans le ressort duquel est situé le siège du conseil de prud’hommes. L’affaire est reprise dans le délai d’un mois. En cas de partage devant le bureau de conciliation et d’orientation, ce dernier renvoie l’affaire devant le bureau de jugement présidé par le juge du tribunal judiciaire dans le ressort duquel est situé le siège du conseil de prud’hommes. Les juges chargés de ces fonctions sont désignés chaque année, notamment en fonction de leurs aptitudes et connaissances particulières, par le président du tribunal judiciaire."},
+  {id:"ct-r14523", code:"C. trav. · art. R1452-3", title:"Avis au demandeur, communication des pièces", text:"Le greffe avise par tous moyens le demandeur des lieu, jour et heure de la séance du bureau de conciliation et d’orientation ou de l’audience lorsque le préalable de conciliation ne s’applique pas. Cet avis par tous moyens invite le demandeur à adresser ses pièces au défendeur avant la séance ou l’audience précitée et à en remettre un exemplaire lors de cette séance ou de cette audience. Il indique qu’en cas de non-comparution sans motif légitime il pourra être statué en l’état des pièces et moyens contradictoirement communiqués par l’autre partie."},
+  {id:"ct-r14524", code:"C. trav. · art. R1452-4", title:"Convocation du défendeur", text:"A réception des exemplaires de la requête et du bordereau mentionnés au deuxième alinéa de l’article R. 1452-2, le greffe convoque le défendeur par lettre recommandée avec demande d’avis de réception. La convocation indique : 1° Les nom, profession et domicile du demandeur ; 2° Selon le cas, les lieu, jour et heure de la séance du bureau de conciliation et d’orientation ou de l’audience à laquelle l’affaire sera appelée ; 3° Le fait que des décisions exécutoires à titre provisoire pourront, même en son absence, être prises contre lui et qu’en cas de non-comparution sans motif légitime il pourra être statué en l’état des pièces et moyens contradictoirement communiqués par l’autre partie. La convocation invite le défendeur à communiquer les pièces qu’il entend produire au demandeur et à en remettre un exemplaire lors de la séance ou de l’audience précitée. Cette convocation reproduit les dispositions des articles R. 1453-1 et R. 1453-2 et, lorsque l’affaire relève du bureau de conciliation et d’orientation, celles des articles R. 1454-10 et R. 1454-12 à R. 1454-18. Est joint à la convocation un exemplaire de la requête et du bordereau énumérant les pièces adressées par le demandeur. Lorsque le défendeur est attrait par plusieurs demandeurs, le greffe peut, avec son accord, lui notifier les requêtes et bordereaux par remise contre émargement ou récépissé, le cas échéant en plusieurs fois."},
+  {id:"ct-r14531", code:"C. trav. · art. R1453-1", title:"Se défendre soi-même, être assisté ou représenté", text:"Les parties se défendent elles-mêmes. Elles ont la faculté de se faire assister ou représenter."},
+  {id:"ct-r14541", code:"C. trav. · art. R1454-1", title:"Calendrier de mise en état", text:"En cas d’échec de la conciliation, si les parties n’assurent pas la mise en état de l’affaire, le bureau de conciliation et d’orientation y procède jusqu’à la date qu’il fixe pour l’audience de jugement. Des séances peuvent être spécialement tenues à cette fin. Après avis des parties, il fixe les délais et les conditions de communication des prétentions, moyens et pièces. Il peut dispenser une partie qui en fait la demande de se présenter à une séance ultérieure du bureau de conciliation et d’orientation. Dans ce cas, la communication entre les parties est faite par lettre recommandée avec demande d’avis de réception ou par notification entre avocats et il en est justifié auprès du bureau de conciliation et d’orientation dans les délais impartis. Il peut entendre les parties en personne, les inviter à fournir les explications nécessaires à la solution du litige ainsi que les mettre en demeure de produire dans le délai qu’il détermine tous documents ou justifications propres à éclairer le conseil de prud’hommes."},
+  {id:"ct-r14542", code:"C. trav. · art. R1454-2", title:"Calendrier non respecté : radiation ou renvoi", text:"A défaut pour les parties de respecter les modalités de communication fixées, le bureau de conciliation et d’orientation peut radier l’affaire ou la renvoyer à la première date utile devant le bureau de jugement. En cas de non-production des documents et justifications demandés, il peut renvoyer l’affaire à la première date utile devant le bureau de jugement. Ce bureau tire toute conséquence de l’abstention de la partie ou de son refus."},
+  {id:"ct-r14547", code:"C. trav. · art. R1454-7", title:"Présidence alternée du BCO", text:"Le règlement intérieur établit un roulement au sein du bureau de conciliation et d’orientation entre tous les conseillers prud’hommes salariés et employeurs. Il peut prévoir l’affectation de certains conseillers prud’hommes par priorité à ce bureau. La présidence appartient alternativement au salarié et à l’employeur, suivant un roulement établi par ce règlement. Celui des deux qui préside le bureau le premier est désigné par le sort."},
+  {id:"ct-r14548", code:"C. trav. · art. R1454-8", title:"Séances du BCO non publiques", text:"Les séances du bureau de conciliation et d’orientation ont lieu au moins une fois par semaine, sauf si aucune affaire n’est inscrite au rôle. Elles ne sont pas publiques."},
+  {id:"ct-r145491", code:"C. trav. · art. R1454-9-1", title:"Remplacement d’un conseiller au BCO", text:"Lorsqu’un conseiller prud’homme ne peut siéger à l’audience du bureau de conciliation et d’orientation, il pourvoit lui-même à son remplacement par un conseiller prud’homme de la même assemblée et appartenant, selon le cas, à sa section ou à sa chambre. Lorsqu’il ne pourvoit pas lui-même à son remplacement, le président ou le vice-président relevant de sa section ou de sa chambre et de son assemblée pourvoit à ce remplacement dans les mêmes conditions. Le conseiller prud’homme, le président ou le vice-président informe immédiatement le greffe de ce remplacement."},
+  {id:"ct-r145410", code:"C. trav. · art. R1454-10", title:"Procès-verbal de conciliation", text:"Le bureau de conciliation et d’orientation entend les explications des parties et s’efforce de les concilier. Un procès-verbal est établi. En cas de conciliation totale ou partielle, le procès-verbal mentionne la teneur de l’accord intervenu. Il précise, s’il y a lieu, que l’accord a fait l’objet en tout ou partie d’une exécution immédiate devant le bureau de conciliation et d’orientation. A défaut de conciliation totale, les prétentions qui restent contestées et les déclarations faites par les parties sur ces prétentions sont notées au dossier ou au procès-verbal par le greffier sous le contrôle du président."},
+  {id:"ct-r145411", code:"C. trav. · art. R1454-11", title:"Extrait du procès-verbal, titre exécutoire", text:"En cas de conciliation, un extrait du procès-verbal, qui mentionne s’il y a lieu l’exécution immédiate totale ou partielle de l’accord intervenu, peut être délivré. Il vaut titre exécutoire."},
+  {id:"ct-r145412", code:"C. trav. · art. R1454-12", title:"BCO : absence du demandeur, caducité", text:"Lorsque au jour fixé pour la tentative de conciliation le demandeur ne comparaît pas sans avoir justifié en temps utile d’un motif légitime, il est fait application de l’article L. 1454-1-3, sauf la faculté du bureau de conciliation et d’orientation de renvoyer l’affaire à une audience ultérieure du bureau de jugement. Le bureau de conciliation et d’orientation peut aussi déclarer la requête et la citation caduques si le défendeur ne sollicite pas un jugement sur le fond. La déclaration de caducité peut être rapportée dans les conditions de l’ article 468 du code de procédure civile. Dans ce cas, le demandeur est avisé par tous moyens de la date de la séance du bureau de conciliation et d’orientation, à laquelle le défendeur est convoqué par lettre recommandée avec demande d’accusé de réception."},
+  {id:"ct-r145413", code:"C. trav. · art. R1454-13", title:"BCO : absence du défendeur", text:"Lorsque au jour fixé pour la tentative de conciliation, le défendeur ne comparaît pas sans avoir justifié en temps utile d’un motif légitime, il est fait application de l’article L. 1454-1-3."},
+  {id:"ct-r145414", code:"C. trav. · art. R1454-14", title:"Mesures provisoires du BCO", text:"Le bureau de conciliation et d’orientation peut, en dépit de toute exception de procédure et même si le défendeur ne comparaît pas, ordonner : 1° La délivrance, le cas échéant, sous peine d’astreinte, de certificats de travail, de bulletins de paie et de toute pièce que l’employeur est tenu légalement de délivrer ; 2° Lorsque l’existence de l’obligation n’est pas sérieusement contestable : a) Le versement de provisions sur les salaires et accessoires du salaire ainsi que les commissions ; b) Le versement de provisions sur les indemnités de congés payés, de préavis et de licenciement ; c) Le versement de l’indemnité compensatrice et de l’indemnité spéciale de licenciement en cas d’inaptitude médicale consécutives à un accident du travail ou à une maladie professionnelle mentionnées à l’article L. 1226-14 ; e) Le versement de l’indemnité de fin de contrat prévue à l’article L. 1243-8 et de l’indemnité de fin de mission mentionnée à l’article L. 1251-32 ; 3° Toutes mesures d’instruction, même d’office ; 4° Toutes mesures nécessaires à la conservation des preuves ou des objets litigieux. Au vu des pièces fournies par le salarié, il peut prendre une décision provisoire palliant l’absence de délivrance par l’employeur de l’attestation prévue à l’article R. 1234-9. Cette décision récapitule les éléments du modèle d’attestation prévu à l’article R. 1234-10, permettant au salarié d’exercer ses droits aux prestations mentionnées à l’article L. 5421-2. Cette décision ne libère pas l’employeur de ses obligations résultant des dispositions des articles R. 1234-9 à R. 1234-12 relatives à l’attestation d’assurance chômage. Elle est notifiée à l’opérateur France Travail du lieu de domicile du salarié. Tierce opposition peut être formée par l’opérateur France Travail dans le délai de deux mois."},
+  {id:"ct-r145415", code:"C. trav. · art. R1454-15", title:"Plafond des provisions, séance publique", text:"Le montant total des provisions allouées en application du 2° de l’article R. 1454-14 est chiffré par le bureau de conciliation et d’orientation. Il ne peut excéder six mois de salaire calculés sur la moyenne des trois derniers mois de salaire. Le bureau de conciliation et d’orientation peut liquider, à titre provisoire, les astreintes qu’il a ordonnées. Lorsqu’il est fait application de l’article mentionné au premier alinéa, les séances du bureau de conciliation et d’orientation sont publiques."},
+  {id:"ct-r145416", code:"C. trav. · art. R1454-16", title:"Effets des décisions provisoires", text:"Les décisions prises en application des articles R. 1454-14 et R. 1454-15 sont provisoires. Elles n’ont pas autorité de chose jugée au principal. Elles sont exécutoires par provision le cas échéant au vu de la minute. Elles ne sont pas susceptibles d’opposition. Elles ne peuvent être frappées d’appel ou de pourvoi en cassation qu’en même temps que le jugement sur le fond, sous réserve des règles particulières à l’expertise."},
+  {id:"ct-r145417", code:"C. trav. · art. R1454-17", title:"Absence : renvoi en composition restreinte", text:"Dans les cas visés aux articles R. 1454-12 et R. 1454-13, l’affaire est renvoyée à une audience ultérieure du bureau de jugement dans sa composition restreinte. Le greffier avise par tous moyens la partie qui ne l’aura pas été verbalement de la date d’audience."},
+  {id:"ct-r145418", code:"C. trav. · art. R1454-18", title:"Date de l’audience de jugement", text:"En l’absence de conciliation ou en cas de conciliation partielle, l’affaire est orientée vers le bureau de jugement approprié au règlement de l’affaire, désigné dans les conditions prévues à l’article L. 1454-1-1, à une date que le président indique aux parties présentes. Le greffier avise par tous moyens les parties qui ne l’auraient pas été verbalement de la date d’audience. Lorsque l’affaire est en état d’être immédiatement jugée et si l’organisation des audiences le permet, l’audience du bureau de jugement peut avoir lieu sur-le-champ."},
+  {id:"ct-r145419", code:"C. trav. · art. R1454-19", title:"Mise en état par le bureau de jugement, pièces tardives", text:"Dans les cas où l’affaire est directement portée devant lui ou lorsqu’il s’avère que l’affaire transmise par le bureau de conciliation et d’orientation n’est pas prête à être jugée, le bureau de jugement peut prendre toutes mesures nécessaires à sa mise en état mentionnées à l’article R. 1454-1. A défaut pour les parties de respecter les modalités de communication fixées, le bureau de jugement peut rappeler l’affaire à l’audience, en vue de la juger ou de la radier. Sont écartés des débats les prétentions, moyens et pièces communiqués sans motif légitime après la date fixée pour les échanges et dont la tardiveté porte atteinte aux droits de la défense."},
+  {id:"ct-r1454193", code:"C. trav. · art. R1454-19-3", title:"Après l’ordonnance de clôture", text:"Après l’ordonnance de clôture, aucune conclusion ne peut être déposée ni aucune pièce produite aux débats, à peine d’irrecevabilité prononcée d’office. Sont cependant recevables les demandes en intervention volontaire, les conclusions relatives aux rémunérations échues postérieurement à l’ordonnance de clôture, si leur décompte ne peut faire l’objet d’aucune contestation sérieuse, ainsi que les demandes de révocation de l’ordonnance de clôture. Sont également recevables les conclusions qui tendent à la reprise de l’instance en l’état où celle-ci se trouvait au moment de son interruption."},
+  {id:"ct-r1454194", code:"C. trav. · art. R1454-19-4", title:"Révocation (rabat) de l’ordonnance de clôture", text:"L’ordonnance de clôture ne peut être révoquée par le bureau de jugement, d’office ou à la demande des parties et après l’ouverture des débats, que s’il se révèle une cause grave depuis qu’elle a été rendue ; le choix par la partie d’une personne pour l’assister ou la représenter postérieurement à la clôture ne constitue pas, en soi, une cause de révocation. Si une demande en intervention volontaire est formée après la clôture de l’instruction, l’ordonnance de clôture n’est révoquée que si le bureau de jugement ne peut immédiatement statuer sur le tout."},
+  {id:"ct-r145429", code:"C. trav. · art. R1454-29", title:"Partage de voix : délai de l’audience", text:"En cas de partage des voix devant le bureau de jugement ou le bureau de conciliation et d’orientation, l’affaire est renvoyée à une audience ultérieure du bureau de jugement. Cette audience, présidée par le juge départiteur, est tenue dans le mois du renvoi. En cas de partage des voix au sein de la formation de référé, l’affaire est renvoyée à une audience présidée par le juge départiteur. Cette audience est tenue sans délai et au plus tard dans les quinze jours du renvoi."},
+  {id:"ct-r14711", code:"C. trav. · art. R1471-1", title:"Homologation d’un accord", text:"Les dispositions du livre V du code de procédure civile sont applicables aux différends qui s’élèvent à l’occasion d’un contrat de travail. Par exception, la tentative de conciliation ne peut être déléguée à un conciliateur de justice. Le bureau de conciliation et d’orientation homologue l’accord issu d’un mode de résolution amiable des différends, dans les conditions prévues par les dispositions précitées. Ces dispositions sont applicables à la transaction conclue sans qu’il ait été recouru à une médiation, une conciliation ou une procédure participative. Le bureau de conciliation est alors saisi par la partie la plus diligente ou l’ensemble des parties à la transaction."},
+  {id:"ct-r14712", code:"C. trav. · art. R1471-2", title:"Médiation", text:"Le bureau de conciliation et d’orientation ou le bureau de jugement peut, quel que soit le stade de la procédure : 1° Après avoir recueilli l’accord des parties, désigner un médiateur afin de les entendre et de confronter leurs points de vue pour permettre de trouver une solution au litige qui les oppose ; 2° Enjoindre aux parties de rencontrer un médiateur qui les informe sur l’objet et le déroulement de la mesure. L’accord est homologué, selon le cas, par le bureau de conciliation et d’orientation ou le bureau de jugement."},
   {id:"rin13bis", code:"RIN · art. 1.3 bis", title:"Port de la robe par l’avocat", text:"Ainsi qu’il est prévu à l’article 3 de la loi n° 71-1130 du 31 décembre 1971 portant réforme de certaines professions judiciaires et juridiques, les avocats « revêtent dans l’exercice de leurs fonctions judiciaires, le costume de leur profession ». L’avocat ne porte aucun signe distinctif avec sa robe."},
   {id:"cp4333", code:"C. pén. · art. 433-3", title:"Menaces envers une personne dépositaire de l’autorité publique", text:"Référencé dans le fil rouge à propos des poursuites pénales pour trouble à l’audience. Texte intégral non reproduit ici — consulter Légifrance."},
   {id:"cp43424", code:"C. pén. · art. 434-24", title:"Outrage à magistrat", text:"Référencé dans le fil rouge à propos de l’outrage à une personne dépositaire de l’autorité publique dans l’exercice de ses fonctions. Texte intégral non reproduit ici — consulter Légifrance."}
@@ -1318,7 +1364,7 @@ var BJ_STEPS = [
     {t:"p", v:"Pour chaque affaire :"},
     {t:"subcase", title:"Si une partie est présente non représentée et non assistée", v:["Demander au Greffe de procéder aux contrôles d’identité pour les personnes physiques et de mandat pour les personnes morales."]},
     {t:"subcase", title:"Si une partie est assistée ou représentée par un avocat", v:["S’assurer que l’avocat porte sa robe (sinon interdiction de plaider)"], refs:["rin13bis"]},
-    {t:"subcase", title:"Si une partie est assistée ou représentée par une autre personne", v:["Vérifier que cette dernière soit dans l’un des cas suivants (sinon interdiction de plaider) : défenseur syndical (vérifier arrêté), conjoint ou concubin (vérifier pouvoir), salarié ou employeur de la même branche (vérifier convention collective + pouvoir)."], refs:["ct-r14532"]},
+    {t:"subcase", title:"Si une partie est assistée ou représentée par une autre personne", v:["Vérifier que cette dernière soit dans l’un des cas suivants (sinon interdiction de plaider) : défenseur syndical (vérifier arrêté), conjoint, partenaire de Pacs ou concubin (vérifier pouvoir), salarié ou employeur de la même branche (vérifier convention collective + pouvoir), ou, pour l’employeur, membre de l’entreprise habilité (vérifier pouvoir)."], refs:["ct-r14532"]},
     {t:"subcase", title:"Si la partie en demande est absente non représentée", v:["Vérifier si la partie a bien été convoquée.","Demander à la partie adverse sa position vis-à-vis de cette absence (souhaite plaider, renvoyer, radiation/caducité…).","Suspendre si nécessaire l’audience, sortir avec les assesseurs et prendre une décision : écoute de la partie adverse (affaire retenue) / renvoi de l’affaire / radiation de l’affaire (sanction légère — pas d’impact sur la prescription) / caducité de l’affaire (sanction sévère — impact sur la prescription).","Annoncer publiquement la décision après reprise de l’audience."]},
     {t:"subcase", title:"Si la partie en défense est absente non représentée", v:["Vérifier si la partie a bien été touchée.","Demander à la partie adverse sa position vis-à-vis de cette absence.","Suspendre si nécessaire, sortir avec les assesseurs et décider : écoute de la partie adverse (affaire retenue) / renvoi de l’affaire (partie non touchée).","Annoncer publiquement la décision après reprise de l’audience."]},
     {t:"subcase", title:"Si une partie demande un renvoi", v:["Demander sa position à l’autre partie.","Suspendre si nécessaire, sortir avec les assesseurs et décider : rejet du motif de renvoi — affaire retenue (présence d’une ordonnance de clôture, non-respect des délais utiles) / renvoi de l’affaire si motif légitime et ne portant pas atteinte au contradictoire.","Annoncer publiquement la décision après reprise de l’audience."], refs:["cpc15"]},
@@ -1328,7 +1374,7 @@ var BJ_STEPS = [
   ]},
   {id:"representation", title:"Représentation des parties", blocks:[
     {t:"p", v:"En procédure prud’homale, les parties peuvent être assistées ou représentées par :"},
-    {t:"ul", v:["Un avocat portant la robe","Un défenseur syndical (vérifier arrêté + identité)","Le conjoint ou concubin (vérifier pouvoir + identité)","Un salarié ou employeur dépendant de la même convention collective (vérifier CCN + pouvoir + identité)"]},
+    {t:"ul", v:["Un avocat portant la robe","Un défenseur syndical (vérifier arrêté + identité)","Le conjoint, partenaire de Pacs ou concubin (vérifier pouvoir + identité)","Un salarié ou employeur dépendant de la même convention collective (vérifier CCN + pouvoir + identité)","Pour l’employeur, un membre de l’entreprise habilité à cet effet (vérifier pouvoir + identité)"]},
     {t:"refs", v:["ct-r14532"]},
     {t:"note", v:"En dehors de l’avocat portant la robe, vous devez vous assurer de l’identité des parties et de leur pouvoir d’ester en justice, ou confier cette tâche au greffe."}
   ]},
@@ -1349,6 +1395,7 @@ var BJ_STEPS = [
     {t:"p", v:"Il ne s’agit pas de savoir si un Conseiller a ou non un parti pris dans l’affaire ! Il s’agit de se demander si le public ou les parties peuvent raisonnablement avoir ce doute."},
     {t:"p", v:"Dans le cas d’une récusation volontaire ou d’une demande de récusation, il est important de suspendre l’audience pour en discuter collégialement. Seule cette réflexion partagée permet au Conseiller en question de prendre sa décision. Si la récusation est effective, elle doit impérativement intervenir avant le débat des parties. Les cas de récusation sont dictés par la jurisprudence et l’article L1457-1 du Code du travail."},
     {t:"refs", v:["ct-l14571"]},
+    {t:"link", v:"Dois-je me déporter ?", act:"deport"},
     {t:"checklist", v:["Suspendre l’audience, sortir avec les assesseurs et prendre une décision.","Annoncer publiquement la décision après reprise de l’audience.","Renvoyer l’affaire si aucun remplacement n’est disponible immédiatement."]},
     {t:"note", v:"Exemple : une entreprise est représentée par sa DRH, qui se trouve être votre ex-concubine. Vous n’avez plus de contact depuis 15 ans. L’ancienneté de la relation fait que vous vous savez capable de juger en toute impartialité. Vous devez impérativement vous récuser ! En effet, le sujet n’est pas votre capacité à juger en impartialité mais le risque que des personnes en doutent."}
   ]},
@@ -1380,7 +1427,13 @@ var BJ_STEPS = [
     {t:"p", v:"Il peut arriver qu’une partie présente une pièce qui n’a pas été préalablement communiquée à la partie adverse. Le président doit s’assurer du respect du contradictoire : la partie adverse doit avoir eu le temps nécessaire pour préparer sa défense. Un temps utile de communication avant l’audience est donc de mise. Au CPH, le temps utile est fixé à 7 jours, à réévaluer en fonction de la complexité de la pièce."},
     {t:"checklist", v:["Demander sa position à l’autre partie.","Suspendre si nécessaire, sortir avec les assesseurs et décider.","Annoncer publiquement la décision après reprise de l’audience."]},
     {t:"ul", v:["Généralement, rejet de la pièce (pièce secondaire, présence d’une ordonnance de clôture ou non-respect des délais utiles)","Renvoi de l’affaire uniquement si demandé par la partie adverse pour y répondre (si pas d’ordonnance de clôture et pièce à fort intérêt)","Pièce acceptée si la partie adverse a eu le temps d’y répondre (et si pas d’ordonnance de clôture)"]},
-    {t:"refs", v:["cpc15"]}
+    {t:"refs", v:["cpc15"]},
+    {t:"fold", title:"Demande de rabat de l’ordonnance de clôture", blocks:[
+      {t:"p", v:"Après la clôture, conclusions et pièces nouvelles sont irrecevables, sauf exceptions. Le bureau de jugement ne peut révoquer la clôture que si une cause grave s’est révélée depuis qu’elle a été rendue. Pour l’apprécier, se demander :"},
+      {t:"ul", v:["Le motif est-il indépendant de la volonté des parties (hospitalisation, accident…) ?","La pièce est-elle essentielle au dossier ?"]},
+      {t:"note", v:"Deux « oui » plaident pour le rabat ; un « non », pour le refus. Ces deux questions sont un repère du conseil : le texte n’exige que la cause grave. Choisir un nouvel avocat ou défenseur après la clôture n’en est pas une, en soi."},
+      {t:"refs", v:["ct-r1454193","ct-r1454194"]}
+    ]}
   ]},
   {id:"absence", title:"Absence d’une partie", blocks:[
     {t:"p", v:"Le respect du contradictoire impose au président de s’assurer que l’absence d’une partie est de son fait et non de n’avoir pas été informée de l’audience. Est considérée comme fautive (et donc non excusable) la partie absente qui répond à l’un au moins des critères suivants :"},
@@ -1395,7 +1448,7 @@ var BJ_STEPS = [
   ]},
   {id:"conciliation", title:"Conciliation", blocks:[
     {t:"p", v:"La mission première du CPH est la conciliation. Celle-ci est possible à tout moment de la procédure, y compris en BJ. Le président doit activement chercher la conciliation."},
-    {t:"refs", v:["ct-l14111","ct-l14112"]},
+    {t:"refs", v:["ct-l14111"]},
     {t:"p", v:"L’étape de négociation entre les parties pour aboutir à une conciliation est secrète. Aussi, si l’opportunité se présente en BJ, le président doit inviter les parties à quitter la salle d’audience publique pour discuter entre elles :"},
     {t:"checklist", v:["Inviter les parties à sortir discuter entre elles."]},
     {t:"p", v:"Au retour des parties :"},
@@ -1429,37 +1482,210 @@ var BJ_STEPS = [
   ]}
 ];
 
-/* Guide « Présider un BCO » — squelette provisoire, à valider avec vos propres sources */
+/* Guide « Présider un BCO » (C4, 23/12/2026) — trame rédigée à partir du
+   Code du travail (base Légifrance du 12/12/2026) et validée étape par
+   étape par l'utilisateur, avec les usages de Béziers. Voir la fiche
+   presider-bco-conception-2026-12.md du projet.
+   Blocs propres à ce guide, en plus de ceux du BJ :
+   - choice : on choisit une situation, seules ses cases s'affichent ;
+     end:true = cette issue termine le dossier ;
+   - fold : cas particulier replié, jamais compté dans l'avancement ;
+   - link : bouton (act : voir guideAction) ;
+   - calc : calcul en place, rien n'est enregistré.
+   mode : "init" (BCO initial) ou "mee" (BCO de mise en état) ; sans mode,
+   l'étape est commune. scope:"dossier" : cases effacées par « Dossier
+   suivant ». Les renvois « étape N » du texte suivent l'ordre ci-dessous. */
 var BCO_STEPS = [
-  {id:"bco-preparer", title:"Préparer son audience de BCO", blocks:[
-    {t:"p", v:"Prendre connaissance des dossiers inscrits au rôle et vérifier que les convocations ont bien été délivrées aux deux parties."},
-    {t:"checklist", v:["Vérifier la composition de la formation (conseiller salarié + conseiller employeur)","Repérer les dossiers pouvant faire l’objet d’une orientation directe (départage, mesures d’urgence…)","Vérifier la disponibilité du greffe pour les actes à établir en séance"]}
+  {id:"bco-preparer", title:"Préparer sa séance", blocks:[
+    {t:"p", v:"Prendre connaissance des dossiers papier avant la séance. L’étude préparatoire est indemnisée dans la limite de 30 minutes par audience, sauf autorisation expresse du président du conseil."},
+    {t:"subcase", title:"À vérifier", v:["Le défendeur a-t-il été touché par la convocation ?","L’un des deux conseillers est-il lié à une partie ? En cas de doute, utiliser l’aide au déport","L’autre conseiller est-il présent ou remplacé ?"]},
+    {t:"link", v:"Dois-je me déporter ?", act:"deport"},
+    {t:"subcase", title:"À repérer dans chaque dossier", v:["L’objet du litige et les demandes chiffrées","Les demandes de provision ou de remise de documents","L’ancienneté et le salaire, utiles pour proposer un accord","Les pièces déjà échangées entre les parties"]},
+    {t:"subcase", title:"À préparer à deux", v:["Les dossiers où un accord paraît possible","Le calendrier des dates de jugement disponibles, remis par le greffe","Les délais à proposer pour la mise en état"]},
+    {t:"note", v:"Pour les instances introduites depuis le 1er octobre 2026, le greffe invite les parties à se communiquer leurs pièces et à en remettre un exemplaire à la séance. Le dossier peut donc être presque vide avant celle-ci."},
+    {t:"refs", v:["ct-d142365","ct-l14571","ct-r14523","ct-r14524","ct-r145491"]}
   ]},
-  {id:"bco-ouvrir", title:"Ouvrir l’audience", blocks:[
-    {t:"p", v:"Ouverture selon le même cérémonial que pour le BJ : entrée, salut de la salle, annonce d’ouverture."},
-    {t:"checklist", v:["Vérifier que l’audience est publique, sauf phase de conciliation (voir ci-dessous)","Procéder à l’appel des causes"]}
+  {id:"bco-installer", title:"S’installer et ouvrir la séance", blocks:[
+    {t:"p", v:"La séance du BCO n’est pas publique. Elle le devient seulement lorsque le bureau statue sur des mesures provisoires (étape 6)."},
+    {t:"checklist", v:["Le greffe est installé","Les deux conseillers portent la médaille","Nous savons qui préside : la présidence alterne entre salarié et employeur","Demander au greffe d’appeler le premier dossier, dans l’ordre du rôle"]},
+    {t:"refs", v:["ct-r14547","ct-r14548","ct-r145415","ct-d144225"]}
   ]},
-  {id:"bco-verif", title:"Vérifications préalables", blocks:[
-    {t:"p", v:"Comme en BJ : identité des parties, qualité du représentant, pouvoir le cas échéant."},
-    {t:"checklist", v:["Contrôler la présence et l’identité des parties ou de leur représentant","Vérifier les pouvoirs de représentation devant le bureau de conciliation"]},
-    {t:"refs", v:["ct-r14532"]}
+  {id:"bco-accueil", title:"Accueillir les parties", mode:"init", scope:"dossier", blocks:[
+    {t:"subcase", title:"Qui est là ?", v:["Le demandeur est présent ou représenté","Le défendeur est présent ou représenté","Le greffe a contrôlé les identités"]},
+    {t:"p", v:"Si une partie manque : passer au dossier suivant et la faire rappeler en fin de séance."},
+    {t:"link", v:"Absence d’une partie", act:"step:bco-absence"},
+    {t:"p", v:"Qui peut assister ou représenter une partie ?"},
+    {t:"ul", v:["Un avocat, sans pouvoir à justifier","Un défenseur syndical","Le conjoint, le partenaire de Pacs ou le concubin","Un salarié ou un employeur de la même branche d’activité","Pour l’employeur, un membre de l’entreprise habilité à cet effet"]},
+    {t:"fold", title:"Si le représentant n’est pas avocat : vérifier son pouvoir", open:true, blocks:[
+      {t:"checklist", v:["Le pouvoir est écrit et spécial","Il autorise à concilier au nom de la partie","Il autorise à prendre part aux mesures d’orientation"]},
+      {t:"note", v:"Ces deux autorisations sont propres au BCO : un pouvoir qui permet seulement de « représenter » ne suffit pas. Pouvoir manquant ou insuffisant : renvoyer l’affaire."}
+    ]},
+    {t:"quote", v:"Bonjour. Vous êtes devant le bureau de conciliation et d’orientation. Nous sommes deux conseillers, l’un salarié, l’autre employeur. Nous ne jugeons pas l’affaire aujourd’hui : nous cherchons d’abord avec vous un accord. Cette séance n’est pas publique."},
+    {t:"refs", v:["ct-r14531","ct-r14532","ct-r14548"]}
   ]},
-  {id:"bco-conciliation", title:"Tentative de conciliation", blocks:[
-    {t:"p", v:"La tentative de conciliation est le cœur de l’audience de BCO. Elle se déroule en principe hors la présence du public."},
-    {t:"checklist", v:["Rappeler aux parties l’objet et le caractère confidentiel de cette phase","Inviter les parties (et leurs représentants) à échanger sur une issue amiable","Constater l’accord ou l’échec de la conciliation avec le Greffe"]},
-    {t:"refs", v:["ct-l14111","ct-l14112"]}
+  {id:"bco-conciliation", title:"Tenter la conciliation", mode:"init", scope:"dossier", blocks:[
+    {t:"p", v:"C’est la mission première du bureau : il écoute les parties et s’efforce de les concilier."},
+    {t:"subcase", title:"Écouter", v:["Donner la parole au demandeur, puis au défendeur","Faire préciser les demandes et les points de désaccord","Rester neutre : ne pas dire qui a raison ni annoncer une issue probable"]},
+    {t:"quote", v:"Un accord vous permet de choisir vous-mêmes la solution et de mettre fin au litige sans attendre un jugement. Y êtes-vous ouverts ?"},
+    {t:"subcase", title:"Rechercher un accord", v:["Demander à chacun ce qu’il pourrait accepter"]},
+    {t:"fold", title:"Le litige porte sur un licenciement : indemnité forfaitaire", blocks:[
+      {t:"checklist", v:["Présenter l’indemnité forfaitaire de conciliation : le bureau peut la proposer lui-même","Rappeler qu’elle s’ajoute aux indemnités légales, conventionnelles ou contractuelles"]},
+      {t:"calc", v:"forfait"},
+      {t:"note", v:"Le barème sert de référence à la discussion. L’accord vaut renonciation aux réclamations et indemnités relatives à la rupture prévues par le même chapitre du code : s’assurer que le salarié l’a compris."}
+    ]},
+    {t:"fold", title:"Entretien séparé (exceptionnel, si la formation l’estime utile)", blocks:[
+      {t:"quote", v:"Nous pouvons vous entendre séparément. Ce que vous nous direz restera confidentiel, sauf si vous nous autorisez à le répéter."},
+      {t:"checklist", v:["Entendre chaque partie séparément","Avant de reprendre, demander à chacun ce qui peut être répété à l’autre"]}
+    ]},
+    {t:"fold", title:"Un accord semble proche, mais pas aujourd’hui", blocks:[
+      {t:"p", v:"Suspendre quelques minutes, ou renvoyer l’affaire à une autre séance du BCO pour finaliser l’accord."}
+    ]},
+    {t:"refs", v:["ct-l14111","ct-l14541","ct-l12351","ct-d123521","ct-r145410"]}
   ]},
-  {id:"bco-orientation", title:"Orientation de l’affaire", blocks:[
-    {t:"p", v:"En l’absence de conciliation totale, le bureau oriente l’affaire selon sa nature et sa complexité."},
-    {t:"checklist", v:["Orientation vers le bureau de jugement en formation normale","Orientation vers une formation restreinte, si les conditions légales sont réunies et à la demande des deux parties","Renvoi direct en formation de départage, si le cas le justifie"]}
+  {id:"bco-issue", title:"Constater l’issue et établir le procès-verbal", mode:"init", scope:"dossier", blocks:[
+    {t:"p", v:"Un procès-verbal est établi dans tous les cas, généralement rédigé par le greffe en séance."},
+    {t:"choice", id:"issue", title:"Quelle est l’issue ?", options:[
+      {label:"Accord conclu avant la séance", end:true, blocks:[
+        {t:"checklist", v:["Se faire exposer ou remettre les termes de l’accord","Vérifier que chaque partie y consent, ou son représentant habilité à concilier","Reprendre les termes au procès-verbal : sommes, brut ou net, dates, mode de paiement, documents à remettre","Indiquer si l’accord a été exécuté sur place, en tout ou partie","Relire le procès-verbal aux parties avant signature","Informer les parties qu’un extrait peut leur être délivré et vaut titre exécutoire"]},
+        {t:"note", v:"Si l’accord ne règle qu’une partie du litige, choisir plutôt « Accord partiel »."}
+      ]},
+      {label:"Accord total", end:true, blocks:[
+        {t:"quote", v:"Vous êtes parvenus à un accord. Je vais en relire les termes. Confirmez-vous que c’est bien ce que vous avez convenu ?"},
+        {t:"checklist", v:["Faire reformuler l’accord par chaque partie","Faire noter sa teneur précise : sommes, brut ou net, dates, mode de paiement, documents à remettre","Indiquer si l’accord a été exécuté sur place, en tout ou partie","Relire le procès-verbal aux parties avant signature","Informer les parties qu’un extrait peut leur être délivré et vaut titre exécutoire"]}
+      ]},
+      {label:"Accord partiel", blocks:[
+        {t:"quote", v:"Vous êtes parvenus à un accord sur une partie du litige. Je vais en relire les termes. Confirmez-vous que c’est bien ce que vous avez convenu ?"},
+        {t:"checklist", v:["Faire noter précisément les points d’accord : qui, quoi, combien et quand","Faire noter les demandes encore contestées et les déclarations des parties","Relire le procès-verbal aux parties avant signature"]}
+      ]},
+      {label:"Pas d’accord", blocks:[
+        {t:"quote", v:"Le bureau constate l’absence de conciliation. Nous allons maintenant examiner la suite de votre affaire."},
+        {t:"checklist", v:["Faire noter par le greffe les demandes contestées et les déclarations des parties, sous le contrôle du président","Ne pas y faire figurer les offres faites pendant la discussion"]}
+      ]}
+    ]},
+    {t:"note", v:"Une formule vague (« l’employeur versera les sommes dues ») rend l’accord difficile à exécuter. Chaque engagement doit dire qui, quoi, combien et quand."},
+    {t:"refs", v:["ct-r145410","ct-r145411","ct-l12351"]}
   ]},
-  {id:"bco-mesures", title:"Mesures et provisions", blocks:[
-    {t:"p", v:"Le bureau de conciliation et d’orientation dispose de pouvoirs propres, notamment pour ordonner des mesures d’instruction ou allouer des provisions."},
-    {t:"checklist", v:["Examiner les demandes de provision sur salaire ou indemnités non sérieusement contestables","Examiner les demandes de mesures d’instruction (communication de pièces, etc.)"]}
+  {id:"bco-mesures", title:"Statuer sur les mesures provisoires", mode:"init", scope:"dossier", blocks:[
+    {t:"choice", id:"mesures", title:"Une mesure est-elle demandée, ou une mesure d’instruction envisagée d’office ?", options:[
+      {label:"Non", blocks:[{t:"p", v:"Rien à faire ici : passer à l’étape 7."}]},
+      {label:"Oui", blocks:[
+        {t:"subcase", title:"Avant d’examiner la demande", v:["Ouvrir la porte et annoncer que la séance devient publique","Entendre le demandeur, puis le défendeur sur chaque mesure"]},
+        {t:"quote", v:"Le bureau va statuer sur des mesures provisoires. La séance est désormais publique."},
+        {t:"p", v:"Ce que le bureau peut ordonner :"},
+        {t:"ul", v:["Documents : bulletins de paie, certificat de travail et toute pièce que l’employeur doit légalement délivrer, au besoin sous astreinte","Provisions, si l’obligation n’est pas sérieusement contestable : salaires et accessoires, commissions, congés payés, préavis, licenciement","À la même condition : indemnités d’inaptitude d’origine professionnelle (L. 1226-14), de fin de CDD et de fin de mission","Mesures d’instruction, même d’office, et conservation des preuves","Attestation d’assurance chômage manquante : décision provisoire permettant au salarié d’exercer ses droits"]},
+        {t:"subcase", title:"Décider", v:["Pour chaque somme : l’obligation est-elle sérieusement contestable ?","Chiffrer le total et vérifier le plafond de six mois de salaire","Se mettre d’accord à deux (sinon, voir « Partage de voix »)","Annoncer la date de prononcé, ou la décision si elle est rendue sur-le-champ","Refermer la porte pour la suite du dossier"]},
+        {t:"calc", v:"plafond"},
+        {t:"p", v:"Le président de séance rédige l’ordonnance. Penser à noter la date de prononcé."},
+        {t:"link", v:"Modèles de rédaction", act:"go:modeles"},
+        {t:"link", v:"Partage de voix", act:"step:bco-partage"}
+      ]}
+    ]},
+    {t:"note", v:"Ces mesures sont possibles même si le défendeur est absent ou soulève une exception de procédure. La décision est provisoire et exécutoire par provision. Sauf règles propres à l’expertise, l’appel n’est possible qu’avec le jugement sur le fond."},
+    {t:"refs", v:["ct-r145414","ct-r145415","ct-r145416"]}
   ]},
-  {id:"bco-cloture", title:"Clôture de l’audience", blocks:[
-    {t:"p", v:"Notifier aux parties la décision d’orientation prise et les prochaines échéances (date d’audience de jugement, calendrier de procédure)."},
-    {t:"checklist", v:["S’assurer que le procès-verbal reflète l’accord, l’échec de conciliation et l’orientation retenue","Communiquer la prochaine date utile aux parties"]}
+  {id:"bco-calendrier", title:"Fixer le calendrier de mise en état", mode:"init", scope:"dossier", end:true, blocks:[
+    {t:"checklist", v:["Demander à chaque partie le délai dont elle a besoin : 1 à 4 mois chacune","Fixer la date limite du demandeur, puis celle du défendeur","Fixer la date de l’audience de mise en état","Annoncer les conséquences d’un retard","Remplir la feuille « Suivi MEE »"]},
+    {t:"calc", v:"calendrier"},
+    {t:"quote", v:"Le calendrier est fixé avec vous et il doit être respecté. Sans motif valable, un retard du demandeur expose à la radiation, et un retard du défendeur au rejet de ses pièces."},
+    {t:"fold", title:"Les deux parties ont un avocat du barreau de Béziers", blocks:[
+      {t:"checklist", v:["Demander si elles souhaitent que la mise en état soit constatée par voie électronique, et le noter"]},
+      {t:"p", v:"Le greffe versera les mails des avocats au dossier avant l’audience de mise en état, puis les informera par mail de la suite donnée."}
+    ]},
+    {t:"link", v:"Télécharger la feuille « Suivi MEE » (Word)", act:"mee"},
+    {t:"refs", v:["ct-r14541","ct-r14542","ct-l145412"]}
+  ]},
+  {id:"bco-controle", title:"Contrôler le calendrier", mode:"mee", scope:"dossier", blocks:[
+    {t:"p", v:"Reprendre la feuille « Suivi MEE » du dossier. Avocats du barreau de Béziers ayant choisi la voie électronique : s’appuyer sur les mails versés au dossier par le greffe."},
+    {t:"choice", id:"situation", title:"Où en est le dossier ?", options:[
+      {label:"Le dossier est prêt", blocks:[
+        {t:"checklist", v:["Chaque partie confirme avoir conclu et communiqué ses pièces, à l’audience ou par mail versé au dossier","Aucune ne demande à répondre"]}
+      ]},
+      {label:"Une partie veut répondre", end:true, blocks:[
+        {t:"checklist", v:["Fixer une date limite à chacun","Fixer la prochaine audience de mise en état","Compléter la feuille « Suivi MEE »"]}
+      ]},
+      {label:"Le demandeur n’a pas respecté sa date", end:true, blocks:[
+        {t:"checklist", v:["Lui demander le motif et entendre le défendeur"]},
+        {t:"choice", id:"motif-dem", title:"Le motif est-il valable ?", options:[
+          {label:"Oui", blocks:[{t:"checklist", v:["Fixer une nouvelle date limite et la prochaine audience de mise en état"]}]},
+          {label:"Non", blocks:[
+            {t:"checklist", v:["Radier l’affaire, ou la renvoyer à la première date utile devant le bureau de jugement"]},
+            {t:"quote", v:"Le demandeur n’a pas respecté le calendrier, sans motif valable. L’affaire est radiée."}
+          ]}
+        ]}
+      ]},
+      {label:"Le défendeur n’a pas respecté sa date", end:true, blocks:[
+        {t:"checklist", v:["Lui demander le motif et entendre le demandeur"]},
+        {t:"choice", id:"motif-def", title:"Le motif est-il valable ?", options:[
+          {label:"Oui", blocks:[{t:"checklist", v:["Fixer une nouvelle date limite et la prochaine audience de mise en état"]}]},
+          {label:"Non", blocks:[
+            {t:"checklist", v:["Accorder un mois, non négociable","L’avertir que le bureau de jugement pourra écarter ses pièces tardives","Fixer la prochaine audience, en prévoyant si besoin une semaine de réponse pour chacun"]},
+            {t:"quote", v:"Vous disposez d’un dernier délai d’un mois. Passé cette date, le bureau de jugement pourra écarter vos conclusions et vos pièces."}
+          ]}
+        ]}
+      ]},
+      {label:"Le défendeur a aussi dépassé le mois supplémentaire", blocks:[
+        {t:"p", v:"Ne plus attendre : clôturer et fixer la date de jugement (étape 9). Le bureau de jugement se réserve le droit de refuser les pièces et conclusions en retard."}
+      ]}
+    ]},
+    {t:"note", v:"Motif valable : un événement indépendant de la volonté de la partie, ou une difficulté particulière à réunir le dossier. Règle du conseil : on ne remet pas en cause le calendrier fixé par la formation précédente."},
+    {t:"refs", v:["ct-r14541","ct-r14542","ct-r145419"]}
+  ]},
+  {id:"bco-cloture", title:"Clôturer, orienter et fixer la date de jugement", mode:"mee", scope:"dossier", end:true, blocks:[
+    {t:"subcase", title:"Clôturer", v:["Vérifier que les échanges sont terminés, ou que le dernier délai est dépassé","Annoncer la clôture, à effet immédiat, jamais par anticipation","Signer la trame du greffier, en audience ou à son issue","En faire remettre une copie aux parties ou à leur conseil"]},
+    {t:"subcase", title:"Orienter", v:["Choisir la formation : en principe, le bureau de jugement à quatre conseillers"]},
+    {t:"fold", title:"Cas particuliers : bureau restreint ou présidé par le juge", blocks:[
+      {t:"ul", v:["Bureau restreint (deux conseillers) : seulement pour un licenciement ou une demande de résiliation judiciaire, et avec l’accord des parties. Il doit statuer dans les trois mois.","Bureau présidé par le juge : si les parties le demandent, ou si la nature du litige le justifie."]},
+      {t:"p", v:"À ne pas confondre avec le partage de voix : ici, le bureau choisit la formation ; en cas de partage, les deux conseillers n’ont pas pu se mettre d’accord."},
+      {t:"link", v:"Partage de voix", act:"step:bco-partage"}
+    ]},
+    {t:"subcase", title:"Fixer la date", v:["Choisir la date la plus proche dans le calendrier du greffe","L’annoncer aux parties présentes ; le greffe avise les absents","Compléter la feuille « Suivi MEE »"]},
+    {t:"quote", v:"L’instruction est close à compter de ce jour. L’affaire est renvoyée devant le bureau de jugement du XX/XX/XXXX à XX heures."},
+    {t:"note", v:"Pièces en retard. Avant la clôture, le bureau de jugement les écarte si le retard est sans motif légitime et porte atteinte aux droits de la défense. Après la clôture, elles sont irrecevables d’office, sauf exceptions. Une demande de rabat de clôture relève du bureau de jugement : voir « Pièces tardives » dans « Présider un BJ »."},
+    {t:"refs", v:["ct-l145411","ct-l145412","ct-r145418","ct-r145419","ct-r1454193","ct-r1454194"]}
+  ]},
+  {id:"bco-terminer", title:"Terminer la séance", blocks:[
+    {t:"checklist", v:["Faire rappeler par le greffe les affaires dont une partie était absente","Vérifier que chaque dossier a une suite : accord, calendrier, date de jugement, renvoi, radiation ou caducité","Signer les procès-verbaux et les ordonnances de clôture","Noter les dates de prononcé des ordonnances à rédiger","Saisir sa vacation"]},
+    {t:"link", v:"Mes rédactions", act:"go:mes-redactions"},
+    {t:"link", v:"Mes vacations", act:"go:vacations"}
+  ]},
+  {id:"bco-absence", title:"Absence d’une partie", scope:"dossier", end:true, blocks:[
+    {t:"p", v:"À ouvrir après le rappel de l’affaire en fin de séance. Ces règles visent le jour de la tentative de conciliation ; en BCO de mise en état, voir l’étape 8."},
+    {t:"choice", id:"absence", title:"Quelle est la situation ?", options:[
+      {label:"Le défendeur n’a pas été touché par la convocation", blocks:[
+        {t:"checklist", v:["Renvoyer l’affaire à une autre séance du BCO","Inviter le demandeur à faire citer le défendeur"]}
+      ]},
+      {label:"L’absent a justifié à temps d’un motif légitime", blocks:[
+        {t:"checklist", v:["Renvoyer l’affaire à une autre séance du BCO"]}
+      ]},
+      {label:"Le demandeur est absent sans motif légitime", blocks:[
+        {t:"choice", id:"fond", title:"Le défendeur demande-t-il un jugement sur le fond ?", options:[
+          {label:"Non", blocks:[
+            {t:"checklist", v:["Déclarer la requête caduque (trame du greffe), ou renvoyer devant le bureau de jugement restreint"]},
+            {t:"quote", v:"Le demandeur est absent sans motif légitime et le défendeur ne sollicite pas de jugement sur le fond. Le bureau déclare la requête caduque."},
+            {t:"note", v:"Le demandeur a quinze jours pour faire connaître au greffe un motif légitime et faire rapporter la caducité (art. 468 du CPC)."}
+          ]},
+          {label:"Oui", blocks:[
+            {t:"checklist", v:["Renvoyer l’affaire devant le bureau de jugement en composition restreinte (deux conseillers)"]}
+          ]}
+        ]}
+      ]},
+      {label:"Le défendeur est absent sans motif légitime", blocks:[
+        {t:"checklist", v:["Examiner les mesures provisoires demandées : elles restent possibles en son absence (étape 6)","Vérifier que le demandeur lui a communiqué ses pièces","Renvoyer l’affaire devant le bureau de jugement en composition restreinte (deux conseillers)"]}
+      ]}
+    ]},
+    {t:"note", v:"Dans ces cas, le renvoi se fait devant le bureau de jugement restreint, sans que l’accord des parties soit exigé (R. 1454-17). La loi permet aussi au BCO de juger lui-même, en formation restreinte, sur les pièces communiquées contradictoirement (L. 1454-1-3)."},
+    {t:"refs", v:["ct-l145413","ct-r145412","ct-r145413","ct-r145417"]}
+  ]},
+  {id:"bco-partage", title:"Partage de voix", scope:"dossier", end:true, blocks:[
+    {t:"checklist", v:["Suspendre et rechercher une position commune","Si le désaccord persiste, constater le partage, sans révéler la position de chacun","Renvoyer devant le bureau de jugement présidé par le juge départiteur : l’audience se tient dans le mois du renvoi"]},
+    {t:"quote", v:"Le bureau se déclare en partage de voix. L’affaire est renvoyée devant le bureau de jugement présidé par le juge départiteur."},
+    {t:"refs", v:["ct-l14542","ct-r145429"]}
+  ]},
+  {id:"bco-homologation", title:"Accord à homologuer", scope:"dossier", end:true, blocks:[
+    {t:"p", v:"Les parties ont trouvé un accord en dehors du bureau, par exemple une transaction."},
+    {t:"checklist", v:["Vérifier qui demande l’homologation : une partie ou les deux","Lire l’accord et vérifier que chacun y consent","Homologuer, ou refuser"]},
+    {t:"note", v:"À tout moment, le bureau peut aussi désigner un médiateur avec l’accord des parties, ou leur enjoindre d’en rencontrer un."},
+    {t:"refs", v:["ct-r14711","ct-r14712"]}
   ]}
 ];
 
@@ -2063,7 +2289,7 @@ var DEFAULT_STATE = {
   /* lastCheckAt : date de la dernière case cochée ou décochée (C3, 19/12/2026) :
      « Reprendre » n'est proposé que le jour même. */
   bj:{ checked:[], startedAt:null, lastCheckAt:null },
-  bco:{ checked:[], startedAt:null, lastCheckAt:null },
+  bco:{ checked:[], startedAt:null, lastCheckAt:null, mode:"init", choices:{}, lastStep:null },
   priseFonction:{ checked:[], startedAt:null },
   /* Progression des checklists « PCA - Urgences » (voir PCA_PROCEDURES
      plus haut) — un objet par procédure, clé = PCA_PROCEDURES[].id,
@@ -2542,6 +2768,14 @@ function migrate(parsed){
       s.bco.checked = Array.isArray(parsed.bco.checked) ? parsed.bco.checked.map(String) : [];
       s.bco.startedAt = parsed.bco.startedAt || null;
       s.bco.lastCheckAt = typeof parsed.bco.lastCheckAt==="string" && !isNaN(new Date(parsed.bco.lastCheckAt)) ? parsed.bco.lastCheckAt : null;
+      /* Guide BCO (C4, 23/12/2026) : parcours, situations choisies, dernière étape touchée. */
+      s.bco.mode = parsed.bco.mode==="mee" ? "mee" : "init";
+      s.bco.lastStep = BCO_STEPS.some(function(x){ return x.id===parsed.bco.lastStep; }) ? parsed.bco.lastStep : null;
+      s.bco.choices = {};
+      if(parsed.bco.choices && typeof parsed.bco.choices==="object") Object.keys(parsed.bco.choices).forEach(function(k){
+        var n = parsed.bco.choices[k];
+        if(/^bco-[a-z]+\/[a-z-]+$/.test(k) && typeof n==="number" && n>=0 && n<20 && n%1===0) s.bco.choices[k] = n;
+      });
     }
     if(parsed.priseFonction && typeof parsed.priseFonction==="object"){
       s.priseFonction.checked = Array.isArray(parsed.priseFonction.checked) ? parsed.priseFonction.checked.map(String) : [];
@@ -4100,7 +4334,7 @@ var USAGE_RUBRIQUES = [
     ["section-membres", "Acteurs de ma section"]
   ]],
   ["Outils", [
-    ["liens-utiles", "Outils et liens (page)"], ["bj", "Présider un BJ"],
+    ["liens-utiles", "Outils et liens (page)"], ["bj", "Présider un BJ"], ["bco", "Présider un BCO"],
     ["calculateurs", "Calculateurs"], ["outil-faute-dirigeant", "Outil faute dirigeant"],
     ["modeles", "Modèles de rédaction"],
     ["probite-assist", "Probité Assist"], ["idcc-section", "Identification IDCC/Section"],
@@ -12052,7 +12286,7 @@ renderers.home = function(root){
      renommé « Outils et liens » (ex-« Liens utiles », décembre 2026, pour
      refléter son contenu élargi) — l'id interne "liens-utiles" est conservé
      tel quel (navigation, raccourcis). */
-  actPanel.appendChild(activityRow("ic-globe", "Outils et liens", "Présider un BJ, outils, liens et horaires de la section", "liens-utiles"));
+  actPanel.appendChild(activityRow("ic-globe", "Outils et liens", "Présider un BJ ou un BCO, outils, liens et horaires de la section", "liens-utiles"));
   activityWrap.appendChild(actPanel);
 
   /* « Ma section » : chaque ligne garde sa propre condition (présidence de
@@ -13157,7 +13391,7 @@ var QUIZ_RESERVED = "__quizz__";
 var QUIZ_CACHE_KEY = "cph_quizz_bank_v1";
 var QUIZ_REFRESH_MS = 6*60*60*1000;
 /* Écrans vers lesquels une explication peut renvoyer. */
-var QUIZ_LINKS = [["","Aucun"],["bj","Présider un BJ"],["calculateurs","Calculateurs"],["refs","Textes de référence"],["phrases","Phrases rituelles"],["probite-assist","Probité Assist"],["vacations","Mes vacations"],["prise-fonction","Prise de fonction"]];
+var QUIZ_LINKS = [["","Aucun"],["bj","Présider un BJ"],["bco","Présider un BCO"],["calculateurs","Calculateurs"],["refs","Textes de référence"],["phrases","Phrases rituelles"],["probite-assist","Probité Assist"],["vacations","Mes vacations"],["prise-fonction","Prise de fonction"]];
 var QUIZ_COMMENTS = [
   ["On commence tous quelque part. Les explications ci-dessous sont faites pour ça.","Partie difficile ! Relisez les explications, la prochaine sera meilleure.","Zéro pointé, mais cinq choses apprises : c’est du temps bien employé."],
   ["Un bon début. Les explications vous donneront une longueur d’avance.","Une de gagnée ! Les autres reviendront vous voir.","Le délibéré a été rude. On rejoue ?"],
@@ -17272,7 +17506,7 @@ function exportVacationsCSV(mKey, entries){
 function renderRefChip(refId){
   var r = REF_TEXTS.filter(function(x){ return x.id===refId; })[0];
   if(!r) return null;
-  return h("button", {class:"ref-chip", onclick:function(){ go("refs"); setTimeout(function(){ focusRef(refId); }, 30); }}, r.code);
+  return h("button", {type:"button", class:"ref-chip", onclick:function(){ go("refs"); setTimeout(function(){ focusRef(refId); }, 30); }}, r.code);
 }
 
 function renderBlocks(blocks, stepId){
@@ -17289,6 +17523,14 @@ function renderBlocks(blocks, stepId){
     else if(b.t==="quote"){ wrap.appendChild(h("div", {class:"quote-block"}, "« "+b.v+" »", h("span", {class:"copy-mini", onclick:function(){ copyText(b.v); }}, "Copier"))); }
     else if(b.t==="note"){ wrap.appendChild(h("div", {class:"note-block"}, b.v)); }
     else if(b.t==="refs"){ wrap.appendChild(h("div", {class:"refs-row"}, b.v.map(renderRefChip))); }
+    else if(b.t==="link"){ wrap.appendChild(h("button", {type:"button", class:"sheet-btn ghost small guide-link", onclick:function(){ guideAction(b.act); }}, b.v)); }
+    else if(b.t==="calc"){ wrap.appendChild(GUIDE_CALCS[b.v]()); }
+    else if(b.t==="fold"){
+      var det = h("details", {class:"guide-fold"}, h("summary", null, b.title), renderBlocks(b.blocks, stepId));
+      if(b.open) det.open = true;
+      wrap.appendChild(det);
+    }
+    else if(b.t==="choice"){ wrap.appendChild(renderGuideChoice(b, stepId)); }
     else if(b.t==="subcase"){
       var sc = h("div", {class:"subcase"}, h("div", {class:"subcase-title"}, b.title),
         h("div", {class:"checklist-box"}, b.v.map(function(item){ return renderChecklistItem(stepId, item); })));
@@ -17308,6 +17550,7 @@ function renderChecklistItem(stepId, label){
       if(e.target.checked && idx===-1) gs.checked.push(itemKey);
       if(!e.target.checked && idx!==-1) gs.checked.splice(idx,1);
       gs.lastCheckAt = new Date().toISOString();
+      if(currentGuide==="bco"){ gs.lastStep = stepId; bcoUndo = null; }
       saveState();
       row.classList.toggle("checked", e.target.checked);
       updateGuideProgress();
@@ -17321,13 +17564,167 @@ var currentGuide = "bj";
 function getGuideState(){ return currentGuide==="bj" ? state.bj : state.bco; }
 function getGuideSteps(){ return currentGuide==="bj" ? BJ_STEPS : BCO_STEPS; }
 
+/* Clés à cocher pour qu'une étape soit terminée. Bloc choice : tant que
+   rien n'est choisi, une clé jamais cochée (« ?id ») ; ensuite, seulement
+   les cases de la situation choisie. Les blocs fold ne comptent pas. */
 function stepItemKeys(step){
-  var keys=[];
-  step.blocks.forEach(function(b){
-    if(b.t==="checklist") b.v.forEach(function(item){ keys.push(step.id+"::"+item); });
-    if(b.t==="subcase") b.v.forEach(function(item){ keys.push(step.id+"::"+item); });
-  });
+  var keys=[], gs = getGuideState();
+  (function walk(blocks){
+    blocks.forEach(function(b){
+      if(b.t==="checklist" || b.t==="subcase") b.v.forEach(function(item){ keys.push(step.id+"::"+item); });
+      if(b.t==="choice"){
+        var o = b.options[(gs.choices||{})[step.id+"/"+b.id]];
+        keys.push((o ? "=" : "?")+b.id);
+        if(o) walk(o.blocks);
+      }
+    });
+  })(step.blocks);
   return keys;
+}
+function guideKeyDone(k, gs){ return k.charAt(0)==="=" || gs.checked.indexOf(k)!==-1; }
+function renderGuideChoice(b, stepId){
+  var key = stepId+"/"+b.id;
+  var box = h("div", {class:"guide-choice"});
+  function draw(){
+    var gs = getGuideState(), cur = (gs.choices||{})[key];
+    clear(box);
+    box.appendChild(h("div", {class:"subcase-title"}, b.title));
+    box.appendChild(h("div", {class:"guide-choice-opts", role:"group", "aria-label":b.title}, b.options.map(function(o, i){
+      return h("button", {type:"button", class:"guide-opt"+(cur===i ? " active" : ""), "aria-pressed":cur===i ? "true" : "false", onclick:function(){
+        if(!gs.choices) gs.choices = {};
+        if(cur===i) delete gs.choices[key]; else gs.choices[key] = i;
+        gs.lastCheckAt = new Date().toISOString(); gs.lastStep = stepId; bcoUndo = null;
+        saveState(); draw(); updateGuideProgress();
+        var again = box.querySelectorAll(":scope > .guide-choice-opts > .guide-opt")[i]; if(again) again.focus({preventScroll:true});
+      }}, o.label);
+    })));
+    if(b.options[cur]) box.appendChild(renderBlocks(b.options[cur].blocks, stepId));
+  }
+  draw();
+  return box;
+}
+/* Boutons du guide. L'étape quittée est rouverte au retour (guideReturn). */
+var guideReturn = null, guideOpenStep = null;
+function guideAction(act){
+  if(act==="mee"){ downloadSuiviMee(); return; }
+  if(act==="deport"){ resetDeportState(); go("probite-deport"); return; }
+  var p = act.split(":");
+  if(p[0]==="step"){ if(guideOpenStep) guideOpenStep(p[1]); } else go(p[1]);
+}
+
+/* --- Présider un BCO : parcours et enchaînement des dossiers --- */
+var bcoUndo = null;   /* dossier précédent, tant que rien n'a été coché depuis */
+function bcoStepInMode(step, gs){ return !step.mode || step.mode===(gs.mode||"init"); }
+/* Vrai si l'issue choisie (ou l'étape elle-même) termine le dossier. */
+function bcoStepEnds(step, gs){
+  return !!step.end || step.blocks.some(function(b){
+    var o = b.t==="choice" && b.options[(gs.choices||{})[step.id+"/"+b.id]];
+    return !!(o && o.end);
+  });
+}
+/* « Reprendre » : {i} = étape à rouvrir, {next:true} = dossier terminé. */
+function bcoResume(gs){
+  var i = -1;
+  BCO_STEPS.forEach(function(x, k){ if(x.id===gs.lastStep) i = k; });
+  if(i<0) return null;
+  var step = BCO_STEPS[i];
+  if(!guideStepDone(step, gs)) return {i:i};
+  if(step.scope==="dossier" && bcoStepEnds(step, gs)) return {next:true};
+  for(var j=i+1; j<BCO_STEPS.length; j++){
+    if(bcoStepInMode(BCO_STEPS[j], gs) && !guideSkipOnResume("bco", j)) return {i:j};
+  }
+  return null;
+}
+function bcoNextDossier(){
+  var gs = state.bco;
+  var dossier = {}; BCO_STEPS.forEach(function(x){ if(x.scope==="dossier") dossier[x.id] = true; });
+  bcoUndo = { checked:gs.checked.slice(), choices:Object.assign({}, gs.choices), lastStep:gs.lastStep };
+  gs.checked = gs.checked.filter(function(k){ return !dossier[String(k).split("::")[0]]; });
+  gs.choices = {};
+  gs.lastStep = gs.mode==="mee" ? "bco-controle" : "bco-accueil";
+  gs.lastCheckAt = new Date().toISOString();
+  saveState();
+  guideReturn = { guide:"bco", step:gs.lastStep };
+  render("bco");
+  toast("Dossier suivant : cases du dossier remises à zéro.");
+}
+
+/* --- Calculs du guide : rien n'est enregistré --- */
+function forfaitConciliationMois(ans){   /* D1235-21 */
+  if(ans<1) return 2;
+  if(ans<8) return Math.floor(ans)+2;
+  return ans<12 ? 10 : ans<15 ? 12 : ans<19 ? 14 : ans<23 ? 16 : ans<26 ? 18 : ans<30 ? 20 : 24;
+}
+function nextWorkingISO(iso){
+  while(nonWorkingDay(iso)){ var d = parseISODate(iso); d.setDate(d.getDate()+1); iso = demoISOorISO(d); }
+  return iso;
+}
+function guideCalcBox(title, fields, compute){
+  var out = h("div", {role:"status", "aria-live":"polite"});
+  var inputs = fields.map(function(f){
+    var inp = f.options
+      ? h("select", null, f.options.map(function(o){ return h("option", {value:String(o)}, o+" mois"); }))
+      : h("input", f.type==="date" ? {type:"date", value:f.value||""} : {type:"text", inputmode:"decimal", autocomplete:"off"});
+    if(f.options) inp.value = String(f.value);
+    inp.addEventListener(f.type==="date" || f.options ? "change" : "input", refresh);
+    return inp;
+  });
+  function refresh(){
+    clear(out);
+    var r = compute(inputs.map(function(x){ return x.value; }));
+    if(r) out.appendChild(r);
+  }
+  var box = h("div", {class:"guide-calc"}, h("div", {class:"subcase-title"}, title));
+  box.appendChild(h("div", {class:"guide-calc-fields"}, fields.map(function(f, i){
+    return h("label", null, h("span", null, f.label), inputs[i]);
+  })));
+  box.appendChild(out);
+  refresh();
+  return box;
+}
+function guideCalcResult(amount, lines){
+  return h("div", {class:"calc-result", style:"margin-top:12px"}, h("div", {class:"calc-r-amount"}, amount),
+    lines.map(function(l){ return h("p", {class:"footnote", style:"margin:2px 0"}, l); }));
+}
+var GUIDE_CALCS = {
+  forfait: function(){
+    return guideCalcBox("Calculer l’indemnité forfaitaire", [{label:"Ancienneté (années complètes)"},{label:"Salaire mensuel brut (€)"}], function(v){
+      var a = calcNum(v[0]), sal = calcNum(v[1]);
+      if(a===null || a<0) return null;
+      var m = forfaitConciliationMois(a);
+      return guideCalcResult(sal>0 ? calcEuros(m*sal) : m+" mois de salaire", [(sal>0 ? m+" mois de salaire. " : "")+"Barème de l’article D. 1235-21, hors indemnités légales, conventionnelles ou contractuelles."]);
+    });
+  },
+  plafond: function(){
+    return guideCalcBox("Calculer le plafond des provisions", [{label:"Dernier salaire (€)"},{label:"Avant-dernier (€)"},{label:"Celui d’avant (€)"}], function(v){
+      var n = v.map(calcNum);
+      if(n.some(function(x){ return x===null || x<0; })) return null;
+      var moy = (n[0]+n[1]+n[2])/3;
+      return guideCalcResult(calcEuros(moy*6), ["Six fois la moyenne des trois derniers mois ("+calcEuros(moy)+"). Le total des provisions ne peut pas dépasser ce montant (R. 1454-15)."]);
+    });
+  },
+  calendrier: function(){
+    return guideCalcBox("Calculer les dates limites", [{label:"Date de la séance", type:"date", value:todayISO()},{label:"Demandeur", options:[1,2,3,4], value:2},{label:"Défendeur", options:[1,2,3,4], value:2}], function(v){
+      if(!parseISODate(v[0])) return null;
+      var a = Number(v[1]), b = Number(v[2]);
+      var dem = nextWorkingISO(addMonthsISO(v[0], a)), def = nextWorkingISO(addMonthsISO(v[0], a+b));
+      var txt = "Demandeur : "+planningDateLabel(dem).toLowerCase()+". Défendeur : "+planningDateLabel(def).toLowerCase()+".";
+      return h("div", {class:"calc-result", style:"margin-top:12px"},
+        h("p", {style:"margin:2px 0"}, "Demandeur : ", h("b", null, planningDateLabel(dem).toLowerCase())),
+        h("p", {style:"margin:2px 0"}, "Défendeur : ", h("b", null, planningDateLabel(def).toLowerCase())),
+        h("p", {class:"footnote", style:"margin:6px 0"}, "Une date tombant un week-end ou un jour férié est reportée au jour ouvrable suivant. Fixer l’audience de mise en état après la date du défendeur."),
+        h("button", {type:"button", class:"sheet-btn ghost small", onclick:function(){ copyText(txt); }}, "Copier les dates"));
+    });
+  }
+};
+/* Feuille « Suivi MEE » du conseil, version corrigée du 23/12/2026 (Word),
+   gardée dans la page : disponible hors ligne, un seul fichier à publier. */
+var SUIVI_MEE_DOCX = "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";
+function downloadSuiviMee(){
+  var bin = atob(SUIVI_MEE_DOCX), bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  if(triggerFileDownload("Suivi mise en etat.docx", bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")) toast("Feuille « Suivi MEE » téléchargée.");
+  else toast("Téléchargement impossible sur cet appareil.");
 }
 function updateGuideProgress(){
   var steps = getGuideSteps(); var gs = getGuideState();
@@ -17335,7 +17732,7 @@ function updateGuideProgress(){
   steps.forEach(function(step){
     var keys = stepItemKeys(step);
     totalKeys += keys.length;
-    var done = keys.filter(function(k){ return gs.checked.indexOf(k)!==-1; }).length;
+    var done = keys.filter(function(k){ return guideKeyDone(k, gs); }).length;
     doneKeys += done;
     var card = document.getElementById("stepcard-"+step.id);
     if(card) card.classList.toggle("done", keys.length>0 && done===keys.length);
@@ -17359,6 +17756,13 @@ var GUIDE_GROUPS = {
     {from:0, to:4, label:"Avant et ouverture"},
     {from:5, to:15, label:"Incidents possibles", resumeSkip:true},
     {from:16, to:18, label:"Fin d'audience"}
+  ],
+  bco: [
+    {from:0, to:1, label:"La séance"},
+    {from:2, to:6, label:"Le dossier — BCO initial"},
+    {from:7, to:8, label:"Le dossier — mise en état"},
+    {from:9, to:9, label:"Fin de séance"},
+    {from:10, to:12, label:"Incidents possibles", resumeSkip:true}
   ]
 };
 /* « Reprendre » (C3, 19/12/2026, choix de l'utilisateur) :
@@ -17373,7 +17777,7 @@ var GUIDE_GROUPS = {
 var guideResumeRefresh = null;
 function guideStepDone(step, gs){
   var keys = stepItemKeys(step);
-  return keys.length>0 && keys.every(function(k){ return gs.checked.indexOf(k)!==-1; });
+  return keys.length>0 && keys.every(function(k){ return guideKeyDone(k, gs); });
 }
 function guideSkipOnResume(guideKey, i){
   return (GUIDE_GROUPS[guideKey]||[]).some(function(g){ return g.resumeSkip && i>=g.from && i<=g.to; });
@@ -17420,7 +17824,7 @@ function guideStepText(step){
         });
         return;
       }
-      Object.keys(v).forEach(function(k){ if(k!=="t") walk(v[k]); });
+      Object.keys(v).forEach(function(k){ if(k!=="t" && k!=="act" && k!=="id" && !(v.t==="calc" && k==="v")) walk(v[k]); });
     }
   })(step.blocks);
   return out.join(" ");
@@ -17430,33 +17834,29 @@ function renderGuide(root, guideKey){
   var steps = getGuideSteps();
   var gs = getGuideState();
 
-  if(guideKey==="bco"){
-    /* Revue UI : cette rubrique reste grisée et non cliquable sur
-       l'Accueil (voir card("ic-handshake", ..., disabled:true)) — cet
-       écran n'est donc, en usage normal, jamais atteint par un
-       conseiller. Le texte affiché ici doit malgré tout rester un texte
-       UTILISATEUR neutre (et non une note adressée au développeur), au
-       cas où quelqu'un y accéderait directement (outils de
-       développement, lien direct...), et pour ne pas avoir à y repenser
-       le jour où cette rubrique sera dégrisée. */
-    root.appendChild(h("div", {class:"banner"},
-      h("span", {class:"attn-pulse"}),
-      h("span", null, h("b", null, "Contenu en cours de finalisation. "), "Cette trame est une base de travail générique, pas encore validée sur un document source — à utiliser avec prudence en l’état.")
-    ));
+  var isBco = guideKey==="bco";
+  function inMode(step){ return !isBco || bcoStepInMode(step, gs); }
+  if(isBco){
+    root.appendChild(h("div", {class:"guide-choice-opts guide-modes", role:"group", "aria-label":"Type de séance"}, [["init","BCO initial"],["mee","Mise en état (MEE)"]].map(function(m){
+      return h("button", {type:"button", class:"guide-opt", "data-mode":m[0], onclick:function(){ setMode(m[0]); }}, m[1]);
+    })));
   }
 
   var resumeBox = h("div", {id:"guide-resume"});
   root.appendChild(h("div", {class:"panel", style:"margin-bottom:16px"},
     resumeBox,
     h("button", {class:"sheet-btn ghost small", style:"margin-top:0", onclick:function(){
-      openSheet("Nouvelle audience", h("div", null,
-        h("p", {class:"lede"}, "Cela remet à zéro les cases cochées pour ce guide. Utile en début de nouvelle audience."),
+      openSheet(isBco ? "Nouvelle séance" : "Nouvelle audience", h("div", null,
+        h("p", {class:"lede"}, isBco ? "Cela remet à zéro toutes les cases du guide, séance et dossier. Pour passer à l’affaire suivante, utilisez plutôt « Dossier suivant »." : "Cela remet à zéro les cases cochées pour ce guide. Utile en début de nouvelle audience."),
         h("button", {class:"sheet-btn danger", onclick:function(){
-          gs.checked=[]; gs.startedAt=new Date().toISOString(); gs.lastCheckAt=null; saveState(); closeSheet(); render(guideKey);
+          gs.checked=[]; gs.startedAt=new Date().toISOString(); gs.lastCheckAt=null;
+          if(isBco){ gs.choices={}; gs.lastStep=null; bcoUndo=null; }
+          saveState(); closeSheet(); render(guideKey);
         }}, "Réinitialiser la progression"),
         h("button", {class:"sheet-btn ghost", onclick:closeSheet}, "Annuler")
       ));
-    }}, "Nouvelle audience")
+    }}, isBco ? "Nouvelle séance" : "Nouvelle audience"),
+    isBco ? h("button", {type:"button", id:"bco-next", class:"sheet-btn ghost small", style:"margin:0 0 0 8px", onclick:bcoNextDossier}, "Dossier suivant") : null
   ));
 
   /* Revue UI du 13/12, point 13 : sommaire en pastilles, recherche dans
@@ -17467,6 +17867,8 @@ function renderGuide(root, guideKey){
   function openStep(stepId){
     var c = document.getElementById("stepcard-"+stepId);
     if(!c) return;
+    var target = steps.filter(function(x){ return x.id===stepId; })[0];
+    if(isBco && target.mode && target.mode!==gs.mode) setMode(target.mode);
     if(c.style.display==="none"){ searchInput.value = ""; applySearch(""); }
     c.classList.add("open");
     c.scrollIntoView({behavior:"smooth", block:"start"});
@@ -17474,7 +17876,13 @@ function renderGuide(root, guideKey){
   guideResumeRefresh = function(){
     if(currentGuide!==guideKey || !document.body.contains(resumeBox)) return;
     clear(resumeBox);
-    if(!(gs.checked||[]).length) return;
+    if(isBco && bcoUndo){
+      resumeBox.appendChild(h("button", {type:"button", class:"sheet-btn ghost small", style:"margin:0 0 10px", onclick:function(){
+        gs.checked = bcoUndo.checked; gs.choices = bcoUndo.choices; gs.lastStep = bcoUndo.lastStep; bcoUndo = null;
+        saveState(); render("bco");
+      }}, "Annuler : revenir au dossier précédent"));
+    }
+    if(!(gs.checked||[]).length && !(isBco && gs.lastStep)) return;
     var day = localDateOfISO(gs.lastCheckAt);
     if(day!==todayISO()){
       var when = "";
@@ -17483,10 +17891,16 @@ function renderGuide(root, guideKey){
         when = "le "+p[2]+"/"+p[1]+(p[0]!==todayISO().slice(0,4) ? "/"+p[0] : "");
       }
       resumeBox.appendChild(h("p", {class:"footnote", style:"margin:0 0 10px"},
-        (when ? "Cases cochées "+when : "Des cases restent cochées d’une audience précédente")+" — nouvelle audience ?"));
+        (when ? "Cases cochées "+when : "Des cases restent cochées d’une audience précédente")+(isBco ? " — nouvelle séance ?" : " — nouvelle audience ?")));
       return;
     }
-    var t = guideResumeIndex(guideKey, steps, gs);
+    var t;
+    if(isBco){
+      var r = bcoResume(gs);
+      if(!r) return;
+      if(r.next){ resumeBox.appendChild(h("button", {type:"button", class:"sheet-btn primary", style:"margin:0 0 10px", onclick:bcoNextDossier}, "Dossier terminé — passer au suivant")); return; }
+      t = r.i;
+    } else t = guideResumeIndex(guideKey, steps, gs);
     if(t<0) return;
     resumeBox.appendChild(h("button", {type:"button", class:"sheet-btn primary", style:"margin:0 0 10px", onclick:function(){ openStep(steps[t].id); }},
       "Reprendre : étape "+(t+1)+" — "+steps[t].title));
@@ -17496,7 +17910,7 @@ function renderGuide(root, guideKey){
     chips.appendChild(h("button", {type:"button", class:"guide-chip", id:"guidechip-"+step.id, title:step.title, onclick:function(){ openStep(step.id); }}, String(i+1)));
   });
   root.appendChild(chips);
-  var searchInput = h("input", {type:"search", placeholder:"Rechercher : récusation, renvoi, 446-1…", "aria-label":"Rechercher dans les étapes", autocomplete:"off"});
+  var searchInput = h("input", {type:"search", placeholder:isBco ? "Rechercher : provision, radiation, R1454-14…" : "Rechercher : récusation, renvoi, 446-1…", "aria-label":"Rechercher dans les étapes", autocomplete:"off"});
   root.appendChild(h("div", {class:"search-wrap"}, icon("ic-search"), searchInput));
   var noResult = h("p", {class:"footnote", style:"display:none"}, "");
   root.appendChild(noResult);
@@ -17504,7 +17918,9 @@ function renderGuide(root, guideKey){
     var words = normName(q).split(/\s+/).filter(Boolean);
     var shown = 0;
     cards.forEach(function(c){
-      var ok = words.every(function(w){ return c.text.indexOf(w)!==-1; });
+      /* La recherche couvre les deux parcours du BCO ; sans recherche,
+         seules les étapes du parcours choisi sont affichées. */
+      var ok = words.length ? words.every(function(w){ return c.text.indexOf(w)!==-1; }) : inMode(c.step);
       c.el.style.display = ok ? "" : "none";
       if(ok) shown++;
       if(words.length && ok) c.el.classList.add("open");
@@ -17530,7 +17946,7 @@ function renderGuide(root, guideKey){
       }
     }
     var card = h("div", {class:"step-card", id:"stepcard-"+step.id});
-    cards.push({el:card, group:group, text:normName(step.title+" "+guideStepText(step))});
+    cards.push({el:card, step:step, group:group, text:normName(step.title+" "+guideStepText(step))});
     var body = h("div", {class:"step-body"});
     body.appendChild(renderBlocks(step.blocks, step.id));
     var head = h("div", {class:"step-head", onclick:function(){
@@ -17541,10 +17957,29 @@ function renderGuide(root, guideKey){
       icon("ic-chev", "chev")
     );
     card.appendChild(head); card.appendChild(body);
+    body.addEventListener("click", function(e){
+      if(e.target.closest && e.target.closest(".ref-chip, .guide-link")) guideReturn = { guide:guideKey, step:step.id };
+    }, true);
     root.appendChild(card);
   });
 
-  setTimeout(updateGuideProgress, 0);
+  function setMode(m){
+    if(gs.mode!==m){ gs.mode = m; saveState(); }
+    Array.prototype.forEach.call(root.querySelectorAll(".guide-modes .guide-opt"), function(b){
+      var on = b.getAttribute("data-mode")===m;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    steps.forEach(function(x, i){ chips.children[i].style.display = inMode(x) ? "" : "none"; });
+    applySearch(searchInput.value);
+    if(typeof guideResumeRefresh==="function") guideResumeRefresh();
+  }
+  if(isBco) setMode(gs.mode==="mee" ? "mee" : "init");
+  guideOpenStep = openStep;
+  var back = guideReturn; guideReturn = null;
+  setTimeout(function(){
+    updateGuideProgress();
+    if(back && back.guide===guideKey && currentGuide===guideKey) openStep(back.step);
+  }, 0);
 }
 renderers.bj = function(root){ renderGuide(root, "bj"); };
 renderers.bco = function(root){ renderGuide(root, "bco"); };
@@ -26585,13 +27020,21 @@ renderers["liens-utiles"] = function(root){
   var toolsPanel = h("div", {class:"panel"});
   /* "Présider un BJ" (demande explicite de l'utilisateur, décembre 2026) :
      déplacé ici depuis "Mes activités" sur l'accueil, en tête de la
-     section Outils — rubrique pleinement fonctionnelle (renderers["bj"]),
-     contrairement à "Présider un BCO" plus bas qui reste désactivée. */
-  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ go("bj"); }},
+     section Outils. "Présider un BCO" le suit depuis le 23/12/2026 (C4,
+     ouvert à tous les conseillers, choix de l'utilisateur). */
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ guideReturn = null; go("bj"); }},
     h("div", {class:"ic"}, icon("ic-scale")),
     h("div", {class:"rc-main"},
       h("div", {class:"rc-title"}, "Présider un BJ"),
       h("div", {class:"rc-sub"}, "Le fil rouge complet, étape par étape")
+    ),
+    icon("ic-chev", "chev")
+  ));
+  toolsPanel.appendChild(h("div", {class:"row-click", onclick:function(){ guideReturn = null; go("bco"); }},
+    h("div", {class:"ic"}, icon("ic-handshake")),
+    h("div", {class:"rc-main"},
+      h("div", {class:"rc-title"}, "Présider un BCO"),
+      h("div", {class:"rc-sub"}, "Conciliation, mesures provisoires et mise en état")
     ),
     icon("ic-chev", "chev")
   ));
@@ -26636,20 +27079,6 @@ renderers["liens-utiles"] = function(root){
       h("div", {class:"rc-sub"}, "Retrouver la section à partir du numéro IDCC ou de l’entreprise")
     ),
     icon("ic-chev", "chev")
-  ));
-  /* "Présider un BCO" (demande explicite de l'utilisateur, décembre 2026,
-     même traitement que "Phrases rituelles"/"Textes de référence"/"Site
-     web" ci-dessus) : déplacé ici depuis "Mes activités" sur l'accueil —
-     toujours désactivé, aucun renderers["bco"] n'existe encore (rubrique
-     réellement en construction, pas seulement déplacée). */
-  /* Masqué tant que la rubrique n'existe pas (point 10, 13/12/2026). */
-  if(SHOW_UNFINISHED_TOOLS) toolsPanel.appendChild(h("div", {class:"row-click disabled", "aria-disabled":"true"},
-    h("div", {class:"ic"}, icon("ic-handshake")),
-    h("div", {class:"rc-main"},
-      h("div", {class:"rc-title"}, "Présider un BCO"),
-      h("div", {class:"rc-sub"}, "Rubrique en construction")
-    ),
-    h("span", {class:"badge amber", style:"flex:none"}, "Bientôt")
   ));
   root.appendChild(toolsPanel);
 
@@ -27479,9 +27908,10 @@ var HELP_TOPICS = [
     "Accueil › Mes rédactions liste les dossiers dont vous êtes rédacteur ou rédactrice, avec la date de remise prévue.",
     "Un bandeau sur l’accueil vous prévient quand une rédaction arrive à échéance dans les 7 jours ou qu’elle est en retard. Une fois votre rédaction rendue, touchez « J’ai remis ma rédaction »."
   ]},
-  { title:"En audience : guide BJ, phrases et textes", paras:[
-    "Accueil › Outils et liens : « Présider un BJ » et les calculateurs dans Outils, les phrases rituelles et les textes de référence en tête de Liens.",
+  { title:"En audience : guides BJ et BCO, phrases et textes", paras:[
+    "Accueil › Outils et liens : « Présider un BJ », « Présider un BCO » et les calculateurs dans Outils, les phrases rituelles et les textes de référence en tête de Liens.",
     "Présider un BJ : le sommaire en pastilles et la recherche mènent directement à l’étape voulue (récusation, renvoi…). « Reprendre » rouvre l’étape où vous en étiez, le jour même ; « Nouvelle audience » remet les cases à zéro.",
+    "Présider un BCO : choisissez d’abord « BCO initial » ou « Mise en état ». « Dossier suivant » efface les cases du dossier et garde celles de la séance ; « Nouvelle séance » efface tout. Les calculs (indemnité forfaitaire, plafond des provisions, dates limites) ne sont pas enregistrés, et la feuille « Suivi MEE » se télécharge à l’étape 7.",
     "Phrases rituelles : touchez une formule pour l’afficher en grand, l’écran reste allumé pendant la lecture."
   ]},
   { title:"Notifications", paras:[
