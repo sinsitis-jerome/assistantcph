@@ -1,0 +1,3971 @@
+{
+  "v": 1,
+  "theme": "dark",
+  "onboarding": {
+    "done": true,
+    "role": "admin"
+  },
+  "profile": {
+    "prenom": "Jérôme",
+    "nom": "PIQUER",
+    "tel": "06 16 89 46 76",
+    "college": "Salarié",
+    "section": "Commerce",
+    "cph": "Béziers",
+    "cphAutre": "",
+    "remunere": false,
+    "poste": null,
+    "horaireDebut": "",
+    "horaireFin": "",
+    "sectionRole": "none",
+    "presidentCph": false,
+    "referiste": false,
+    "cphRole": "president",
+    "annuaireUrl": "https://redaction-cph-beziers.blogspot.com/p/annuaire.html",
+    "cphWebUrl": "https://redaction-cph-beziers.blogspot.com/p/accueil.html",
+    "vacationsEmail": "daniel.garrigues@justice.fr",
+    "presidentEmail": "presidence.cph.beziers@gmail.com",
+    "formationEnmUrl": "https://e-formation.enm.justice.fr/login/index.php",
+    "legifranceUrl": "https://www.legifrance.gouv.fr/",
+    "ensapUrl": "https://ensap.gouv.fr/web/accueilnonconnecte",
+    "ritaReminders": false,
+    "redactionReminders": true,
+    "planningPushEnabled": true,
+    "reminderEveEnabled": true,
+    "signature": "",
+    "memberId": "mtgocoap4zg2h"
+  },
+  "vacations": [],
+  "ritaSent": {},
+  "lastBackupAt": "2026-12-15T21:24:59.106Z",
+  "sectionMembers": [
+    {
+      "id": "mtgfdh6hf5lh4",
+      "nom": "YORDEY",
+      "prenom": "Stéphanie",
+      "college": "Salarié",
+      "syndicat": "CGT-FO",
+      "email": "stephanieyordey@gmail.com",
+      "tel": "06 79 17 89 47",
+      "pinHash": "3eba252015e09efaa4b3239f44ac2b8c78691ff409c687981220f2cf1b74145b",
+      "sectionRole": "president"
+    },
+    {
+      "id": "mtgfee230zjr3",
+      "nom": "SCHMALTZ",
+      "prenom": "Claude",
+      "college": "Employeur",
+      "syndicat": "MEDEF",
+      "email": "claude.schmaltz@monitoringsp.fr",
+      "tel": "06 17 03 34 24",
+      "pinHash": "029679c54e12d0cb396f83c6770aa849e2a0c7511a2b7f99b3e75d83b48cb5d7",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgg0c3s68lri",
+      "nom": "PEGUERO",
+      "prenom": "Hugo",
+      "college": "Employeur",
+      "syndicat": "MEDEF",
+      "email": "hugo.peguero@netcourrier.com",
+      "tel": "06 71 78 41 96",
+      "pinHash": "ec3aaddd5b3202d6f11f9232a62d75a7414fd624b13bd1f0671e0d4f02b36edf",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaowwhfk",
+      "nom": "AIT BOULHAL",
+      "prenom": "Younès",
+      "college": "Salarié",
+      "syndicat": "CGT",
+      "email": "hamzakylian@hotmail.fr",
+      "tel": "06 72 44 12 39",
+      "pinHash": "7ef08d4b52330e3f978e5ebac60bf4d54fca00dc4df4b9d130323f4262ce17ec",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoao2g3ob",
+      "nom": "AKKABA",
+      "prenom": "Aïcha",
+      "college": "Salarié",
+      "syndicat": "CGT",
+      "email": "a.akkaba@yahoo.com",
+      "tel": "06 58 93 40 65",
+      "pinHash": "208dc7d9faa34b47330c6803af82dcc7f40dd8570bada4cddeab94250bc680cd",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoao47ra6",
+      "nom": "BATUT",
+      "prenom": "Marc",
+      "college": "Salarié",
+      "syndicat": "CFDT",
+      "email": "batut.marc@gmail.com",
+      "tel": "06 84 22 15 23",
+      "pinHash": "f5aaf494622abe6286202da9f1beec708294a4139dfba21cfe92f6d88efbcc20",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaos2sjv",
+      "nom": "BOST",
+      "prenom": "Pierre-Louis",
+      "college": "Employeur",
+      "syndicat": "MEDEF",
+      "email": "pierre-louis.bost@groupe-pac.com",
+      "tel": "06 29 18 38 59",
+      "pinHash": "5c7e6a1520f3543f6e8cec23e98cadb86931a93ada96f21c8f197d22f0a30d9e",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaoedrfp",
+      "nom": "CABROL",
+      "prenom": "Frédéric",
+      "college": "Salarié",
+      "syndicat": "CGT",
+      "email": "cabrol.frederic@orange.fr",
+      "tel": "06 84 95 27 11",
+      "pinHash": "7cf62e4b5457cc9b6a1e982981a29e52065289037340f43dd407647f750bd087",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaohxh0d",
+      "nom": "CAMPION",
+      "prenom": "Jérémy",
+      "college": "Employeur",
+      "syndicat": "MEDEF",
+      "email": "jeremy.campion@icloud.com",
+      "tel": "07 81 59 58 74",
+      "pinHash": "56406f9622f3d1261aa122032b346a72d62985c46fa74b3e4d73f2a3f8ccecdb",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaoqgzrt",
+      "nom": "CAYLA",
+      "prenom": "Didier",
+      "college": "Salarié",
+      "syndicat": "CFTC",
+      "email": "didiercayla@hotmail.fr",
+      "tel": "06 63 46 86 14",
+      "pinHash": "17f57745dcdbc980685f8b490638165722fa049d201dfb453f34ebe75153e3f0",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaoulojg",
+      "nom": "COUMELONGUE",
+      "prenom": "Mélissa",
+      "college": "Employeur",
+      "syndicat": "MEDEF",
+      "email": "melissa.coumelongue@gmail.com",
+      "tel": "06 83 97 62 03",
+      "pinHash": "d159f34fae9266aa2b71067b1c384b3594f1b939e3913a10c0b9bdd803a9a827",
+      "sectionRole": "vice-president"
+    },
+    {
+      "id": "mtgocoao4h8yx",
+      "nom": "DEDIEU",
+      "prenom": "Alexandrine",
+      "college": "Employeur",
+      "syndicat": "MEDEF",
+      "email": "a_dedieu@yahoo.fr",
+      "tel": "06 62 62 06 91",
+      "pinHash": "696bb36918107b073d290a21efef657e9123606995d2f0e9e750df597c9d7078",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaopxmng",
+      "nom": "DELON",
+      "prenom": "Amélie",
+      "college": "Employeur",
+      "syndicat": "U2P",
+      "email": "delon.amelie@gmail.com",
+      "tel": "06 70 30 21 86",
+      "pinHash": "fbeebdbba717704522f35a94cde0dd6dba8aca54924e93b41113a3b3b85a8ad6",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaoyx7xy",
+      "nom": "DUBOIS",
+      "prenom": "Jean",
+      "college": "Employeur",
+      "syndicat": "CPME",
+      "email": "jd@groupe-elt.fr",
+      "tel": "06 74 89 90 28",
+      "pinHash": "79ee14c270f9c5e65eb10ece04ddda446ded7e4b4ec52b5756b1187e8b0b6f1a",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaoerrey",
+      "nom": "GIL",
+      "prenom": "Serge",
+      "college": "Salarié",
+      "syndicat": "CGT-FO",
+      "email": "gilserge.cce@orange.fr",
+      "tel": "06 27 47 08 59",
+      "pinHash": "caaf1f80bea31251b58a26cf411b6547879d4b16c75db5ce65b764d211da39c3",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaoormkt",
+      "nom": "GONCALVES",
+      "prenom": "Manuel",
+      "college": "Salarié",
+      "syndicat": "CFDT",
+      "email": "m.goncalves.cfdt@gmail.com",
+      "tel": "06 30 07 06 26",
+      "pinHash": "21fda1349be229a6e7bafb02e34a2ea8b6e3e8f079fb52a90e9f48d7159b51d7",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoap2svnz",
+      "nom": "GONDARD",
+      "prenom": "Christine",
+      "college": "Employeur",
+      "syndicat": "CPME",
+      "email": "christine.gondard@allianz.fr",
+      "tel": "06 11 75 57 72",
+      "pinHash": "3d332bbcd48229afd0fceb1a419715246dc66086b3de9f73b83a4bc18b6c9851",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoapwky8j",
+      "nom": "GRESSE",
+      "prenom": "Sarah",
+      "college": "Employeur",
+      "syndicat": "MEDEF",
+      "email": "sarah.gresse@beziers.socooc.com",
+      "tel": "07 71 84 90 89",
+      "pinHash": "52ecc440df2c9d34decf39d5dddfeb29a5cce900379e3673152169c350b53ccb",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoap4uavl",
+      "nom": "LAMON",
+      "prenom": "Eric",
+      "college": "Employeur",
+      "syndicat": "CPME",
+      "email": "ericlamon99@gmail.com",
+      "tel": "06 08 96 82 11",
+      "pinHash": "3715714c6035445034e3eb1dc8fe0a53dfe2d9e8fc11ca2b9fcec9703aed646a",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoapfam4w",
+      "nom": "LECOMTE",
+      "prenom": "Jean-Michel",
+      "college": "Salarié",
+      "syndicat": "UNSA",
+      "email": "lecomtejeanmichel1970@gmail.com",
+      "tel": "06 15 89 15 28",
+      "pinHash": "f0194cfe9e23cfec6143cc4d956c78e4de240b9a18423a4bd139c5be1fb90e93",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoapc3sgy",
+      "nom": "MOULFIDA",
+      "prenom": "Djamila",
+      "college": "Salarié",
+      "syndicat": "CFE-CGC",
+      "email": "djamilamoulfida@gmail.com",
+      "tel": "06 62 04 78 22",
+      "pinHash": "e9013ef99053817c1b0d3635ec898e9053f38c0e3fb25dc8a730adaa4f8c6f80",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoap4zg2h",
+      "nom": "PIQUER",
+      "prenom": "Jérôme",
+      "college": "Salarié",
+      "syndicat": "CGT",
+      "email": "sinsitis@gmail.com",
+      "tel": "06 16 89 46 76",
+      "pinHash": "439906b0c1d56bb5a376c2f2d1e55516874c297cf8959b7b345305425fb36cf8",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoap12qk8",
+      "nom": "ROUANET",
+      "prenom": "Perrine",
+      "college": "Salarié",
+      "syndicat": "CGT",
+      "email": "perrinerouanet@gmail.com",
+      "tel": "06 67 81 19 71",
+      "pinHash": "78085195fbc9fe657439249a3cee4a88f9ce50ece6c2fb8fecb2bf918cd8cb70",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoapci3mt",
+      "nom": "TARBOURIECH",
+      "prenom": "Carole",
+      "college": "Salarié",
+      "syndicat": "CFDT",
+      "email": "patrick.tarbouriech@orange.fr",
+      "tel": "06 87 75 22 24",
+      "pinHash": "ffc7898e168981f0f3784a687569ff23a99436b90ecba5b4502025963d523383",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoap9nw88",
+      "nom": "VICENT",
+      "prenom": "Brice",
+      "college": "Employeur",
+      "syndicat": "CPME",
+      "email": "vicent.brice@gmail.com",
+      "tel": "06 38 96 35 99",
+      "pinHash": "c1bc496f11298739aa60efbe8ec0bcbc7bad4a9a3ce408227b2700c75e98a5bb",
+      "sectionRole": null
+    },
+    {
+      "id": "mtgocoaqgritb",
+      "nom": "WATTIER",
+      "prenom": "Jonathan",
+      "college": "Salarié",
+      "syndicat": "CGT-FO",
+      "email": "john.34110@hotmail.fr",
+      "tel": "06 29 84 53 74",
+      "pinHash": "177900773adef978f9545dd450713a965dde647c704c803ad1cb28dca1c3b32e",
+      "sectionRole": null
+    }
+  ],
+  "sectionRoles": {
+    "greffier": {
+      "prenom": "",
+      "nom": "",
+      "email": "",
+      "tel": ""
+    },
+    "coPresident": {
+      "prenom": "",
+      "nom": "",
+      "email": "",
+      "tel": ""
+    }
+  },
+  "sectionSettings": {
+    "links": {
+      "cphWebUrl": "https://redaction-cph-beziers.blogspot.com/p/accueil.html",
+      "annuaireUrl": "",
+      "formationEnmUrl": "https://e-formation.enm.justice.fr/login/index.php",
+      "legifranceUrl": "https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006072050",
+      "ensapUrl": "https://ensap.gouv.fr/web/accueilnonconnecte"
+    },
+    "defaultTimes": {
+      "bj": {
+        "debut": "14:30",
+        "fin": "18:30"
+      },
+      "bco": {
+        "debut": "09:30",
+        "fin": "12:30"
+      },
+      "bco-mee": {
+        "debut": "09:30",
+        "fin": "12:30"
+      }
+    },
+    "contacts": {
+      "presidentCph": {
+        "prenom": "Jérôme",
+        "nom": "PIQUER",
+        "email": "sinsitis@gmail.com",
+        "tel": "06 16 89 46 76",
+        "refCph": "Béziers",
+        "refSection": "Commerce",
+        "refMemberId": "mtgocoap4zg2h"
+      },
+      "vicePresidentCph": {
+        "prenom": "Jean-Yves",
+        "nom": "HOULES",
+        "email": "houles.jy@gmail.com",
+        "tel": "06 59 10 26 28",
+        "refCph": "Béziers",
+        "refSection": "Activités diverses",
+        "refMemberId": "mtou3nntw7loy"
+      },
+      "presidentTj": {
+        "prenom": "Céline",
+        "nom": "CHERON",
+        "email": "p.tj-beziers@justice.fr",
+        "tel": "",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      },
+      "secretariatTj": {
+        "prenom": "",
+        "nom": "",
+        "email": "sec.p.tj@justice.fr",
+        "tel": "",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      },
+      "presidentCourAppel": {
+        "prenom": "Jean-Michel",
+        "nom": "ETCHEVERRY",
+        "email": "pp.ca-montpellier@justice.fr",
+        "tel": "",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      },
+      "secretariatCourAppel": {
+        "prenom": "",
+        "nom": "",
+        "email": "",
+        "tel": "",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      },
+      "secretaireGeneralCourAppel": {
+        "prenom": "Jonathan",
+        "nom": "ROBERTSON",
+        "email": "",
+        "tel": "06 07 60 10 10",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      },
+      "batonnier": {
+        "prenom": "Sylvie",
+        "nom": "BAR",
+        "email": "ordre@avocats-beziers.fr",
+        "tel": "06 20 56 10 86",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      },
+      "directeurGreffe": {
+        "prenom": "Florence",
+        "nom": "CASTILHON",
+        "email": "florence.castilhon@justice.fr",
+        "tel": "04 30 17 35 54",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      },
+      "procureurRepublique": {
+        "prenom": "Arnaud",
+        "nom": "FAUGERE",
+        "email": "arnaud.faugere@justice.fr",
+        "tel": "04 30 17 34 61",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      },
+      "procureurAdjoint": {
+        "prenom": "David",
+        "nom": "DURAND",
+        "email": "david.durand@justice.fr",
+        "tel": "",
+        "refCph": "",
+        "refSection": "",
+        "refMemberId": ""
+      }
+    },
+    "cphDirectoryCode": "2rkmBdCDutNGg5nJxbA_9Q",
+    "cphGreffiers": [
+      {
+        "id": "mxes83x73xd3x",
+        "prenom": "Daniel",
+        "nom": "GARRIGUES",
+        "email": "daniel.garrigues@justice.fr",
+        "tel": "",
+        "sections": [
+          "Encadrement",
+          "Industrie",
+          "Agriculture"
+        ],
+        "vacationsResponsable": true
+      },
+      {
+        "id": "mxes93uhtld2b",
+        "prenom": "Sylvia",
+        "nom": "LUCAS",
+        "email": "sylvia.lucas@justice.fr",
+        "tel": "04 30 17 35 40",
+        "sections": [
+          "Activités diverses"
+        ],
+        "vacationsResponsable": false
+      },
+      {
+        "id": "mxesa2g1tnpl2",
+        "prenom": "Pascale",
+        "nom": "GAILHARD",
+        "email": "pascale.lacombe-gailhard@justice.fr",
+        "tel": "",
+        "sections": [
+          "Commerce"
+        ],
+        "vacationsResponsable": false
+      },
+      {
+        "id": "mxesaxbt4605y",
+        "prenom": "Ophélie",
+        "nom": "QUANTIN",
+        "email": "ophelie.quantin@justice.fr",
+        "tel": "",
+        "sections": [],
+        "vacationsResponsable": false
+      }
+    ],
+    "weatherDepartment": "34"
+  },
+  "planning": [
+    {
+      "id": "mtgodolb6oyll",
+      "type": "bco-mee",
+      "date": "2026-02-03",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao2g3ob"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolco9obf",
+      "type": "bj",
+      "date": "2026-02-03",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolcj65yg",
+      "type": "bco",
+      "date": "2026-02-10",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapc3sgy"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolc3ehxg",
+      "type": "bj",
+      "date": "2026-02-10",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolcdyefo",
+      "type": "bco",
+      "date": "2026-02-17",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolcbi62h",
+      "type": "bj",
+      "date": "2026-02-17",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoapci3mt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolcgl81y",
+      "type": "bj",
+      "date": "2026-02-19",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoaowwhfk"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolclh6lq",
+      "type": "bco-mee",
+      "date": "2026-02-24",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolc2qymf",
+      "type": "bj",
+      "date": "2026-02-26",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoapc3sgy"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolc7xrf3",
+      "type": "bco",
+      "date": "2026-03-03",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoldq348v",
+      "type": "bj",
+      "date": "2026-03-03",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoormkt",
+        "mtgfxwr9flllc"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoldiox5f",
+      "type": "bj",
+      "date": "2026-03-05",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao2g3ob",
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodold570yu",
+      "type": "bco-mee",
+      "date": "2026-03-10",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoao2g3ob",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoldndd2h",
+      "type": "bj",
+      "date": "2026-03-12",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapfam4w",
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoldfqmj7",
+      "type": "bco",
+      "date": "2026-03-17",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoaoormkt",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodold1apoo",
+      "type": "bj",
+      "date": "2026-03-17",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapc3sgy",
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoldujqve",
+      "type": "bj",
+      "date": "2026-03-19",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgfxwr9flllc",
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoldrn9mg",
+      "type": "bco-mee",
+      "date": "2026-03-24",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapfam4w",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoldrdmtp",
+      "type": "bj",
+      "date": "2026-03-26",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap12qk8",
+        "mtgocoaoqgzrt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoleqyc1y",
+      "type": "bco",
+      "date": "2026-03-31",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoaoqgzrt",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolekhbjb",
+      "type": "bj",
+      "date": "2026-03-31",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapci3mt",
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolewzsoy",
+      "type": "bco",
+      "date": "2026-04-07",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoqgzrt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolejwzjc",
+      "type": "bj",
+      "date": "2026-04-07",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodole6rlw8",
+      "type": "bj",
+      "date": "2026-04-09",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodole6gzyh",
+      "type": "bco-mee",
+      "date": "2026-04-14",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgfxwr9flllc"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolebcrkx",
+      "type": "bj",
+      "date": "2026-04-14",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolemv4cz",
+      "type": "bj",
+      "date": "2026-04-16",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolegmqb0",
+      "type": "bco",
+      "date": "2026-05-05",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapc3sgy",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolerkw3g",
+      "type": "bj",
+      "date": "2026-05-05",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapci3mt",
+        "mtgocoaowwhfk"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolfg9mkf",
+      "type": "bj",
+      "date": "2026-05-07",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapc3sgy",
+        "mtgfxwr9flllc"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolf1meac",
+      "type": "bco-mee",
+      "date": "2026-05-12",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoaoqgzrt",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolfkku9o",
+      "type": "bco",
+      "date": "2026-05-19",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapci3mt",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolfirfph",
+      "type": "bj",
+      "date": "2026-05-19",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao47ra6",
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolf462ac",
+      "type": "bj",
+      "date": "2026-05-21",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapfam4w",
+        "mtgocoaowwhfk"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolfi4s1b",
+      "type": "bco-mee",
+      "date": "2026-05-26",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapci3mt",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolfet6yp",
+      "type": "bj",
+      "date": "2026-05-26",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapci3mt",
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolfikvzw",
+      "type": "bco",
+      "date": "2026-06-02",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaowwhfk"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolfg1kql",
+      "type": "bj",
+      "date": "2026-06-02",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoapci3mt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolfabq64",
+      "type": "bj",
+      "date": "2026-06-04",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoaowwhfk"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolgbdjlt",
+      "type": "bco-mee",
+      "date": "2026-06-09",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolgo72wj",
+      "type": "bj",
+      "date": "2026-06-11",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolgeh06t",
+      "type": "bj",
+      "date": "2026-06-18",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaoqgzrt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolghxtjx",
+      "type": "bco-mee",
+      "date": "2026-06-23",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolgsqt5h",
+      "type": "bj",
+      "date": "2026-06-25",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoapci3mt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolgtf3wz",
+      "type": "bco",
+      "date": "2026-06-30",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolgdmsxu",
+      "type": "bj",
+      "date": "2026-06-30",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolgrwehf",
+      "type": "bj",
+      "date": "2026-07-02",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapc3sgy",
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolgr8mb4",
+      "type": "bco",
+      "date": "2026-07-07",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapfam4w",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolg9vy49",
+      "type": "bj",
+      "date": "2026-09-01",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolhy1bai",
+      "type": "bj",
+      "date": "2026-09-03",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoao2g3ob"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolhv4eku",
+      "type": "bco",
+      "date": "2026-09-08",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolho2rjc",
+      "type": "bj",
+      "date": "2026-09-10",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoao2g3ob"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolhencbq",
+      "type": "bco",
+      "date": "2026-09-15",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolhln9ba",
+      "type": "bj",
+      "date": "2026-09-15",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolhie5m4",
+      "type": "bj",
+      "date": "2026-09-17",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoap4zg2h"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolhqkx9a",
+      "type": "bco-mee",
+      "date": "2026-09-22",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolh4l6up",
+      "type": "bj",
+      "date": "2026-09-24",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolh0hbtz",
+      "type": "bj",
+      "date": "2026-09-29",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolho74m5",
+      "type": "bco",
+      "date": "2026-06-16",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoli23d4g",
+      "type": "bj",
+      "date": "2026-10-01",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapfam4w",
+        "mtgocoaoqgzrt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolidnvb2",
+      "type": "bco",
+      "date": "2026-10-06",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoaoerrey",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoli2kvdw",
+      "type": "bj",
+      "date": "2026-10-08",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao47ra6",
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolipx9w8",
+      "type": "bco-mee",
+      "date": "2026-10-13",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapc3sgy",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoligvh4p",
+      "type": "bj",
+      "date": "2026-10-15",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapc3sgy",
+        "mtgocoao2g3ob"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolii5r4e",
+      "type": "bco",
+      "date": "2026-10-20",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoaowwhfk",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoli9u0sx",
+      "type": "bj",
+      "date": "2026-10-22",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap4zg2h",
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolit5hox",
+      "type": "bco-mee",
+      "date": "2026-10-27",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoaqgritb",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolircfyn",
+      "type": "bj",
+      "date": "2026-10-29",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoqgzrt",
+        "mtgocoapci3mt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoljm1ulv",
+      "type": "bco",
+      "date": "2026-11-03",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolja7iub",
+      "type": "bj",
+      "date": "2026-11-03",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoljbuh8o",
+      "type": "bj",
+      "date": "2026-11-05",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoljm4fzy",
+      "type": "bco-mee",
+      "date": "2026-11-10",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoljsg36d",
+      "type": "bj",
+      "date": "2026-11-12",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoap4zg2h"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoljrxq58",
+      "type": "bj",
+      "date": "2026-11-19",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolj8kyqe",
+      "type": "bco-mee",
+      "date": "2026-11-24",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolj86jb6",
+      "type": "bj",
+      "date": "2026-11-26",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoaoedrfp"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodoljj9sp7",
+      "type": "bj",
+      "date": "2026-12-01",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaowwhfk",
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolku47a4",
+      "type": "bj",
+      "date": "2026-12-03",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoerrey",
+        "mtgocoapc3sgy"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolkofs19",
+      "type": "bco-mee",
+      "date": "2026-12-08",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapci3mt",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolkek7p8",
+      "type": "bj",
+      "date": "2026-12-10",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaqgritb",
+        "mtgocoao2g3ob"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolk4zsul",
+      "type": "bco-mee",
+      "date": "2026-12-15",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoaoedrfp",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mtgodolkqulhv",
+      "type": "bj",
+      "date": "2026-12-17",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapfam4w",
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2n2pvi0owv",
+      "type": "bj",
+      "date": "2026-09-29",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapwky8j",
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2nv0fotfxf",
+      "type": "bj",
+      "date": "2026-09-24",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao4h8yx",
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2ocfjkfj5v",
+      "type": "bco-mee",
+      "date": "2026-09-22",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2qcvblsopt",
+      "type": "bj",
+      "date": "2026-09-17",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap2svnz",
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2qtb1c6umu",
+      "type": "bco",
+      "date": "2026-09-15",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2qzgt12b9c",
+      "type": "bj",
+      "date": "2026-09-15",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3",
+        "mtgocoaoulojg"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2r9alst9el",
+      "type": "bj",
+      "date": "2026-09-10",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoyx7xy",
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2rk8thlr7u",
+      "type": "bco",
+      "date": "2026-09-08",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoapwky8j",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2rsr3rlgd9",
+      "type": "bj",
+      "date": "2026-09-03",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri",
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2s53dxjw9v",
+      "type": "bj",
+      "date": "2026-09-01",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3",
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2smkzpitqb",
+      "type": "bj",
+      "date": "2026-10-01",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2t6gvhphqk",
+      "type": "bco",
+      "date": "2026-10-06",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2tjh3omi84",
+      "type": "bj",
+      "date": "2026-10-08",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoao4h8yx",
+      "assesseurs": [
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2tw655dpdq",
+      "type": "bco-mee",
+      "date": "2026-10-13",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2u5gzyl0do",
+      "type": "bj",
+      "date": "2026-10-15",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoyx7xy",
+      "assesseurs": [
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2upq3r5igj",
+      "type": "bco",
+      "date": "2026-10-20",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2wbn49seom",
+      "type": "bj",
+      "date": "2026-10-22",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaohxh0d",
+      "assesseurs": [
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2wt8r3f0qt",
+      "type": "bco-mee",
+      "date": "2026-10-27",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap4uavl"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2x4c5c89q9",
+      "type": "bj",
+      "date": "2026-10-29",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaohxh0d",
+      "assesseurs": [
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2yqic971jt",
+      "type": "bj",
+      "date": "2026-02-03",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap2svnz",
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2yyf2bu09a",
+      "type": "bco-mee",
+      "date": "2026-02-03",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoapwky8j",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2zqdrqqt35",
+      "type": "bco",
+      "date": "2026-02-10",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth2zv2sdyafe",
+      "type": "bj",
+      "date": "2026-02-10",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao4h8yx",
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth31kowco7xq",
+      "type": "bj",
+      "date": "2026-02-17",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth31svmokakz",
+      "type": "bco",
+      "date": "2026-02-17",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoapwky8j",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth321swsogld",
+      "type": "bj",
+      "date": "2026-02-19",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoyx7xy",
+        "mtgocoaoulojg"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth32ee88da59",
+      "type": "bco-mee",
+      "date": "2026-02-24",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth32liafruen",
+      "type": "bj",
+      "date": "2026-02-26",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri",
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth33mm008811",
+      "type": "bj",
+      "date": "2026-03-03",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth33sygmne30",
+      "type": "bco",
+      "date": "2026-03-03",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth34a6glymgo",
+      "type": "bj",
+      "date": "2026-03-05",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgg0c3s68lri",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth34jo2qyf06",
+      "type": "bco-mee",
+      "date": "2026-03-10",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth34qi0ksg7d",
+      "type": "bj",
+      "date": "2026-03-12",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoao4h8yx",
+      "assesseurs": [
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth3580sj238e",
+      "type": "bj",
+      "date": "2026-03-17",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoap2svnz",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mth35d7odz5gv",
+      "type": "bco",
+      "date": "2026-03-17",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth35lyinpnfh",
+      "type": "bj",
+      "date": "2026-03-19",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth35xgk9r6h5",
+      "type": "bco-mee",
+      "date": "2026-03-24",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth363ssb3oqz",
+      "type": "bj",
+      "date": "2026-03-26",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoyx7xy",
+      "assesseurs": [
+        "mtgocoaoulojg"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth36fi0f2op0",
+      "type": "bj",
+      "date": "2026-03-31",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoap2svnz",
+      "assesseurs": [
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mth379ao8pita",
+      "type": "bco",
+      "date": "2026-03-31",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbc8ccm13hq",
+      "type": "bj",
+      "date": "2026-04-07",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri",
+        "mtgocoap4uavl"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbcfjy6200s",
+      "type": "bco",
+      "date": "2026-04-07",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoapwky8j",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbcoiga9xvm",
+      "type": "bj",
+      "date": "2026-04-09",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoyx7xy",
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbd2kw2k8z9",
+      "type": "bj",
+      "date": "2026-04-14",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3",
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbd6x5l1gwa",
+      "type": "bco-mee",
+      "date": "2026-04-14",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbdfjghdkyc",
+      "type": "bj",
+      "date": "2026-04-16",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao4h8yx",
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbdtsej2th1",
+      "type": "bj",
+      "date": "2026-05-05",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbe0rc5f1xh",
+      "type": "bco",
+      "date": "2026-05-05",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbe9nsesv5u",
+      "type": "bj",
+      "date": "2026-05-07",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgg0c3s68lri",
+      "assesseurs": [
+        "mtgocoap4uavl"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbel1c5lxsb",
+      "type": "bco-mee",
+      "date": "2026-05-12",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbevcggsk36",
+      "type": "bj",
+      "date": "2026-05-19",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgg0c3s68lri",
+      "assesseurs": [
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbezxekhjbs",
+      "type": "bco",
+      "date": "2026-05-19",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoulojg"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbf6x8i6iwo",
+      "type": "bj",
+      "date": "2026-05-21",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoyx7xy",
+      "assesseurs": [
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbfmcof4pnv",
+      "type": "bco-mee",
+      "date": "2026-05-26",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoulojg"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbg2ua7sfvh",
+      "type": "bj",
+      "date": "2026-05-26",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoao4h8yx",
+      "assesseurs": [
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbgd8q1luxr",
+      "type": "bj",
+      "date": "2026-06-02",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3",
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbghhx00set",
+      "type": "bco",
+      "date": "2026-06-02",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbgqbj1aah9",
+      "type": "bj",
+      "date": "2026-06-04",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap2svnz",
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbgzq9t3nwi",
+      "type": "bco-mee",
+      "date": "2026-06-09",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgg0c3s68lri",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbh92xun3fh",
+      "type": "bj",
+      "date": "2026-06-11",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao4h8yx",
+        "mtgocoap4uavl"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbhizkjhzcw",
+      "type": "bco",
+      "date": "2026-06-16",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbhuiddrz0p",
+      "type": "bj",
+      "date": "2026-06-18",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoyx7xy",
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbi4hduhbcr",
+      "type": "bco-mee",
+      "date": "2026-06-23",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoap4uavl",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbiazro5e2n",
+      "type": "bj",
+      "date": "2026-06-25",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoulojg",
+        "mtgocoap4uavl"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbiqmbp1nck",
+      "type": "bj",
+      "date": "2026-06-30",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapwky8j",
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbj5pt7kq6n",
+      "type": "bj",
+      "date": "2026-07-02",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgg0c3s68lri",
+      "assesseurs": [
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mthbjegnnigp0",
+      "type": "bco",
+      "date": "2026-07-07",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtv8z00q9a46x",
+      "type": "bj",
+      "date": "2026-04-02",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtv8z00rpdmvj",
+      "type": "bj",
+      "date": "2026-04-02",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap2svnz",
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtvac7u0fciun",
+      "type": "bj",
+      "date": "2026-06-02",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoap4zg2h"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mtvac7u0k5370",
+      "type": "bj",
+      "date": "2026-06-02",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaos2sjv",
+        "mtgfee230zjr3"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mu3p28vn657g7",
+      "type": "bj",
+      "date": "2026-10-20",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaowwhfk",
+        "mtgocoaoqgzrt"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mu3pmlmxfh99j",
+      "type": "bj",
+      "date": "2026-11-17",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapci3mt",
+      "assesseurs": [
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mu3qlxubmu49c",
+      "type": "bj",
+      "date": "2026-12-15",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoedrfp",
+        "mtgocoapfam4w"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzay3z3dvve1",
+      "type": "bj",
+      "date": "2026-11-03",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri",
+        "mtgocoap4uavl"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzaygf8ae5dc",
+      "type": "bco",
+      "date": "2026-11-03",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzayq7vj25uw",
+      "type": "bj",
+      "date": "2026-11-05",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap2svnz",
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzaz1fxnqvg3",
+      "type": "bco-mee",
+      "date": "2026-11-10",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb0e8sdeq43",
+      "type": "bj",
+      "date": "2026-11-12",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3",
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb0pufr6gyk",
+      "type": "bj",
+      "date": "2026-11-17",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao4h8yx",
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb0ybo68siy",
+      "type": "bj",
+      "date": "2026-11-19",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoulojg",
+        "mtgocoaoyx7xy"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb18oiv9x1o",
+      "type": "bco-mee",
+      "date": "2026-11-24",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb1hu2h9j9f",
+      "type": "bj",
+      "date": "2026-11-26",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri",
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb20f7disuk",
+      "type": "bj",
+      "date": "2026-12-01",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb2bk4f28yb",
+      "type": "bj",
+      "date": "2026-12-03",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb2kjusvv0j",
+      "type": "bco-mee",
+      "date": "2026-12-08",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap4uavl"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb2pj0zgps0",
+      "type": "bj",
+      "date": "2026-12-10",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoyx7xy",
+      "assesseurs": [
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb31eglk0rl",
+      "type": "bj",
+      "date": "2026-12-15",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoap2svnz",
+      "assesseurs": [
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb39ocf30d5",
+      "type": "bco-mee",
+      "date": "2026-12-15",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoulojg"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mvzb3ga2ecif9",
+      "type": "bj",
+      "date": "2026-12-17",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgg0c3s68lri",
+      "assesseurs": [
+        "mtgocoao4h8yx"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mweplaq5y3tyq",
+      "type": "bco",
+      "date": "2027-01-05",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoao2g3ob"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepmu2jfmsao",
+      "type": "bj",
+      "date": "2027-01-05",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepnndmhpq1o",
+      "type": "bj",
+      "date": "2027-01-07",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoapfam4w"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepofnwftklk",
+      "type": "bj",
+      "date": "2027-01-14",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoapc3sgy"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mweprg0w0ylcm",
+      "type": "bco-mee",
+      "date": "2027-01-19",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap12qk8"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepsbfy7ue6k",
+      "type": "bj",
+      "date": "2027-01-21",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapci3mt",
+      "assesseurs": [
+        "mtgocoao2g3ob"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mweptizow6odd",
+      "type": "bj",
+      "date": "2027-01-28",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgfdh6hf5lh4",
+      "assesseurs": [
+        "mtgocoaowwhfk"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepv7sc6j87y",
+      "type": "bco",
+      "date": "2027-02-02",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepwth56wz1n",
+      "type": "bj",
+      "date": "2027-02-02",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapfam4w",
+        "mtgocoaoerrey"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepxqw93jef7",
+      "type": "bj",
+      "date": "2027-02-04",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoqgzrt",
+        "mtgocoaowwhfk"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepybgvt7hqa",
+      "type": "bco-mee",
+      "date": "2027-02-09",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoapc3sgy",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mwepz4zxdkbp4",
+      "type": "bj",
+      "date": "2027-02-11",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap12qk8",
+        "mtgocoaqgritb"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mweq000nela0w",
+      "type": "bj",
+      "date": "2027-02-18",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapc3sgy",
+        "mtgocoao47ra6"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mweq12szntj0o",
+      "type": "bco",
+      "date": "2027-02-23",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoaowwhfk",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mweq23xmn9m1v",
+      "type": "bj",
+      "date": "2027-02-25",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoedrfp",
+        "mtgocoao2g3ob"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhh9gu3kllco",
+      "type": "bco",
+      "date": "2027-01-05",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhha29razqii",
+      "type": "bj",
+      "date": "2027-01-05",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgg0c3s68lri",
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhham77qwr22",
+      "type": "bj",
+      "date": "2027-01-07",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoulojg",
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhb3ijr6m3u",
+      "type": "bj",
+      "date": "2027-01-14",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3",
+        "mtgg0c3s68lri"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhbjybrevsr",
+      "type": "bco-mee",
+      "date": "2027-01-19",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhc12z185fa",
+      "type": "bj",
+      "date": "2027-01-21",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoaoyx7xy",
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhcibn97ld4",
+      "type": "bj",
+      "date": "2027-01-28",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoap2svnz",
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhd5z3aznze",
+      "type": "bj",
+      "date": "2027-02-02",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [
+        "mtgg0c3s68lri"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhdh3h7ddr3",
+      "type": "bco",
+      "date": "2027-02-02",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgocoapwky8j"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhdtav1nwg3",
+      "type": "bj",
+      "date": "2027-02-04",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoap2svnz",
+      "assesseurs": [
+        "mtgocoap9nw88"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhecql2od67",
+      "type": "bco-mee",
+      "date": "2027-02-09",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhher3v7hw2a",
+      "type": "bj",
+      "date": "2027-02-11",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoao4h8yx",
+      "assesseurs": [
+        "mtgocoaos2sjv"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhfm51xu1he",
+      "type": "bco",
+      "date": "2027-02-16",
+      "college": "Salarié",
+      "presidence": "Salarié",
+      "president": "mtgocoap4zg2h",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhg98pw1m67",
+      "type": "bj",
+      "date": "2027-02-16",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhgxsvdptvt",
+      "type": "bj",
+      "date": "2027-02-18",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgfee230zjr3",
+      "assesseurs": [
+        "mtgocoaopxmng"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhhg81zjc94",
+      "type": "bco",
+      "date": "2027-02-23",
+      "college": "Employeur",
+      "presidence": "Salarié",
+      "president": null,
+      "assesseurs": [
+        "mtgfee230zjr3"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhhkf9fg2oc",
+      "type": "bj",
+      "date": "2027-02-23",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoulojg",
+      "assesseurs": [],
+      "importSourceId": null
+    },
+    {
+      "id": "mxhhi60vybzsf",
+      "type": "bj",
+      "date": "2027-02-25",
+      "college": "Employeur",
+      "presidence": "Employeur",
+      "president": "mtgocoaoyx7xy",
+      "assesseurs": [
+        "mtgocoaohxh0d"
+      ],
+      "importSourceId": null
+    },
+    {
+      "id": "mxina9k58mzaf",
+      "type": "bj",
+      "date": "2027-02-23",
+      "college": "Salarié",
+      "presidence": "Employeur",
+      "president": null,
+      "assesseurs": [],
+      "importSourceId": null
+    }
+  ],
+  "deliberations": [
+    {
+      "id": "mtv9815dgqcg5",
+      "planningEntryId": "mtv8z00q9a46x",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2025",
+      "rgNumero": "00000071",
+      "dateDelibere": "2026-05-05",
+      "datePrononce": "2026-10-15",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-10-31T12:53:14.203Z",
+      "createdAt": "2026-09-10T08:17:20.593Z",
+      "updatedAt": "2026-10-31T12:53:14.203Z"
+    },
+    {
+      "id": "mtva7r0pwawhb",
+      "planningEntryId": "mtgodolfabq64",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2025",
+      "rgNumero": "00033630",
+      "dateDelibere": "2026-06-04",
+      "datePrononce": "2026-11-03",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-10-31T12:54:27.348Z",
+      "createdAt": "2026-09-10T08:45:07.080Z",
+      "updatedAt": "2026-10-31T12:54:27.348Z"
+    },
+    {
+      "id": "mtvafyqgx21dg",
+      "planningEntryId": "mtvac7u0fciun",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2024",
+      "rgNumero": "00000503",
+      "dateDelibere": "2026-06-02",
+      "datePrononce": "2026-10-01",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-09-24T16:05:31.749Z",
+      "createdAt": "2026-09-10T08:51:30.328Z",
+      "updatedAt": "2026-09-24T16:05:31.749Z"
+    },
+    {
+      "id": "mtvc3spcr6cra",
+      "planningEntryId": "mtgodolfabq64",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2024",
+      "rgNumero": "00000128",
+      "dateDelibere": "2026-06-04",
+      "datePrononce": "2026-11-02",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-10-31T12:55:01.211Z",
+      "createdAt": "2026-09-10T09:38:01.872Z",
+      "updatedAt": "2026-10-31T12:55:01.211Z"
+    },
+    {
+      "id": "mtvc5bfpczbg6",
+      "planningEntryId": "mtgodolfabq64",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2025",
+      "rgNumero": "00018956",
+      "dateDelibere": "2026-06-04",
+      "datePrononce": "2026-11-03",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-11-02T09:46:10.862Z",
+      "createdAt": "2026-09-10T09:39:12.805Z",
+      "updatedAt": "2026-11-02T09:46:10.862Z"
+    },
+    {
+      "id": "mtvc7746n8yin",
+      "planningEntryId": "mtgodolebcrkx",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2026",
+      "rgNumero": "00058975",
+      "dateDelibere": "2026-04-14",
+      "datePrononce": "2026-10-01",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-09-24T16:05:13.853Z",
+      "createdAt": "2026-09-10T09:40:40.518Z",
+      "updatedAt": "2026-09-24T16:05:13.853Z"
+    },
+    {
+      "id": "mu2duu2bg6htc",
+      "planningEntryId": "mtgodolfabq64",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2025",
+      "rgNumero": "00016283",
+      "dateDelibere": "2026-09-15",
+      "datePrononce": "2026-11-03",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-10-31T12:56:30.760Z",
+      "createdAt": "2026-09-15T08:01:26.195Z",
+      "updatedAt": "2026-10-31T12:56:30.760Z"
+    },
+    {
+      "id": "mue6sgqyccev2",
+      "planningEntryId": "mtgodolhie5m4",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2024",
+      "rgNumero": "00049418",
+      "dateDelibere": "2026-09-23",
+      "datePrononce": "2027-01-05",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-11-15T18:28:26.067Z",
+      "createdAt": "2026-09-23T14:16:52.426Z",
+      "updatedAt": "2026-11-15T18:28:26.067Z"
+    },
+    {
+      "id": "mump9l75fbj0v",
+      "planningEntryId": "mtgodolh0hbtz",
+      "natureId": "redaction-jugement",
+      "rgAnnee": "2025",
+      "rgNumero": "00033831",
+      "dateDelibere": "2026-09-29",
+      "datePrononce": "2027-01-21",
+      "redacteurId": "mtgocoap4zg2h",
+      "remis": true,
+      "remisAt": "2026-10-31T12:55:40.150Z",
+      "createdAt": "2026-09-29T13:16:13.838Z",
+      "updatedAt": "2026-10-31T12:55:40.150Z"
+    }
+  ],
+  "exchangeLog": [
+    {
+      "date": "2026-12-21",
+      "kind": "replacement",
+      "college": "Salarié"
+    }
+  ],
+  "indisponibilites": [
+    {
+      "id": "mxoco2u4yxw84",
+      "memberId": "mtgocoap4zg2h",
+      "date": "2027-06-20"
+    },
+    {
+      "id": "mxoco7ii46jev",
+      "memberId": "mtgocoap4zg2h",
+      "date": "2027-05-27"
+    },
+    {
+      "id": "mxocoazgn7duj",
+      "memberId": "mtgocoap4zg2h",
+      "date": "2027-03-30"
+    },
+    {
+      "id": "mxwbm7bypmeh0",
+      "memberId": "mtgocoao2g3ob",
+      "date": "2027-02-01",
+      "fin": "2027-02-07"
+    }
+  ],
+  "planningFlowStep": 0,
+  "myPlanning": {
+    "importedAt": "2026-12-22T17:28:31.598Z",
+    "from": "YORDEY Stéphanie",
+    "fromTel": "06 79 17 89 47",
+    "section": "Commerce",
+    "cph": "Béziers",
+    "entries": [
+      {
+        "type": "bj",
+        "date": "2026-02-19",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "AIT BOULHAL",
+            "prenom": "Younès",
+            "college": "Salarié"
+          },
+          {
+            "nom": "DUBOIS",
+            "prenom": "Jean",
+            "college": "Employeur"
+          },
+          {
+            "nom": "COUMELONGUE",
+            "prenom": "Mélissa",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bco",
+        "date": "2026-03-03",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "GRESSE",
+            "prenom": "Sarah",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-04-09",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "ROUANET",
+            "prenom": "Perrine",
+            "college": "Salarié"
+          },
+          {
+            "nom": "DUBOIS",
+            "prenom": "Jean",
+            "college": "Employeur"
+          },
+          {
+            "nom": "DELON",
+            "prenom": "Amélie",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-04-14",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "ROUANET",
+            "prenom": "Perrine",
+            "college": "Salarié"
+          },
+          {
+            "nom": "SCHMALTZ",
+            "prenom": "Claude",
+            "college": "Employeur"
+          },
+          {
+            "nom": "CAMPION",
+            "prenom": "Jérémy",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-06-04",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "AIT BOULHAL",
+            "prenom": "Younès",
+            "college": "Salarié"
+          },
+          {
+            "nom": "GONDARD",
+            "prenom": "Christine",
+            "college": "Employeur"
+          },
+          {
+            "nom": "CAMPION",
+            "prenom": "Jérémy",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-06-30",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "CABROL",
+            "prenom": "Frédéric",
+            "college": "Salarié"
+          },
+          {
+            "nom": "GRESSE",
+            "prenom": "Sarah",
+            "college": "Employeur"
+          },
+          {
+            "nom": "VICENT",
+            "prenom": "Brice",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-09-03",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "AKKABA",
+            "prenom": "Aïcha",
+            "college": "Salarié"
+          },
+          {
+            "nom": "PEGUERO",
+            "prenom": "Hugo",
+            "college": "Employeur"
+          },
+          {
+            "nom": "DELON",
+            "prenom": "Amélie",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-09-17",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "YORDEY",
+          "prenom": "Stéphanie",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "PIQUER",
+            "prenom": "Jérôme",
+            "college": "Salarié"
+          },
+          {
+            "nom": "GONDARD",
+            "prenom": "Christine",
+            "college": "Employeur"
+          },
+          {
+            "nom": "VICENT",
+            "prenom": "Brice",
+            "college": "Employeur"
+          }
+        ],
+        "role": "assesseur"
+      },
+      {
+        "type": "bj",
+        "date": "2026-09-29",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "CABROL",
+            "prenom": "Frédéric",
+            "college": "Salarié"
+          },
+          {
+            "nom": "GRESSE",
+            "prenom": "Sarah",
+            "college": "Employeur"
+          },
+          {
+            "nom": "BOST",
+            "prenom": "Pierre-Louis",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-10-22",
+        "college": "Salarié",
+        "presidence": "Employeur",
+        "president": {
+          "nom": "CAMPION",
+          "prenom": "Jérémy",
+          "college": "Employeur"
+        },
+        "assesseurs": [
+          {
+            "nom": "PIQUER",
+            "prenom": "Jérôme",
+            "college": "Salarié"
+          },
+          {
+            "nom": "BATUT",
+            "prenom": "Marc",
+            "college": "Salarié"
+          },
+          {
+            "nom": "GRESSE",
+            "prenom": "Sarah",
+            "college": "Employeur"
+          }
+        ],
+        "role": "assesseur"
+      },
+      {
+        "type": "bj",
+        "date": "2026-11-05",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "CABROL",
+            "prenom": "Frédéric",
+            "college": "Salarié"
+          },
+          {
+            "nom": "GONDARD",
+            "prenom": "Christine",
+            "college": "Employeur"
+          },
+          {
+            "nom": "VICENT",
+            "prenom": "Brice",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-11-12",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "YORDEY",
+          "prenom": "Stéphanie",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "PIQUER",
+            "prenom": "Jérôme",
+            "college": "Salarié"
+          },
+          {
+            "nom": "SCHMALTZ",
+            "prenom": "Claude",
+            "college": "Employeur"
+          },
+          {
+            "nom": "BOST",
+            "prenom": "Pierre-Louis",
+            "college": "Employeur"
+          }
+        ],
+        "role": "assesseur"
+      },
+      {
+        "type": "bj",
+        "date": "2026-11-19",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "ROUANET",
+            "prenom": "Perrine",
+            "college": "Salarié"
+          },
+          {
+            "nom": "COUMELONGUE",
+            "prenom": "Mélissa",
+            "college": "Employeur"
+          },
+          {
+            "nom": "DUBOIS",
+            "prenom": "Jean",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-11-26",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "CABROL",
+            "prenom": "Frédéric",
+            "college": "Salarié"
+          },
+          {
+            "nom": "PEGUERO",
+            "prenom": "Hugo",
+            "college": "Employeur"
+          },
+          {
+            "nom": "CAMPION",
+            "prenom": "Jérémy",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-04-02",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "BATUT",
+            "prenom": "Marc",
+            "college": "Salarié"
+          },
+          {
+            "nom": "GONDARD",
+            "prenom": "Christine",
+            "college": "Employeur"
+          },
+          {
+            "nom": "BOST",
+            "prenom": "Pierre-Louis",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bj",
+        "date": "2026-06-02",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "YORDEY",
+          "prenom": "Stéphanie",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "PIQUER",
+            "prenom": "Jérôme",
+            "college": "Salarié"
+          },
+          {
+            "nom": "SCHMALTZ",
+            "prenom": "Claude",
+            "college": "Employeur"
+          },
+          {
+            "nom": "BOST",
+            "prenom": "Pierre-Louis",
+            "college": "Employeur"
+          }
+        ],
+        "role": "assesseur"
+      },
+      {
+        "type": "bj",
+        "date": "2027-01-05",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "WATTIER",
+            "prenom": "Jonathan",
+            "college": "Salarié"
+          },
+          {
+            "nom": "PEGUERO",
+            "prenom": "Hugo",
+            "college": "Employeur"
+          },
+          {
+            "nom": "BOST",
+            "prenom": "Pierre-Louis",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bco",
+        "date": "2027-02-02",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [
+          {
+            "nom": "GRESSE",
+            "prenom": "Sarah",
+            "college": "Employeur"
+          }
+        ],
+        "role": "president"
+      },
+      {
+        "type": "bco",
+        "date": "2027-02-16",
+        "college": "Salarié",
+        "presidence": "Salarié",
+        "president": {
+          "nom": "PIQUER",
+          "prenom": "Jérôme",
+          "college": "Salarié"
+        },
+        "assesseurs": [],
+        "role": "president"
+      }
+    ],
+    "members": [
+      {
+        "nom": "YORDEY",
+        "prenom": "Stéphanie",
+        "college": "Salarié",
+        "syndicat": "CGT-FO",
+        "email": "stephanieyordey@gmail.com",
+        "tel": "06 79 17 89 47"
+      },
+      {
+        "nom": "SCHMALTZ",
+        "prenom": "Claude",
+        "college": "Employeur",
+        "syndicat": "MEDEF",
+        "email": "claude.schmaltz@monitoringsp.fr",
+        "tel": "06 17 03 34 24"
+      },
+      {
+        "nom": "PEGUERO",
+        "prenom": "Hugo",
+        "college": "Employeur",
+        "syndicat": "MEDEF",
+        "email": "hugo.peguero@netcourrier.com",
+        "tel": "06 71 78 41 96"
+      },
+      {
+        "nom": "AIT BOULHAL",
+        "prenom": "Younès",
+        "college": "Salarié",
+        "syndicat": "CGT",
+        "email": "hamzakylian@hotmail.fr",
+        "tel": "06 72 44 12 39"
+      },
+      {
+        "nom": "AKKABA",
+        "prenom": "Aïcha",
+        "college": "Salarié",
+        "syndicat": "CGT",
+        "email": "a.akkaba@yahoo.com",
+        "tel": "06 58 93 40 65"
+      },
+      {
+        "nom": "BATUT",
+        "prenom": "Marc",
+        "college": "Salarié",
+        "syndicat": "CFDT",
+        "email": "batut.marc@gmail.com",
+        "tel": "06 84 22 15 23"
+      },
+      {
+        "nom": "BOST",
+        "prenom": "Pierre-Louis",
+        "college": "Employeur",
+        "syndicat": "MEDEF",
+        "email": "pierre-louis.bost@groupe-pac.com",
+        "tel": "06 29 18 38 59"
+      },
+      {
+        "nom": "CABROL",
+        "prenom": "Frédéric",
+        "college": "Salarié",
+        "syndicat": "CGT",
+        "email": "cabrol.frederic@orange.fr",
+        "tel": "06 84 95 27 11"
+      },
+      {
+        "nom": "CAMPION",
+        "prenom": "Jérémy",
+        "college": "Employeur",
+        "syndicat": "MEDEF",
+        "email": "jeremy.campion@icloud.com",
+        "tel": "07 81 59 58 74"
+      },
+      {
+        "nom": "CAYLA",
+        "prenom": "Didier",
+        "college": "Salarié",
+        "syndicat": "CFTC",
+        "email": "didiercayla@hotmail.fr",
+        "tel": "06 63 46 86 14"
+      },
+      {
+        "nom": "COUMELONGUE",
+        "prenom": "Mélissa",
+        "college": "Employeur",
+        "syndicat": "MEDEF",
+        "email": "melissa.coumelongue@gmail.com",
+        "tel": "06 83 97 62 03"
+      },
+      {
+        "nom": "DEDIEU",
+        "prenom": "Alexandrine",
+        "college": "Employeur",
+        "syndicat": "MEDEF",
+        "email": "a_dedieu@yahoo.fr",
+        "tel": "06 62 62 06 91"
+      },
+      {
+        "nom": "DELON",
+        "prenom": "Amélie",
+        "college": "Employeur",
+        "syndicat": "U2P",
+        "email": "delon.amelie@gmail.com",
+        "tel": "06 70 30 21 86"
+      },
+      {
+        "nom": "DUBOIS",
+        "prenom": "Jean",
+        "college": "Employeur",
+        "syndicat": "CPME",
+        "email": "jd@groupe-elt.fr",
+        "tel": "06 74 89 90 28"
+      },
+      {
+        "nom": "GIL",
+        "prenom": "Serge",
+        "college": "Salarié",
+        "syndicat": "CGT-FO",
+        "email": "gilserge.cce@orange.fr",
+        "tel": "06 27 47 08 59"
+      },
+      {
+        "nom": "GONCALVES",
+        "prenom": "Manuel",
+        "college": "Salarié",
+        "syndicat": "CFDT",
+        "email": "m.goncalves.cfdt@gmail.com",
+        "tel": "06 30 07 06 26"
+      },
+      {
+        "nom": "GONDARD",
+        "prenom": "Christine",
+        "college": "Employeur",
+        "syndicat": "CPME",
+        "email": "christine.gondard@allianz.fr",
+        "tel": "06 11 75 57 72"
+      },
+      {
+        "nom": "GRESSE",
+        "prenom": "Sarah",
+        "college": "Employeur",
+        "syndicat": "MEDEF",
+        "email": "sarah.gresse@beziers.socooc.com",
+        "tel": "07 71 84 90 89"
+      },
+      {
+        "nom": "LAMON",
+        "prenom": "Eric",
+        "college": "Employeur",
+        "syndicat": "CPME",
+        "email": "ericlamon99@gmail.com",
+        "tel": "06 08 96 82 11"
+      },
+      {
+        "nom": "LECOMTE",
+        "prenom": "Jean-Michel",
+        "college": "Salarié",
+        "syndicat": "UNSA",
+        "email": "lecomtejeanmichel1970@gmail.com",
+        "tel": "06 15 89 15 28"
+      },
+      {
+        "nom": "MOULFIDA",
+        "prenom": "Djamila",
+        "college": "Salarié",
+        "syndicat": "CFE-CGC",
+        "email": "djamilamoulfida@gmail.com",
+        "tel": "06 62 04 78 22"
+      },
+      {
+        "nom": "PIQUER",
+        "prenom": "Jérôme",
+        "college": "Salarié",
+        "syndicat": "CGT",
+        "email": "sinsitis@gmail.com",
+        "tel": "06 16 89 46 76"
+      },
+      {
+        "nom": "ROUANET",
+        "prenom": "Perrine",
+        "college": "Salarié",
+        "syndicat": "CGT",
+        "email": "perrinerouanet@gmail.com",
+        "tel": "06 67 81 19 71"
+      },
+      {
+        "nom": "TARBOURIECH",
+        "prenom": "Carole",
+        "college": "Salarié",
+        "syndicat": "CFDT",
+        "email": "patrick.tarbouriech@orange.fr",
+        "tel": "06 87 75 22 24"
+      },
+      {
+        "nom": "VICENT",
+        "prenom": "Brice",
+        "college": "Employeur",
+        "syndicat": "CPME",
+        "email": "vicent.brice@gmail.com",
+        "tel": "06 38 96 35 99"
+      },
+      {
+        "nom": "WATTIER",
+        "prenom": "Jonathan",
+        "college": "Salarié",
+        "syndicat": "CGT-FO",
+        "email": "john.34110@hotmail.fr",
+        "tel": "06 29 84 53 74"
+      }
+    ]
+  },
+  "planningPersonnel": [],
+  "redactionsMasquees": [
+    "mtvafyqgx21dg",
+    "mtvc7746n8yin",
+    "mtv9815dgqcg5",
+    "mtvc3spcr6cra",
+    "mtva7r0pwawhb",
+    "mtvc5bfpczbg6",
+    "mu2duu2bg6htc",
+    "mue6sgqyccev2",
+    "mump9l75fbj0v"
+  ],
+  "calendarFeed": {
+    "token": "ch-HaZAPG1Fq28CCNIA1ZMxuxC4AkYvu0",
+    "key": "Oe57rISuHyximxpYKn45mM5RQlT4y3w6IWJ1HON4L88",
+    "section": "AG9v9DoEippTJh4dnvD-IQ",
+    "memberId": "mtgocoap4zg2h",
+    "createdAt": "2026-12-20T20:46:44.813Z"
+  },
+  "bj": {
+    "checked": [],
+    "startedAt": null,
+    "lastCheckAt": null
+  },
+  "bco": {
+    "checked": [],
+    "startedAt": null,
+    "lastCheckAt": null,
+    "mode": "init",
+    "choices": {},
+    "lastStep": null
+  },
+  "priseFonction": {
+    "checked": [],
+    "startedAt": null
+  },
+  "pcaChecklists": {},
+  "pcaMyAnswers": {
+    "v": 1,
+    "accord": "oui",
+    "distanceKm": 21,
+    "transport": "voiture",
+    "arbres": false,
+    "inondable": false,
+    "littoral": false,
+    "relief": false,
+    "dispense": "non",
+    "source": "conseiller",
+    "savedAt": "2026-12-12T12:56:37.267Z"
+  },
+  "pcaQuestionnaire": {
+    "done": true,
+    "postponedUntil": null
+  },
+  "notifPrompt": {
+    "snoozeUntil": "",
+    "declined": false,
+    "optedOut": false
+  },
+  "pcaLog": [],
+  "pcaSettings": {
+    "thresholdKm": 25
+  },
+  "sync": {
+    "sectionCode": "AG9v9DoEippTJh4dnvD-IQ",
+    "lastSyncAt": "2026-12-22T14:28:06.454Z",
+    "lastSyncedSnapshot": "{\"sectionMembers\":[{\"id\":\"mtgfdh6hf5lh4\",\"nom\":\"YORDEY\",\"prenom\":\"Stéphanie\",\"college\":\"Salarié\",\"syndicat\":\"CGT-FO\",\"email\":\"stephanieyordey@gmail.com\",\"tel\":\"06 79 17 89 47\",\"pinHash\":\"3eba252015e09efaa4b3239f44ac2b8c78691ff409c687981220f2cf1b74145b\",\"sectionRole\":\"president\",\"zoneMeteo\":[],\"majPar\":\"Administrateur\",\"majLe\":\"2026-12-20T10:00:51.776Z\"},{\"id\":\"mtgfee230zjr3\",\"nom\":\"SCHMALTZ\",\"prenom\":\"Claude\",\"college\":\"Employeur\",\"syndicat\":\"MEDEF\",\"email\":\"claude.schmaltz@monitoringsp.fr\",\"tel\":\"06 17 03 34 24\",\"pinHash\":\"029679c54e12d0cb396f83c6770aa849e2a0c7511a2b7f99b3e75d83b48cb5d7\",\"sectionRole\":null},{\"id\":\"mtgg0c3s68lri\",\"nom\":\"PEGUERO\",\"prenom\":\"Hugo\",\"college\":\"Employeur\",\"syndicat\":\"MEDEF\",\"email\":\"hugo.peguero@netcourrier.com\",\"tel\":\"06 71 78 41 96\",\"pinHash\":\"ec3aaddd5b3202d6f11f9232a62d75a7414fd624b13bd1f0671e0d4f02b36edf\",\"sectionRole\":null,\"zoneMeteo\":[],\"majPar\":\"Administrateur\",\"majLe\":\"2026-12-20T18:19:29.942Z\"},{\"id\":\"mtgocoaowwhfk\",\"nom\":\"AIT BOULHAL\",\"prenom\":\"Younès\",\"college\":\"Salarié\",\"syndicat\":\"CGT\",\"email\":\"hamzakylian@hotmail.fr\",\"tel\":\"06 72 44 12 39\",\"pinHash\":\"7ef08d4b52330e3f978e5ebac60bf4d54fca00dc4df4b9d130323f4262ce17ec\",\"sectionRole\":null,\"zoneMeteo\":[],\"majPar\":\"Administrateur\",\"majLe\":\"2026-12-20T13:56:28.001Z\"},{\"id\":\"mtgocoao2g3ob\",\"nom\":\"AKKABA\",\"prenom\":\"Aïcha\",\"college\":\"Salarié\",\"syndicat\":\"CGT\",\"email\":\"a.akkaba@yahoo.com\",\"tel\":\"06 58 93 40 65\",\"pinHash\":\"208dc7d9faa34b47330c6803af82dcc7f40dd8570bada4cddeab94250bc680cd\",\"sectionRole\":null},{\"id\":\"mtgocoao47ra6\",\"nom\":\"BATUT\",\"prenom\":\"Marc\",\"college\":\"Salarié\",\"syndicat\":\"CFDT\",\"email\":\"batut.marc@gmail.com\",\"tel\":\"06 84 22 15 23\",\"pinHash\":\"f5aaf494622abe6286202da9f1beec708294a4139dfba21cfe92f6d88efbcc20\",\"sectionRole\":null,\"zoneMeteo\":[],\"majPar\":\"PIQUER Jérôme (administrateur)\",\"majLe\":\"2026-12-21T18:13:57.179Z\"},{\"id\":\"mtgocoaos2sjv\",\"nom\":\"BOST\",\"prenom\":\"Pierre-Louis\",\"college\":\"Employeur\",\"syndicat\":\"MEDEF\",\"email\":\"pierre-louis.bost@groupe-pac.com\",\"tel\":\"06 29 18 38 59\",\"pinHash\":\"5c7e6a1520f3543f6e8cec23e98cadb86931a93ada96f21c8f197d22f0a30d9e\",\"sectionRole\":null},{\"id\":\"mtgocoaoedrfp\",\"nom\":\"CABROL\",\"prenom\":\"Frédéric\",\"college\":\"Salarié\",\"syndicat\":\"CGT\",\"email\":\"cabrol.frederic@orange.fr\",\"tel\":\"06 84 95 27 11\",\"pinHash\":\"7cf62e4b5457cc9b6a1e982981a29e52065289037340f43dd407647f750bd087\",\"sectionRole\":null,\"zoneMeteo\":[],\"majPar\":\"Administrateur\",\"majLe\":\"2026-12-20T09:59:58.157Z\"},{\"id\":\"mtgocoaohxh0d\",\"nom\":\"CAMPION\",\"prenom\":\"Jérémy\",\"college\":\"Employeur\",\"syndicat\":\"MEDEF\",\"email\":\"jeremy.campion@icloud.com\",\"tel\":\"07 81 59 58 74\",\"pinHash\":\"56406f9622f3d1261aa122032b346a72d62985c46fa74b3e4d73f2a3f8ccecdb\",\"sectionRole\":null},{\"id\":\"mtgocoaoqgzrt\",\"nom\":\"CAYLA\",\"prenom\":\"Didier\",\"college\":\"Salarié\",\"syndicat\":\"CFTC\",\"email\":\"didiercayla@hotmail.fr\",\"tel\":\"06 63 46 86 14\",\"pinHash\":\"17f57745dcdbc980685f8b490638165722fa049d201dfb453f34ebe75153e3f0\",\"sectionRole\":null},{\"id\":\"mtgocoaoulojg\",\"nom\":\"COUMELONGUE\",\"prenom\":\"Mélissa\",\"college\":\"Employeur\",\"syndicat\":\"MEDEF\",\"email\":\"melissa.coumelongue@gmail.com\",\"tel\":\"06 83 97 62 03\",\"pinHash\":\"d159f34fae9266aa2b71067b1c384b3594f1b939e3913a10c0b9bdd803a9a827\",\"sectionRole\":\"vice-president\"},{\"id\":\"mtgocoao4h8yx\",\"nom\":\"DEDIEU\",\"prenom\":\"Alexandrine\",\"college\":\"Employeur\",\"syndicat\":\"MEDEF\",\"email\":\"a_dedieu@yahoo.fr\",\"tel\":\"06 62 62 06 91\",\"pinHash\":\"696bb36918107b073d290a21efef657e9123606995d2f0e9e750df597c9d7078\",\"sectionRole\":null},{\"id\":\"mtgocoaopxmng\",\"nom\":\"DELON\",\"prenom\":\"Amélie\",\"college\":\"Employeur\",\"syndicat\":\"U2P\",\"email\":\"delon.amelie@gmail.com\",\"tel\":\"06 70 30 21 86\",\"pinHash\":\"fbeebdbba717704522f35a94cde0dd6dba8aca54924e93b41113a3b3b85a8ad6\",\"sectionRole\":null},{\"id\":\"mtgocoaoyx7xy\",\"nom\":\"DUBOIS\",\"prenom\":\"Jean\",\"college\":\"Employeur\",\"syndicat\":\"CPME\",\"email\":\"jd@groupe-elt.fr\",\"tel\":\"06 74 89 90 28\",\"pinHash\":\"79ee14c270f9c5e65eb10ece04ddda446ded7e4b4ec52b5756b1187e8b0b6f1a\",\"sectionRole\":null},{\"id\":\"mtgocoaoerrey\",\"nom\":\"GIL\",\"prenom\":\"Serge\",\"college\":\"Salarié\",\"syndicat\":\"CGT-FO\",\"email\":\"gilserge.cce@orange.fr\",\"tel\":\"06 27 47 08 59\",\"pinHash\":\"caaf1f80bea31251b58a26cf411b6547879d4b16c75db5ce65b764d211da39c3\",\"sectionRole\":null},{\"id\":\"mtgocoaoormkt\",\"nom\":\"GONCALVES\",\"prenom\":\"Manuel\",\"college\":\"Salarié\",\"syndicat\":\"CFDT\",\"email\":\"m.goncalves.cfdt@gmail.com\",\"tel\":\"06 30 07 06 26\",\"pinHash\":\"21fda1349be229a6e7bafb02e34a2ea8b6e3e8f079fb52a90e9f48d7159b51d7\",\"sectionRole\":null},{\"id\":\"mtgocoap2svnz\",\"nom\":\"GONDARD\",\"prenom\":\"Christine\",\"college\":\"Employeur\",\"syndicat\":\"CPME\",\"email\":\"christine.gondard@allianz.fr\",\"tel\":\"06 11 75 57 72\",\"pinHash\":\"3d332bbcd48229afd0fceb1a419715246dc66086b3de9f73b83a4bc18b6c9851\",\"sectionRole\":null,\"zoneMeteo\":[],\"majPar\":\"PIQUER Jérôme (administrateur)\",\"majLe\":\"2026-12-21T18:14:36.352Z\"},{\"id\":\"mtgocoapwky8j\",\"nom\":\"GRESSE\",\"prenom\":\"Sarah\",\"college\":\"Employeur\",\"syndicat\":\"MEDEF\",\"email\":\"sarah.gresse@beziers.socooc.com\",\"tel\":\"07 71 84 90 89\",\"pinHash\":\"52ecc440df2c9d34decf39d5dddfeb29a5cce900379e3673152169c350b53ccb\",\"sectionRole\":null,\"zoneMeteo\":[],\"majPar\":\"PIQUER Jérôme (administrateur)\",\"majLe\":\"2026-12-22T14:15:28.850Z\"},{\"id\":\"mtgocoap4uavl\",\"nom\":\"LAMON\",\"prenom\":\"Eric\",\"college\":\"Employeur\",\"syndicat\":\"CPME\",\"email\":\"ericlamon99@gmail.com\",\"tel\":\"06 08 96 82 11\",\"pinHash\":\"3715714c6035445034e3eb1dc8fe0a53dfe2d9e8fc11ca2b9fcec9703aed646a\",\"sectionRole\":null},{\"id\":\"mtgocoapfam4w\",\"nom\":\"LECOMTE\",\"prenom\":\"Jean-Michel\",\"college\":\"Salarié\",\"syndicat\":\"UNSA\",\"email\":\"lecomtejeanmichel1970@gmail.com\",\"tel\":\"06 15 89 15 28\",\"pinHash\":\"f0194cfe9e23cfec6143cc4d956c78e4de240b9a18423a4bd139c5be1fb90e93\",\"sectionRole\":null},{\"id\":\"mtgocoapc3sgy\",\"nom\":\"MOULFIDA\",\"prenom\":\"Djamila\",\"college\":\"Salarié\",\"syndicat\":\"CFE-CGC\",\"email\":\"djamilamoulfida@gmail.com\",\"tel\":\"06 62 04 78 22\",\"pinHash\":\"e9013ef99053817c1b0d3635ec898e9053f38c0e3fb25dc8a730adaa4f8c6f80\",\"sectionRole\":null},{\"id\":\"mtgocoap4zg2h\",\"nom\":\"PIQUER\",\"prenom\":\"Jérôme\",\"college\":\"Salarié\",\"syndicat\":\"CGT\",\"email\":\"sinsitis@gmail.com\",\"tel\":\"06 16 89 46 76\",\"pinHash\":\"439906b0c1d56bb5a376c2f2d1e55516874c297cf8959b7b345305425fb36cf8\",\"sectionRole\":null},{\"id\":\"mtgocoap12qk8\",\"nom\":\"ROUANET\",\"prenom\":\"Perrine\",\"college\":\"Salarié\",\"syndicat\":\"CGT\",\"email\":\"perrinerouanet@gmail.com\",\"tel\":\"06 67 81 19 71\",\"pinHash\":\"78085195fbc9fe657439249a3cee4a88f9ce50ece6c2fb8fecb2bf918cd8cb70\",\"sectionRole\":null},{\"id\":\"mtgocoapci3mt\",\"nom\":\"TARBOURIECH\",\"prenom\":\"Carole\",\"college\":\"Salarié\",\"syndicat\":\"CFDT\",\"email\":\"patrick.tarbouriech@orange.fr\",\"tel\":\"06 87 75 22 24\",\"pinHash\":\"ffc7898e168981f0f3784a687569ff23a99436b90ecba5b4502025963d523383\",\"sectionRole\":null},{\"id\":\"mtgocoap9nw88\",\"nom\":\"VICENT\",\"prenom\":\"Brice\",\"college\":\"Employeur\",\"syndicat\":\"CPME\",\"email\":\"vicent.brice@gmail.com\",\"tel\":\"06 38 96 35 99\",\"pinHash\":\"c1bc496f11298739aa60efbe8ec0bcbc7bad4a9a3ce408227b2700c75e98a5bb\",\"sectionRole\":null},{\"id\":\"mtgocoaqgritb\",\"nom\":\"WATTIER\",\"prenom\":\"Jonathan\",\"college\":\"Salarié\",\"syndicat\":\"CGT-FO\",\"email\":\"john.34110@hotmail.fr\",\"tel\":\"06 29 84 53 74\",\"pinHash\":\"177900773adef978f9545dd450713a965dde647c704c803ad1cb28dca1c3b32e\",\"sectionRole\":null}],\"planning\":[{\"id\":\"mtgodolb6oyll\",\"type\":\"bco-mee\",\"date\":\"2026-02-03\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoao2g3ob\"],\"importSourceId\":null},{\"id\":\"mtgodolco9obf\",\"type\":\"bj\",\"date\":\"2026-02-03\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mtgodolcj65yg\",\"type\":\"bco\",\"date\":\"2026-02-10\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapc3sgy\"],\"importSourceId\":null},{\"id\":\"mtgodolc3ehxg\",\"type\":\"bj\",\"date\":\"2026-02-10\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mtgodolcdyefo\",\"type\":\"bco\",\"date\":\"2026-02-17\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mtgodolcbi62h\",\"type\":\"bj\",\"date\":\"2026-02-17\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoapci3mt\"],\"importSourceId\":null},{\"id\":\"mtgodolcgl81y\",\"type\":\"bj\",\"date\":\"2026-02-19\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoaowwhfk\"],\"importSourceId\":null},{\"id\":\"mtgodolclh6lq\",\"type\":\"bco-mee\",\"date\":\"2026-02-24\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodolc2qymf\",\"type\":\"bj\",\"date\":\"2026-02-26\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoapc3sgy\"],\"importSourceId\":null},{\"id\":\"mtgodolc7xrf3\",\"type\":\"bco\",\"date\":\"2026-03-03\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodoldq348v\",\"type\":\"bj\",\"date\":\"2026-03-03\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoormkt\",\"mtgfxwr9flllc\"],\"importSourceId\":null},{\"id\":\"mtgodoldiox5f\",\"type\":\"bj\",\"date\":\"2026-03-05\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoao2g3ob\",\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodold570yu\",\"type\":\"bco-mee\",\"date\":\"2026-03-10\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoao2g3ob\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodoldndd2h\",\"type\":\"bj\",\"date\":\"2026-03-12\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapfam4w\",\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodoldfqmj7\",\"type\":\"bco\",\"date\":\"2026-03-17\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoaoormkt\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodold1apoo\",\"type\":\"bj\",\"date\":\"2026-03-17\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapc3sgy\",\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodoldujqve\",\"type\":\"bj\",\"date\":\"2026-03-19\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgfxwr9flllc\",\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mtgodoldrn9mg\",\"type\":\"bco-mee\",\"date\":\"2026-03-24\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapfam4w\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodoldrdmtp\",\"type\":\"bj\",\"date\":\"2026-03-26\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoap12qk8\",\"mtgocoaoqgzrt\"],\"importSourceId\":null},{\"id\":\"mtgodoleqyc1y\",\"type\":\"bco\",\"date\":\"2026-03-31\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoaoqgzrt\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolekhbjb\",\"type\":\"bj\",\"date\":\"2026-03-31\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapci3mt\",\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtgodolewzsoy\",\"type\":\"bco\",\"date\":\"2026-04-07\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoqgzrt\"],\"importSourceId\":null},{\"id\":\"mtgodolejwzjc\",\"type\":\"bj\",\"date\":\"2026-04-07\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mtgodole6rlw8\",\"type\":\"bj\",\"date\":\"2026-04-09\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mtgodole6gzyh\",\"type\":\"bco-mee\",\"date\":\"2026-04-14\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgfxwr9flllc\"],\"importSourceId\":null},{\"id\":\"mtgodolebcrkx\",\"type\":\"bj\",\"date\":\"2026-04-14\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mtgodolemv4cz\",\"type\":\"bj\",\"date\":\"2026-04-16\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mtgodolegmqb0\",\"type\":\"bco\",\"date\":\"2026-05-05\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapc3sgy\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolerkw3g\",\"type\":\"bj\",\"date\":\"2026-05-05\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapci3mt\",\"mtgocoaowwhfk\"],\"importSourceId\":null},{\"id\":\"mtgodolfg9mkf\",\"type\":\"bj\",\"date\":\"2026-05-07\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapc3sgy\",\"mtgfxwr9flllc\"],\"importSourceId\":null},{\"id\":\"mtgodolf1meac\",\"type\":\"bco-mee\",\"date\":\"2026-05-12\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoaoqgzrt\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolfkku9o\",\"type\":\"bco\",\"date\":\"2026-05-19\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapci3mt\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolfirfph\",\"type\":\"bj\",\"date\":\"2026-05-19\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoao47ra6\",\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mtgodolf462ac\",\"type\":\"bj\",\"date\":\"2026-05-21\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapfam4w\",\"mtgocoaowwhfk\"],\"importSourceId\":null},{\"id\":\"mtgodolfi4s1b\",\"type\":\"bco-mee\",\"date\":\"2026-05-26\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapci3mt\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolfet6yp\",\"type\":\"bj\",\"date\":\"2026-05-26\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapci3mt\",\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtgodolfikvzw\",\"type\":\"bco\",\"date\":\"2026-06-02\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaowwhfk\"],\"importSourceId\":null},{\"id\":\"mtgodolfg1kql\",\"type\":\"bj\",\"date\":\"2026-06-02\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoapci3mt\"],\"importSourceId\":null},{\"id\":\"mtgodolfabq64\",\"type\":\"bj\",\"date\":\"2026-06-04\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoaowwhfk\"],\"importSourceId\":null},{\"id\":\"mtgodolgbdjlt\",\"type\":\"bco-mee\",\"date\":\"2026-06-09\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mtgodolgo72wj\",\"type\":\"bj\",\"date\":\"2026-06-11\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mtgodolgeh06t\",\"type\":\"bj\",\"date\":\"2026-06-18\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaoqgzrt\"],\"importSourceId\":null},{\"id\":\"mtgodolghxtjx\",\"type\":\"bco-mee\",\"date\":\"2026-06-23\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtgodolgsqt5h\",\"type\":\"bj\",\"date\":\"2026-06-25\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoapci3mt\"],\"importSourceId\":null},{\"id\":\"mtgodolgtf3wz\",\"type\":\"bco\",\"date\":\"2026-06-30\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodolgdmsxu\",\"type\":\"bj\",\"date\":\"2026-06-30\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodolgrwehf\",\"type\":\"bj\",\"date\":\"2026-07-02\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapc3sgy\",\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtgodolgr8mb4\",\"type\":\"bco\",\"date\":\"2026-07-07\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapfam4w\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolg9vy49\",\"type\":\"bj\",\"date\":\"2026-09-01\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mtgodolhy1bai\",\"type\":\"bj\",\"date\":\"2026-09-03\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoao2g3ob\"],\"importSourceId\":null},{\"id\":\"mtgodolhv4eku\",\"type\":\"bco\",\"date\":\"2026-09-08\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mtgodolho2rjc\",\"type\":\"bj\",\"date\":\"2026-09-10\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoao2g3ob\"],\"importSourceId\":null},{\"id\":\"mtgodolhencbq\",\"type\":\"bco\",\"date\":\"2026-09-15\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtgodolhln9ba\",\"type\":\"bj\",\"date\":\"2026-09-15\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mtgodolhie5m4\",\"type\":\"bj\",\"date\":\"2026-09-17\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoap4zg2h\"],\"importSourceId\":null},{\"id\":\"mtgodolhqkx9a\",\"type\":\"bco-mee\",\"date\":\"2026-09-22\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodolh4l6up\",\"type\":\"bj\",\"date\":\"2026-09-24\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mtgodolh0hbtz\",\"type\":\"bj\",\"date\":\"2026-09-29\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodolho74m5\",\"type\":\"bco\",\"date\":\"2026-06-16\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mtgodoli23d4g\",\"type\":\"bj\",\"date\":\"2026-10-01\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapfam4w\",\"mtgocoaoqgzrt\"],\"importSourceId\":null},{\"id\":\"mtgodolidnvb2\",\"type\":\"bco\",\"date\":\"2026-10-06\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoaoerrey\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodoli2kvdw\",\"type\":\"bj\",\"date\":\"2026-10-08\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoao47ra6\",\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mtgodolipx9w8\",\"type\":\"bco-mee\",\"date\":\"2026-10-13\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapc3sgy\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodoligvh4p\",\"type\":\"bj\",\"date\":\"2026-10-15\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapc3sgy\",\"mtgocoao2g3ob\"],\"importSourceId\":null},{\"id\":\"mtgodolii5r4e\",\"type\":\"bco\",\"date\":\"2026-10-20\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoaowwhfk\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodoli9u0sx\",\"type\":\"bj\",\"date\":\"2026-10-22\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoap4zg2h\",\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtgodolit5hox\",\"type\":\"bco-mee\",\"date\":\"2026-10-27\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoaqgritb\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolircfyn\",\"type\":\"bj\",\"date\":\"2026-10-29\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoqgzrt\",\"mtgocoapci3mt\"],\"importSourceId\":null},{\"id\":\"mtgodoljm1ulv\",\"type\":\"bco\",\"date\":\"2026-11-03\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mtgodolja7iub\",\"type\":\"bj\",\"date\":\"2026-11-03\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mtgodoljbuh8o\",\"type\":\"bj\",\"date\":\"2026-11-05\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodoljm4fzy\",\"type\":\"bco-mee\",\"date\":\"2026-11-10\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtgodoljsg36d\",\"type\":\"bj\",\"date\":\"2026-11-12\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoap4zg2h\"],\"importSourceId\":null},{\"id\":\"mtgodoljrxq58\",\"type\":\"bj\",\"date\":\"2026-11-19\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mtgodolj8kyqe\",\"type\":\"bco-mee\",\"date\":\"2026-11-24\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mtgodolj86jb6\",\"type\":\"bj\",\"date\":\"2026-11-26\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoaoedrfp\"],\"importSourceId\":null},{\"id\":\"mtgodoljj9sp7\",\"type\":\"bj\",\"date\":\"2026-12-01\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaowwhfk\",\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtgodolku47a4\",\"type\":\"bj\",\"date\":\"2026-12-03\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoerrey\",\"mtgocoapc3sgy\"],\"importSourceId\":null},{\"id\":\"mtgodolkofs19\",\"type\":\"bco-mee\",\"date\":\"2026-12-08\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapci3mt\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolkek7p8\",\"type\":\"bj\",\"date\":\"2026-12-10\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaqgritb\",\"mtgocoao2g3ob\"],\"importSourceId\":null},{\"id\":\"mtgodolk4zsul\",\"type\":\"bco-mee\",\"date\":\"2026-12-15\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoaoedrfp\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mtgodolkqulhv\",\"type\":\"bj\",\"date\":\"2026-12-17\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapfam4w\",\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mth2n2pvi0owv\",\"type\":\"bj\",\"date\":\"2026-09-29\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoapwky8j\",\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mth2nv0fotfxf\",\"type\":\"bj\",\"date\":\"2026-09-24\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoao4h8yx\",\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mth2ocfjkfj5v\",\"type\":\"bco-mee\",\"date\":\"2026-09-22\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth2qcvblsopt\",\"type\":\"bj\",\"date\":\"2026-09-17\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoap2svnz\",\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mth2qtb1c6umu\",\"type\":\"bco\",\"date\":\"2026-09-15\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth2qzgt12b9c\",\"type\":\"bj\",\"date\":\"2026-09-15\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\",\"mtgocoaoulojg\"],\"importSourceId\":null},{\"id\":\"mth2r9alst9el\",\"type\":\"bj\",\"date\":\"2026-09-10\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoyx7xy\",\"mtgocoaohxh0d\"],\"importSourceId\":null},{\"id\":\"mth2rk8thlr7u\",\"type\":\"bco\",\"date\":\"2026-09-08\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoapwky8j\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth2rsr3rlgd9\",\"type\":\"bj\",\"date\":\"2026-09-03\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\",\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mth2s53dxjw9v\",\"type\":\"bj\",\"date\":\"2026-09-01\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\",\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mth2smkzpitqb\",\"type\":\"bj\",\"date\":\"2026-10-01\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mth2t6gvhphqk\",\"type\":\"bco\",\"date\":\"2026-10-06\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\"],\"importSourceId\":null},{\"id\":\"mth2tjh3omi84\",\"type\":\"bj\",\"date\":\"2026-10-08\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoao4h8yx\",\"assesseurs\":[\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mth2tw655dpdq\",\"type\":\"bco-mee\",\"date\":\"2026-10-13\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mth2u5gzyl0do\",\"type\":\"bj\",\"date\":\"2026-10-15\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoyx7xy\",\"assesseurs\":[\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mth2upq3r5igj\",\"type\":\"bco\",\"date\":\"2026-10-20\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\"],\"importSourceId\":null},{\"id\":\"mth2wbn49seom\",\"type\":\"bj\",\"date\":\"2026-10-22\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaohxh0d\",\"assesseurs\":[\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mth2wt8r3f0qt\",\"type\":\"bco-mee\",\"date\":\"2026-10-27\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoap4uavl\"],\"importSourceId\":null},{\"id\":\"mth2x4c5c89q9\",\"type\":\"bj\",\"date\":\"2026-10-29\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaohxh0d\",\"assesseurs\":[\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mth2yqic971jt\",\"type\":\"bj\",\"date\":\"2026-02-03\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoap2svnz\",\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mth2yyf2bu09a\",\"type\":\"bco-mee\",\"date\":\"2026-02-03\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoapwky8j\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth2zqdrqqt35\",\"type\":\"bco\",\"date\":\"2026-02-10\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth2zv2sdyafe\",\"type\":\"bj\",\"date\":\"2026-02-10\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoao4h8yx\",\"mtgocoaohxh0d\"],\"importSourceId\":null},{\"id\":\"mth31kowco7xq\",\"type\":\"bj\",\"date\":\"2026-02-17\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\"],\"importSourceId\":null},{\"id\":\"mth31svmokakz\",\"type\":\"bco\",\"date\":\"2026-02-17\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoapwky8j\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth321swsogld\",\"type\":\"bj\",\"date\":\"2026-02-19\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoyx7xy\",\"mtgocoaoulojg\"],\"importSourceId\":null},{\"id\":\"mth32ee88da59\",\"type\":\"bco-mee\",\"date\":\"2026-02-24\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth32liafruen\",\"type\":\"bj\",\"date\":\"2026-02-26\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\",\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mth33mm008811\",\"type\":\"bj\",\"date\":\"2026-03-03\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[\"mtgocoaohxh0d\"],\"importSourceId\":null},{\"id\":\"mth33sygmne30\",\"type\":\"bco\",\"date\":\"2026-03-03\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mth34a6glymgo\",\"type\":\"bj\",\"date\":\"2026-03-05\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgg0c3s68lri\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth34jo2qyf06\",\"type\":\"bco-mee\",\"date\":\"2026-03-10\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\"],\"importSourceId\":null},{\"id\":\"mth34qi0ksg7d\",\"type\":\"bj\",\"date\":\"2026-03-12\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoao4h8yx\",\"assesseurs\":[\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mth3580sj238e\",\"type\":\"bj\",\"date\":\"2026-03-17\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoap2svnz\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mth35d7odz5gv\",\"type\":\"bco\",\"date\":\"2026-03-17\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mth35lyinpnfh\",\"type\":\"bj\",\"date\":\"2026-03-19\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mth35xgk9r6h5\",\"type\":\"bco-mee\",\"date\":\"2026-03-24\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\"],\"importSourceId\":null},{\"id\":\"mth363ssb3oqz\",\"type\":\"bj\",\"date\":\"2026-03-26\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoyx7xy\",\"assesseurs\":[\"mtgocoaoulojg\"],\"importSourceId\":null},{\"id\":\"mth36fi0f2op0\",\"type\":\"bj\",\"date\":\"2026-03-31\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoap2svnz\",\"assesseurs\":[\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mth379ao8pita\",\"type\":\"bco\",\"date\":\"2026-03-31\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\"],\"importSourceId\":null},{\"id\":\"mthbc8ccm13hq\",\"type\":\"bj\",\"date\":\"2026-04-07\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\",\"mtgocoap4uavl\"],\"importSourceId\":null},{\"id\":\"mthbcfjy6200s\",\"type\":\"bco\",\"date\":\"2026-04-07\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoapwky8j\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mthbcoiga9xvm\",\"type\":\"bj\",\"date\":\"2026-04-09\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoyx7xy\",\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mthbd2kw2k8z9\",\"type\":\"bj\",\"date\":\"2026-04-14\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\",\"mtgocoaohxh0d\"],\"importSourceId\":null},{\"id\":\"mthbd6x5l1gwa\",\"type\":\"bco-mee\",\"date\":\"2026-04-14\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mthbdfjghdkyc\",\"type\":\"bj\",\"date\":\"2026-04-16\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoao4h8yx\",\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mthbdtsej2th1\",\"type\":\"bj\",\"date\":\"2026-05-05\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mthbe0rc5f1xh\",\"type\":\"bco\",\"date\":\"2026-05-05\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\"],\"importSourceId\":null},{\"id\":\"mthbe9nsesv5u\",\"type\":\"bj\",\"date\":\"2026-05-07\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgg0c3s68lri\",\"assesseurs\":[\"mtgocoap4uavl\"],\"importSourceId\":null},{\"id\":\"mthbel1c5lxsb\",\"type\":\"bco-mee\",\"date\":\"2026-05-12\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\"],\"importSourceId\":null},{\"id\":\"mthbevcggsk36\",\"type\":\"bj\",\"date\":\"2026-05-19\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgg0c3s68lri\",\"assesseurs\":[\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mthbezxekhjbs\",\"type\":\"bco\",\"date\":\"2026-05-19\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoulojg\"],\"importSourceId\":null},{\"id\":\"mthbf6x8i6iwo\",\"type\":\"bj\",\"date\":\"2026-05-21\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoyx7xy\",\"assesseurs\":[\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mthbfmcof4pnv\",\"type\":\"bco-mee\",\"date\":\"2026-05-26\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoulojg\"],\"importSourceId\":null},{\"id\":\"mthbg2ua7sfvh\",\"type\":\"bj\",\"date\":\"2026-05-26\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoao4h8yx\",\"assesseurs\":[\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mthbgd8q1luxr\",\"type\":\"bj\",\"date\":\"2026-06-02\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\",\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mthbghhx00set\",\"type\":\"bco\",\"date\":\"2026-06-02\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mthbgqbj1aah9\",\"type\":\"bj\",\"date\":\"2026-06-04\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoap2svnz\",\"mtgocoaohxh0d\"],\"importSourceId\":null},{\"id\":\"mthbgzq9t3nwi\",\"type\":\"bco-mee\",\"date\":\"2026-06-09\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgg0c3s68lri\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mthbh92xun3fh\",\"type\":\"bj\",\"date\":\"2026-06-11\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoao4h8yx\",\"mtgocoap4uavl\"],\"importSourceId\":null},{\"id\":\"mthbhizkjhzcw\",\"type\":\"bco\",\"date\":\"2026-06-16\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mthbhuiddrz0p\",\"type\":\"bj\",\"date\":\"2026-06-18\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoyx7xy\",\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mthbi4hduhbcr\",\"type\":\"bco-mee\",\"date\":\"2026-06-23\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoap4uavl\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mthbiazro5e2n\",\"type\":\"bj\",\"date\":\"2026-06-25\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoulojg\",\"mtgocoap4uavl\"],\"importSourceId\":null},{\"id\":\"mthbiqmbp1nck\",\"type\":\"bj\",\"date\":\"2026-06-30\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoapwky8j\",\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mthbj5pt7kq6n\",\"type\":\"bj\",\"date\":\"2026-07-02\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgg0c3s68lri\",\"assesseurs\":[\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mthbjegnnigp0\",\"type\":\"bco\",\"date\":\"2026-07-07\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\"],\"importSourceId\":null},{\"id\":\"mtv8z00q9a46x\",\"type\":\"bj\",\"date\":\"2026-04-02\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mtv8z00rpdmvj\",\"type\":\"bj\",\"date\":\"2026-04-02\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoap2svnz\",\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mtvac7u0fciun\",\"type\":\"bj\",\"date\":\"2026-06-02\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoap4zg2h\"],\"importSourceId\":null},{\"id\":\"mtvac7u0k5370\",\"type\":\"bj\",\"date\":\"2026-06-02\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaos2sjv\",\"mtgfee230zjr3\"],\"importSourceId\":null},{\"id\":\"mu3p28vn657g7\",\"type\":\"bj\",\"date\":\"2026-10-20\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaowwhfk\",\"mtgocoaoqgzrt\"],\"importSourceId\":null},{\"id\":\"mu3pmlmxfh99j\",\"type\":\"bj\",\"date\":\"2026-11-17\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapci3mt\",\"assesseurs\":[\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mu3qlxubmu49c\",\"type\":\"bj\",\"date\":\"2026-12-15\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoedrfp\",\"mtgocoapfam4w\"],\"importSourceId\":null},{\"id\":\"mvzay3z3dvve1\",\"type\":\"bj\",\"date\":\"2026-11-03\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\",\"mtgocoap4uavl\"],\"importSourceId\":null},{\"id\":\"mvzaygf8ae5dc\",\"type\":\"bco\",\"date\":\"2026-11-03\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mvzayq7vj25uw\",\"type\":\"bj\",\"date\":\"2026-11-05\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoap2svnz\",\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mvzaz1fxnqvg3\",\"type\":\"bco-mee\",\"date\":\"2026-11-10\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mvzb0e8sdeq43\",\"type\":\"bj\",\"date\":\"2026-11-12\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\",\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mvzb0pufr6gyk\",\"type\":\"bj\",\"date\":\"2026-11-17\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoao4h8yx\",\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mvzb0ybo68siy\",\"type\":\"bj\",\"date\":\"2026-11-19\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoulojg\",\"mtgocoaoyx7xy\"],\"importSourceId\":null},{\"id\":\"mvzb18oiv9x1o\",\"type\":\"bco-mee\",\"date\":\"2026-11-24\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mvzb1hu2h9j9f\",\"type\":\"bj\",\"date\":\"2026-11-26\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\",\"mtgocoaohxh0d\"],\"importSourceId\":null,\"majPar\":\"PIQUER Jérôme (administrateur)\",\"majLe\":\"2026-12-17T17:08:17.357Z\"},{\"id\":\"mvzb20f7disuk\",\"type\":\"bj\",\"date\":\"2026-12-01\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[\"mtgocoaohxh0d\"],\"importSourceId\":null},{\"id\":\"mvzb2bk4f28yb\",\"type\":\"bj\",\"date\":\"2026-12-03\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mvzb2kjusvv0j\",\"type\":\"bco-mee\",\"date\":\"2026-12-08\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoap4uavl\"],\"importSourceId\":null},{\"id\":\"mvzb2pj0zgps0\",\"type\":\"bj\",\"date\":\"2026-12-10\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoyx7xy\",\"assesseurs\":[\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mvzb31eglk0rl\",\"type\":\"bj\",\"date\":\"2026-12-15\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoap2svnz\",\"assesseurs\":[\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mvzb39ocf30d5\",\"type\":\"bco-mee\",\"date\":\"2026-12-15\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoulojg\"],\"importSourceId\":null},{\"id\":\"mvzb3ga2ecif9\",\"type\":\"bj\",\"date\":\"2026-12-17\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgg0c3s68lri\",\"assesseurs\":[\"mtgocoao4h8yx\"],\"importSourceId\":null},{\"id\":\"mweplaq5y3tyq\",\"type\":\"bco\",\"date\":\"2027-01-05\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoao2g3ob\"],\"importSourceId\":null},{\"id\":\"mwepmu2jfmsao\",\"type\":\"bj\",\"date\":\"2027-01-05\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mwepnndmhpq1o\",\"type\":\"bj\",\"date\":\"2027-01-07\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoapfam4w\"],\"importSourceId\":null},{\"id\":\"mwepofnwftklk\",\"type\":\"bj\",\"date\":\"2027-01-14\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoapc3sgy\"],\"importSourceId\":null},{\"id\":\"mweprg0w0ylcm\",\"type\":\"bco-mee\",\"date\":\"2027-01-19\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoap12qk8\"],\"importSourceId\":null},{\"id\":\"mwepsbfy7ue6k\",\"type\":\"bj\",\"date\":\"2027-01-21\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapci3mt\",\"assesseurs\":[\"mtgocoao2g3ob\"],\"importSourceId\":null},{\"id\":\"mweptizow6odd\",\"type\":\"bj\",\"date\":\"2027-01-28\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgfdh6hf5lh4\",\"assesseurs\":[\"mtgocoaowwhfk\"],\"importSourceId\":null,\"majPar\":\"YORDEY Stéphanie\",\"majLe\":\"2026-12-13T13:44:40.655Z\"},{\"id\":\"mwepv7sc6j87y\",\"type\":\"bco\",\"date\":\"2027-02-02\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[],\"importSourceId\":null,\"majPar\":\"AKKABA Aïcha\",\"majLe\":\"2026-12-21T09:03:21.978Z\",\"majVia\":\"remplacement\"},{\"id\":\"mwepwth56wz1n\",\"type\":\"bj\",\"date\":\"2027-02-02\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapfam4w\",\"mtgocoaoerrey\"],\"importSourceId\":null},{\"id\":\"mwepxqw93jef7\",\"type\":\"bj\",\"date\":\"2027-02-04\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoqgzrt\",\"mtgocoaowwhfk\"],\"importSourceId\":null},{\"id\":\"mwepybgvt7hqa\",\"type\":\"bco-mee\",\"date\":\"2027-02-09\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoapc3sgy\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mwepz4zxdkbp4\",\"type\":\"bj\",\"date\":\"2027-02-11\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoap12qk8\",\"mtgocoaqgritb\"],\"importSourceId\":null},{\"id\":\"mweq000nela0w\",\"type\":\"bj\",\"date\":\"2027-02-18\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoapc3sgy\",\"mtgocoao47ra6\"],\"importSourceId\":null},{\"id\":\"mweq12szntj0o\",\"type\":\"bco\",\"date\":\"2027-02-23\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoaowwhfk\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mweq23xmn9m1v\",\"type\":\"bj\",\"date\":\"2027-02-25\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[\"mtgocoaoedrfp\",\"mtgocoao2g3ob\"],\"importSourceId\":null},{\"id\":\"mxhh9gu3kllco\",\"type\":\"bco\",\"date\":\"2027-01-05\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mxhha29razqii\",\"type\":\"bj\",\"date\":\"2027-01-05\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgg0c3s68lri\",\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mxhham77qwr22\",\"type\":\"bj\",\"date\":\"2027-01-07\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoulojg\",\"mtgocoaohxh0d\"],\"importSourceId\":null},{\"id\":\"mxhhb3ijr6m3u\",\"type\":\"bj\",\"date\":\"2027-01-14\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\",\"mtgg0c3s68lri\"],\"importSourceId\":null},{\"id\":\"mxhhbjybrevsr\",\"type\":\"bco-mee\",\"date\":\"2027-01-19\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mxhhc12z185fa\",\"type\":\"bj\",\"date\":\"2027-01-21\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoaoyx7xy\",\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mxhhcibn97ld4\",\"type\":\"bj\",\"date\":\"2027-01-28\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoap2svnz\",\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mxhhd5z3aznze\",\"type\":\"bj\",\"date\":\"2027-02-02\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[\"mtgg0c3s68lri\"],\"importSourceId\":null},{\"id\":\"mxhhdh3h7ddr3\",\"type\":\"bco\",\"date\":\"2027-02-02\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgocoapwky8j\"],\"importSourceId\":null},{\"id\":\"mxhhdtav1nwg3\",\"type\":\"bj\",\"date\":\"2027-02-04\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoap2svnz\",\"assesseurs\":[\"mtgocoap9nw88\"],\"importSourceId\":null},{\"id\":\"mxhhecql2od67\",\"type\":\"bco-mee\",\"date\":\"2027-02-09\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\"],\"importSourceId\":null},{\"id\":\"mxhher3v7hw2a\",\"type\":\"bj\",\"date\":\"2027-02-11\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoao4h8yx\",\"assesseurs\":[\"mtgocoaos2sjv\"],\"importSourceId\":null},{\"id\":\"mxhhfm51xu1he\",\"type\":\"bco\",\"date\":\"2027-02-16\",\"college\":\"Salarié\",\"presidence\":\"Salarié\",\"president\":\"mtgocoap4zg2h\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mxhhg98pw1m67\",\"type\":\"bj\",\"date\":\"2027-02-16\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mxhhgxsvdptvt\",\"type\":\"bj\",\"date\":\"2027-02-18\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgfee230zjr3\",\"assesseurs\":[\"mtgocoaopxmng\"],\"importSourceId\":null},{\"id\":\"mxhhhg81zjc94\",\"type\":\"bco\",\"date\":\"2027-02-23\",\"college\":\"Employeur\",\"presidence\":\"Salarié\",\"president\":null,\"assesseurs\":[\"mtgfee230zjr3\"],\"importSourceId\":null},{\"id\":\"mxhhhkf9fg2oc\",\"type\":\"bj\",\"date\":\"2027-02-23\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoulojg\",\"assesseurs\":[],\"importSourceId\":null},{\"id\":\"mxhhi60vybzsf\",\"type\":\"bj\",\"date\":\"2027-02-25\",\"college\":\"Employeur\",\"presidence\":\"Employeur\",\"president\":\"mtgocoaoyx7xy\",\"assesseurs\":[\"mtgocoaohxh0d\"],\"importSourceId\":null},{\"id\":\"mxina9k58mzaf\",\"type\":\"bj\",\"date\":\"2027-02-23\",\"college\":\"Salarié\",\"presidence\":\"Employeur\",\"president\":null,\"assesseurs\":[],\"importSourceId\":null}],\"sectionSettings\":{\"links\":{\"cphWebUrl\":\"https://redaction-cph-beziers.blogspot.com/p/accueil.html\",\"annuaireUrl\":\"\",\"formationEnmUrl\":\"https://e-formation.enm.justice.fr/login/index.php\",\"legifranceUrl\":\"https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006072050\",\"ensapUrl\":\"https://ensap.gouv.fr/web/accueilnonconnecte\"},\"defaultTimes\":{\"bj\":{\"debut\":\"14:30\",\"fin\":\"18:30\"},\"bco\":{\"debut\":\"09:30\",\"fin\":\"12:30\"},\"bco-mee\":{\"debut\":\"09:30\",\"fin\":\"12:30\"}},\"contacts\":{\"presidentCph\":{\"prenom\":\"Jérôme\",\"nom\":\"PIQUER\",\"email\":\"sinsitis@gmail.com\",\"tel\":\"06 16 89 46 76\",\"refCph\":\"Béziers\",\"refSection\":\"Commerce\",\"refMemberId\":\"mtgocoap4zg2h\"},\"vicePresidentCph\":{\"prenom\":\"Jean-Yves\",\"nom\":\"HOULES\",\"email\":\"houles.jy@gmail.com\",\"tel\":\"06 59 10 26 28\",\"refCph\":\"Béziers\",\"refSection\":\"Activités diverses\",\"refMemberId\":\"mtou3nntw7loy\"},\"presidentTj\":{\"prenom\":\"Céline\",\"nom\":\"CHERON\",\"email\":\"p.tj-beziers@justice.fr\",\"tel\":\"\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"},\"secretariatTj\":{\"prenom\":\"\",\"nom\":\"\",\"email\":\"sec.p.tj@justice.fr\",\"tel\":\"\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"},\"presidentCourAppel\":{\"prenom\":\"Jean-Michel\",\"nom\":\"ETCHEVERRY\",\"email\":\"pp.ca-montpellier@justice.fr\",\"tel\":\"\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"},\"secretariatCourAppel\":{\"prenom\":\"\",\"nom\":\"\",\"email\":\"\",\"tel\":\"\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"},\"secretaireGeneralCourAppel\":{\"prenom\":\"Jonathan\",\"nom\":\"ROBERTSON\",\"email\":\"\",\"tel\":\"06 07 60 10 10\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"},\"batonnier\":{\"prenom\":\"Sylvie\",\"nom\":\"BAR\",\"email\":\"ordre@avocats-beziers.fr\",\"tel\":\"06 20 56 10 86\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"},\"directeurGreffe\":{\"prenom\":\"Florence\",\"nom\":\"CASTILHON\",\"email\":\"florence.castilhon@justice.fr\",\"tel\":\"04 30 17 35 54\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"},\"procureurRepublique\":{\"prenom\":\"Arnaud\",\"nom\":\"FAUGERE\",\"email\":\"arnaud.faugere@justice.fr\",\"tel\":\"04 30 17 34 61\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"},\"procureurAdjoint\":{\"prenom\":\"David\",\"nom\":\"DURAND\",\"email\":\"david.durand@justice.fr\",\"tel\":\"\",\"refCph\":\"\",\"refSection\":\"\",\"refMemberId\":\"\"}},\"cphDirectoryCode\":\"2rkmBdCDutNGg5nJxbA_9Q\",\"cphGreffiers\":[{\"id\":\"mxes83x73xd3x\",\"prenom\":\"Daniel\",\"nom\":\"GARRIGUES\",\"email\":\"daniel.garrigues@justice.fr\",\"tel\":\"\",\"sections\":[\"Encadrement\",\"Industrie\",\"Agriculture\"],\"vacationsResponsable\":true},{\"id\":\"mxes93uhtld2b\",\"prenom\":\"Sylvia\",\"nom\":\"LUCAS\",\"email\":\"sylvia.lucas@justice.fr\",\"tel\":\"04 30 17 35 40\",\"sections\":[\"Activités diverses\"],\"vacationsResponsable\":false},{\"id\":\"mxesa2g1tnpl2\",\"prenom\":\"Pascale\",\"nom\":\"GAILHARD\",\"email\":\"pascale.lacombe-gailhard@justice.fr\",\"tel\":\"\",\"sections\":[\"Commerce\"],\"vacationsResponsable\":false},{\"id\":\"mxesaxbt4605y\",\"prenom\":\"Ophélie\",\"nom\":\"QUANTIN\",\"email\":\"ophelie.quantin@justice.fr\",\"tel\":\"\",\"sections\":[],\"vacationsResponsable\":false}],\"weatherDepartment\":\"34\"},\"deliberations\":[{\"id\":\"mtv9815dgqcg5\",\"planningEntryId\":\"mtv8z00q9a46x\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2025\",\"rgNumero\":\"00000071\",\"dateDelibere\":\"2026-05-05\",\"datePrononce\":\"2026-10-15\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-10-31T12:53:14.203Z\",\"createdAt\":\"2026-09-10T08:17:20.593Z\",\"updatedAt\":\"2026-10-31T12:53:14.203Z\"},{\"id\":\"mtva7r0pwawhb\",\"planningEntryId\":\"mtgodolfabq64\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2025\",\"rgNumero\":\"00033630\",\"dateDelibere\":\"2026-06-04\",\"datePrononce\":\"2026-11-03\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-10-31T12:54:27.348Z\",\"createdAt\":\"2026-09-10T08:45:07.080Z\",\"updatedAt\":\"2026-10-31T12:54:27.348Z\"},{\"id\":\"mtvafyqgx21dg\",\"planningEntryId\":\"mtvac7u0fciun\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2024\",\"rgNumero\":\"00000503\",\"dateDelibere\":\"2026-06-02\",\"datePrononce\":\"2026-10-01\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-09-24T16:05:31.749Z\",\"createdAt\":\"2026-09-10T08:51:30.328Z\",\"updatedAt\":\"2026-09-24T16:05:31.749Z\"},{\"id\":\"mtvc3spcr6cra\",\"planningEntryId\":\"mtgodolfabq64\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2024\",\"rgNumero\":\"00000128\",\"dateDelibere\":\"2026-06-04\",\"datePrononce\":\"2026-11-02\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-10-31T12:55:01.211Z\",\"createdAt\":\"2026-09-10T09:38:01.872Z\",\"updatedAt\":\"2026-10-31T12:55:01.211Z\"},{\"id\":\"mtvc5bfpczbg6\",\"planningEntryId\":\"mtgodolfabq64\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2025\",\"rgNumero\":\"00018956\",\"dateDelibere\":\"2026-06-04\",\"datePrononce\":\"2026-11-03\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-11-02T09:46:10.862Z\",\"createdAt\":\"2026-09-10T09:39:12.805Z\",\"updatedAt\":\"2026-11-02T09:46:10.862Z\"},{\"id\":\"mtvc7746n8yin\",\"planningEntryId\":\"mtgodolebcrkx\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2026\",\"rgNumero\":\"00058975\",\"dateDelibere\":\"2026-04-14\",\"datePrononce\":\"2026-10-01\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-09-24T16:05:13.853Z\",\"createdAt\":\"2026-09-10T09:40:40.518Z\",\"updatedAt\":\"2026-09-24T16:05:13.853Z\"},{\"id\":\"mu2duu2bg6htc\",\"planningEntryId\":\"mtgodolfabq64\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2025\",\"rgNumero\":\"00016283\",\"dateDelibere\":\"2026-09-15\",\"datePrononce\":\"2026-11-03\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-10-31T12:56:30.760Z\",\"createdAt\":\"2026-09-15T08:01:26.195Z\",\"updatedAt\":\"2026-10-31T12:56:30.760Z\"},{\"id\":\"mue6sgqyccev2\",\"planningEntryId\":\"mtgodolhie5m4\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2024\",\"rgNumero\":\"00049418\",\"dateDelibere\":\"2026-09-23\",\"datePrononce\":\"2027-01-05\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-11-15T18:28:26.067Z\",\"createdAt\":\"2026-09-23T14:16:52.426Z\",\"updatedAt\":\"2026-11-15T18:28:26.067Z\"},{\"id\":\"mump9l75fbj0v\",\"planningEntryId\":\"mtgodolh0hbtz\",\"natureId\":\"redaction-jugement\",\"rgAnnee\":\"2025\",\"rgNumero\":\"00033831\",\"dateDelibere\":\"2026-09-29\",\"datePrononce\":\"2027-01-21\",\"redacteurId\":\"mtgocoap4zg2h\",\"remis\":true,\"remisAt\":\"2026-10-31T12:55:40.150Z\",\"createdAt\":\"2026-09-29T13:16:13.838Z\",\"updatedAt\":\"2026-10-31T12:55:40.150Z\"}],\"exchangeLog\":[{\"date\":\"2026-12-21\",\"kind\":\"replacement\",\"college\":\"Salarié\"}],\"indisponibilites\":[{\"id\":\"mxoco2u4yxw84\",\"memberId\":\"mtgocoap4zg2h\",\"date\":\"2027-06-20\"},{\"id\":\"mxoco7ii46jev\",\"memberId\":\"mtgocoap4zg2h\",\"date\":\"2027-05-27\"},{\"id\":\"mxocoazgn7duj\",\"memberId\":\"mtgocoap4zg2h\",\"date\":\"2027-03-30\"},{\"id\":\"mxwbm7bypmeh0\",\"memberId\":\"mtgocoao2g3ob\",\"date\":\"2027-02-01\",\"fin\":\"2027-02-07\"}]}",
+    "revoked": false,
+    "personalBackupAt": "2026-12-22T17:28:35.830Z",
+    "personalBackupPendingSince": null,
+    "personalBackupLastError": null,
+    "personalBackupLegacyCleared": "AG9v9DoEippTJh4dnvD-IQ:mtgocoap4zg2h"
+  },
+  "planningNotifyQueue": [],
+  "adminIdentity": {
+    "cph": "",
+    "section": "",
+    "memberId": "",
+    "name": ""
+  },
+  "localMemberPins": {},
+  "greffierAccess": {
+    "code": "",
+    "greffierName": "",
+    "sections": [],
+    "linkedAt": null
+  },
+  "cphStatsAccess": {
+    "code": "",
+    "linkedAt": null
+  },
+  "usagePending": {},
+  "quiz": {
+    "r": {},
+    "games": 0,
+    "best": 0,
+    "seenRev": 0
+  },
+  "refereSync": {
+    "sectionCode": "",
+    "memberId": null,
+    "lastSyncAt": null,
+    "lastSyncedSnapshot": null,
+    "revoked": false
+  },
+  "refereMembers": [],
+  "referePlanning": [],
+  "myReferePlanning": {
+    "importedAt": null,
+    "entries": []
+  },
+  "vacationNaturesV2": true
+}
